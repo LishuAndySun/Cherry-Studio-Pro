@@ -300,7 +300,6 @@ it('gates mirroring on publication and keeps CN files out of the GitHub upload d
   expect(sync.needs).toContain('publish')
   expect(sync.if).toContain("needs.publish.result == 'success'")
   expect(sync.if).toContain("inputs.mode == 'sync-only'")
-  expect(workflow.jobs.notify.if).toContain("!(inputs.mode == 'sync-only' && inputs.dry_run)")
   const target = parse(
     readFileSync(path.resolve(import.meta.dirname, '../../.github/workflows/release-target.yml'), 'utf8')
   )
@@ -314,34 +313,11 @@ it('gates mirroring on publication and keeps CN files out of the GitHub upload d
   expect(sync.steps.some((step: { run?: string }) => /pnpm .*build:win/.test(step.run ?? ''))).toBe(false)
 })
 
-describe('release failure notifications', () => {
-  const workflow = parse(readFileSync(path.resolve(import.meta.dirname, '../../.github/workflows/release.yml'), 'utf8'))
-  const notify = workflow.jobs.notify
-  const stages = ['prepare', 'release', 'finalize-build', 'approve', 'publish', 'sync-to-gitcode']
-
-  it.each(stages)('reports %s failure even when downstream jobs are skipped', (stage) => {
-    expect(notify.needs).toContain(stage)
-    expect(notify.if).toContain("contains(needs.*.result, 'failure')")
-    expect(notify.if).toContain("contains(needs.*.result, 'cancelled')")
-    expect(notify.if).toContain("!(inputs.mode == 'sync-only' && inputs.dry_run)")
-    for (const result of ['failure', 'cancelled']) {
-      const jobs = Object.fromEntries(stages.map((job) => [job, { result: job === stage ? result : 'skipped' }]))
-      const prefix = notify.steps[0].run.split("node <<'NODE'")[0]
-      const shell = spawnSync('bash', ['-e', '-c', `${prefix}\nprintf '%s\\n%s' "$TITLE" "$DESCRIPTION"`], {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          JOB_RESULTS: JSON.stringify(jobs),
-          TAG_NAME: 'v2.1.2',
-          RUN_URL: 'https://example.test/run'
-        }
-      })
-      expect(shell.status, shell.stderr).toBe(0)
-      expect(shell.stdout).toContain(`${stage}: ${result}`)
-      expect(shell.stdout).not.toContain('skipped')
-      expect(shell.stdout).toContain(result === 'failure' ? '失败' : '已取消')
-    }
-  })
+it('keeps release status in GitHub without external notification integration', () => {
+  const file = readFileSync(path.resolve(import.meta.dirname, '../../.github/workflows/release.yml'), 'utf8')
+  const workflow = parse(file)
+  expect(workflow.jobs.notify).toBeUndefined()
+  expect(file).not.toMatch(/FEISHU_WEBHOOK|feishu-notify|lark_md/i)
 })
 
 describe('trusted release selection', () => {

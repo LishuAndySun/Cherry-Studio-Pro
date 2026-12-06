@@ -37,7 +37,7 @@ const sharedEnvironment = {
   PRO_BOT_ADVANCED_MAX_TOKENS: '512'
 }
 
-test('generic parser accepts arbitrary JSON objects and does not impose smoke-test values', () => {
+await test('generic parser accepts arbitrary JSON objects and does not impose smoke-test values', () => {
   const parsed = parseStructuredContent('{"category":"custom","score":7}')
   assert.equal(parsed.jsonParseStatus, 'valid_json')
   assert.equal(parsed.status, 'valid_object')
@@ -48,7 +48,7 @@ test('generic parser accepts arbitrary JSON objects and does not impose smoke-te
   assert.equal(parseStructuredContent([{ type: 'text', text: '{}' }]).status, 'non_text_content')
 })
 
-test('Primary validates classification, priority, and scope independently', () => {
+await test('Primary validates classification, priority, and scope independently', () => {
   const parsed = parseStructuredContent(JSON.stringify(primaryOutput))
   const validation = validateRoleOutput('primary', parsed.value)
   assert.equal(validation.status, 'valid_primary_classification')
@@ -57,7 +57,7 @@ test('Primary validates classification, priority, and scope independently', () =
   assert.equal(validateRoleOutput('primary', { ...primaryOutput, extra: 'value' }).valid, false)
 })
 
-test('Advanced validates duplicate assessment and Decision Card independently', () => {
+await test('Advanced validates duplicate assessment and Decision Card independently', () => {
   const parsed = parseStructuredContent(JSON.stringify(advancedOutput))
   const validation = validateRoleOutput('advanced', parsed.value)
   assert.equal(validation.status, 'valid_advanced_analysis')
@@ -71,7 +71,7 @@ test('Advanced validates duplicate assessment and Decision Card independently', 
   )
 })
 
-test('role settings keep models, prompts, and token ceilings separate on CherryIN', () => {
+await test('role settings keep models, prompts, and token ceilings separate on CherryIN', () => {
   const primary = resolveRoleConfig('primary', sharedEnvironment)
   const advanced = resolveRoleConfig('advanced', sharedEnvironment)
 
@@ -90,7 +90,7 @@ test('role settings keep models, prompts, and token ceilings separate on CherryI
   assert.equal(PROVIDER_REGISTRY.siliconflow.liveCallsEnabled, false)
 })
 
-test('diagnostics retain Usage for invalid JSON without retaining model content', () => {
+await test('diagnostics retain Usage for invalid JSON without retaining model content', () => {
   const parsed = parseStructuredContent('null')
   const diagnostics = completionDiagnostics(
     {
@@ -120,7 +120,7 @@ test('diagnostics retain Usage for invalid JSON without retaining model content'
   assert.ok(Math.abs(estimateSiliconFlowCost(diagnostics) - 0.0000236) < 1e-12)
 })
 
-test('CherryIN retries one rate-limited request and does not log response bodies', async () => {
+await test('CherryIN retries one rate-limited request and does not log response bodies', async () => {
   let calls = 0
   let observedRetryDelay = null
   const provider = {
@@ -159,7 +159,7 @@ test('CherryIN retries one rate-limited request and does not log response bodies
   assert.equal(result.choices[0].message.content, '{"ok":true}')
 })
 
-test('HTTP 402 is not retried and the response body is suppressed', async () => {
+await test('HTTP 402 is not retried and the response body is suppressed', async () => {
   let calls = 0
   const provider = {
     name: 'CherryIN',
@@ -186,7 +186,7 @@ test('HTTP 402 is not retried and the response body is suppressed', async () => 
   assert.equal(calls, 1)
 })
 
-test('a reported CherryIN charge stops the role after the first request', async (t) => {
+await test('a reported CherryIN charge stops the role after the first request', async (t) => {
   const keys = [
     'CHERRYIN_BASE_URL',
     'CHERRYIN_API_KEY',
@@ -230,7 +230,7 @@ test('a reported CherryIN charge stops the role after the first request', async 
   assert.equal(calls, 1)
 })
 
-test('role retries malformed structured output once without replaying the answer', async (t) => {
+await test('role retries malformed structured output once without replaying the answer', async (t) => {
   const keys = [
     'CHERRYIN_BASE_URL',
     'CHERRYIN_API_KEY',
@@ -304,7 +304,7 @@ test('role retries malformed structured output once without replaying the answer
   assert.equal(replayedRawAnswer, false)
 })
 
-test('native fetch timeout is bounded and handled', async () => {
+await test('native fetch timeout is bounded and handled', async () => {
   const server = createServer((request, response) => {
     if (request.url === '/chat/completions') return
     response.writeHead(404).end()

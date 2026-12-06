@@ -36,7 +36,7 @@ describe('generateIndex', () => {
       src: ''
     })
     const index = generateIndex(root)
-    expect(index).toContain('[Contributing](../../CONTRIBUTING.md)')
+    expect(index).not.toContain('../../CONTRIBUTING.md')
     expect(index).not.toContain('Public user guide')
     expect(index).toContain('| [Development Setup](./contrib/dev.md) | Set up the environment |')
     expect(index).toContain('| [FAQ \\| Troubleshooting](./contrib/faq.md) | Search by URL \\| title |')

@@ -141,6 +141,7 @@ const consumers = {
 }
 
 function scopeFor(file) {
+  if (file.startsWith('.github/ISSUE_TEMPLATE/')) return 'docs'
   if (file.startsWith('resources/')) return 'all'
   if (file.startsWith('docs/website/')) return 'docs'
   if (file === 'docs/dev/sources-index.json' || file === '.github/website-docs-sync-plan.json') return 'docs'
