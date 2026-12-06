@@ -4,14 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       provider:
-        description: Provider to test (choose one to limit API usage)
+        description: Select exactly one provider for this run
         required: true
         type: choice
         options:
-          - both
-          - siliconflow
           - cherryin
-        default: both
+          - siliconflow
+        default: cherryin
 
 permissions: {}
 
@@ -21,247 +20,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Set up Node.js 24
         uses: actions/setup-node@v6
         with:
           node-version: 24
 
-      - name: Test provider APIs with synthetic issue content
+      - name: Run Mock parsing, structure, error, and timeout checks
+        run: node --test .github/scripts/pro-bot-provider-client.test.mjs
+
+      - name: Send one request to the selected provider
         env:
-          SILICONFLOW_BASE_URL: ${{ vars.SILICONFLOW_BASE_URL }}
-          SILICONFLOW_MODEL: ${{ vars.SILICONFLOW_MODEL }}
-          SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
-          CHERRYIN_BASE_URL: ${{ vars.CHERRYIN_BASE_URL }}
-          CHERRYIN_MODEL: ${{ vars.CHERRYIN_MODEL }}
-          CHERRYIN_API_KEY: ${{ secrets.CHERRYIN_API_KEY }}
-          ANNUAL_BUDGET_USD: ${{ vars.PRO_BOT_ANNUAL_BUDGET_USD }}
-          BUDGET_WARNING_USD: ${{ vars.PRO_BOT_BUDGET_WARNING_USD }}
+          PROVIDER_BASE_URL: ${{ inputs.provider == 'cherryin' && vars.CHERRYIN_BASE_URL || vars.SILICONFLOW_BASE_URL }}
+          PROVIDER_MODEL: ${{ inputs.provider == 'cherryin' && vars.CHERRYIN_MODEL || vars.SILICONFLOW_MODEL }}
+          PROVIDER_API_KEY: ${{ inputs.provider == 'cherryin' && secrets.CHERRYIN_API_KEY || secrets.SILICONFLOW_API_KEY }}
+          PRO_BOT_ANNUAL_BUDGET_USD: ${{ vars.PRO_BOT_ANNUAL_BUDGET_USD }}
+          PRO_BOT_BUDGET_WARNING_USD: ${{ vars.PRO_BOT_BUDGET_WARNING_USD }}
           PROVIDER_SELECTION: ${{ inputs.provider }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import { appendFileSync } from 'node:fs'
-          import { createServer } from 'node:http'
-
-          const required = [
-            'SILICONFLOW_BASE_URL', 'SILICONFLOW_MODEL', 'SILICONFLOW_API_KEY',
-            'CHERRYIN_BASE_URL', 'CHERRYIN_MODEL', 'CHERRYIN_API_KEY',
-            'ANNUAL_BUDGET_USD', 'BUDGET_WARNING_USD'
-          ]
-          for (const name of required) {
-            if (!process.env[name]) throw new Error(`Missing required setting: ${name}`)
-          }
-
-          const providers = [
-            {
-              id: 'siliconflow',
-              name: 'SiliconFlow',
-              baseUrl: process.env.SILICONFLOW_BASE_URL,
-              model: process.env.SILICONFLOW_MODEL,
-              apiKey: process.env.SILICONFLOW_API_KEY,
-          allowedHosts: ['api.siliconflow.cn', 'api.siliconflow.com'],
-              inputUsdPerMillion: 0.04,
-              outputUsdPerMillion: 0.18
-            },
-            {
-              id: 'cherryin',
-              name: 'CherryIN',
-              baseUrl: process.env.CHERRYIN_BASE_URL,
-              model: process.env.CHERRYIN_MODEL,
-              apiKey: process.env.CHERRYIN_API_KEY,
-          allowedHosts: ['open.cherryin.net'],
-              freeModel: true
-            }
-          ]
-
-          function validateProvider(provider) {
-            const url = new URL(provider.baseUrl)
-            if (url.protocol !== 'https:' || !provider.allowedHosts.includes(url.hostname) || url.pathname !== '/v1') {
-              throw new Error(`${provider.name}: Base URL is outside the approved HTTPS endpoint`)
-            }
-            if (provider.model.length > 200 || /[\r\n]/.test(provider.model)) {
-              throw new Error(`${provider.name}: invalid model ID setting`)
-            }
-          }
-
-          function failStatus(providerName, purpose, status) {
-            throw new Error(`${providerName}: ${purpose} failed with HTTP ${status}; response body was intentionally not logged`)
-          }
-
-          async function testProvider(provider) {
-            validateProvider(provider)
-            const endpoint = `${provider.baseUrl}/chat/completions`
-            const headers = {
-              authorization: `Bearer ${provider.apiKey}`,
-              'content-type': 'application/json'
-            }
-
-            // One low-token successful request checks Chat Completions, JSON mode,
-            // provider access to the selected model, and usage reporting.
-            let response
-            try {
-              response = await fetch(endpoint, {
-                method: 'POST',
-                headers,
-                signal: AbortSignal.timeout(30_000),
-                body: JSON.stringify({
-                  model: provider.model,
-                  messages: [
-                    { role: 'system', content: 'Return exactly one JSON object with string fields type and priority. No arrays, markdown, or extra text.' },
-                    { role: 'user', content: 'Synthetic test only. For this fictional issue, return exactly {"type":"bug","priority":"P2"}. Title: "Window stays open". Body: "Sample placeholder text."' }
-                  ],
-                  response_format: { type: 'json_object' },
-                  max_tokens: 128,
-                  stream: false
-                })
-              })
-            } catch {
-              throw new Error(`${provider.name}: Chat Completions request failed or timed out; details were suppressed`)
-            }
-
-            if (!response.ok) failStatus(provider.name, 'Chat Completions / JSON mode', response.status)
-
-            let data
-            try {
-              data = await response.json()
-            } catch {
-              throw new Error(`${provider.name}: successful response was not valid JSON`)
-            }
-
-            const content = data?.choices?.[0]?.message?.content
-            if (typeof content !== 'string') throw new Error(`${provider.name}: response did not contain a text completion`)
-            let parsedContent
-            try {
-              parsedContent = JSON.parse(content)
-            } catch {
-              throw new Error(`${provider.name}: model did not return valid JSON output`)
-            }
-            if (!parsedContent || typeof parsedContent !== 'object' || Array.isArray(parsedContent)) {
-              throw new Error(`${provider.name}: JSON output was not an object`)
-            }
-            if (typeof parsedContent.type !== 'string' || typeof parsedContent.priority !== 'string') {
-              throw new Error(`${provider.name}: JSON output did not contain the required type and priority fields`)
-            }
-
-            const usage = data?.usage
-            const promptTokens = usage?.prompt_tokens
-            const completionTokens = usage?.completion_tokens
-            const totalTokens = usage?.total_tokens
-            if (![promptTokens, completionTokens, totalTokens].every(Number.isSafeInteger)) {
-              throw new Error(`${provider.name}: response did not provide complete token usage fields`)
-            }
-            if (totalTokens < 0 || promptTokens < 0 || completionTokens < 0) {
-              throw new Error(`${provider.name}: response contained invalid token usage values`)
-            }
-
-            const returnedModel = data.model
-            if (typeof returnedModel !== 'string' || returnedModel.length > 200 || !/^[A-Za-z0-9._/()\-]+$/.test(returnedModel)) {
-              throw new Error(`${provider.name}: response did not contain a safe model identifier`)
-            }
-            const sfCost = provider.inputUsdPerMillion === undefined
-              ? null
-              : (promptTokens * provider.inputUsdPerMillion + completionTokens * provider.outputUsdPerMillion) / 1_000_000
-            const reportedCost = [usage.cost, usage.total_cost, data.cost].find(value => typeof value === 'number' && Number.isFinite(value))
-            const costText = sfCost !== null
-              ? `$${sfCost.toFixed(8)} estimated from published SiliconFlow rates`
-              : typeof reportedCost === 'number'
-                ? `$${reportedCost.toFixed(8)} reported by CherryIN`
-                : 'model is marked free; provider response did not report a charge amount'
-
-            console.log(`${provider.name}: Chat Completions and JSON output passed; returned model ${returnedModel}`)
-            if (returnedModel !== provider.model) {
-              console.log(`${provider.name}: provider reports a model identifier different from the requested alias`)
-            }
-            console.log(`${provider.name}: token usage input=${promptTokens}, output=${completionTokens}, total=${totalTokens}`)
-            console.log(`${provider.name}: ${costText}`)
-
-            const summary = process.env.GITHUB_STEP_SUMMARY
-            if (summary) {
-              const costCell = sfCost !== null
-                ? `$${sfCost.toFixed(8)} estimated`
-                : typeof reportedCost === 'number'
-                  ? `$${reportedCost.toFixed(8)} reported`
-                  : 'Free model; provider charge not returned'
-              appendFileSync(summary,
-                `| ${provider.name} | \`${provider.model}\` → \`${returnedModel}\` | ${promptTokens} | ${completionTokens} | ${totalTokens} | ${costCell} |\n`)
-            }
-          }
-
-          async function testSafeErrorAndTimeoutHandling() {
-            const server = createServer((request, response) => {
-              if (request.url === '/synthetic-error') {
-                response.writeHead(429, { 'content-type': 'application/json' })
-                response.end('{"error":"synthetic rate limit"}')
-                return
-              }
-              if (request.url === '/synthetic-timeout') return
-              response.writeHead(404).end()
-            })
-            await new Promise((resolve, reject) => {
-              server.once('error', reject)
-              server.listen(0, '127.0.0.1', resolve)
-            })
-            const address = server.address()
-            const base = `http://127.0.0.1:${address.port}`
-            try {
-              const errorResponse = await fetch(`${base}/synthetic-error`)
-              if (errorResponse.status !== 429 || errorResponse.ok) {
-                throw new Error('Synthetic provider error handling check failed')
-              }
-              console.log('Safe error handling passed (synthetic HTTP 429; response body suppressed)')
-
-              let timedOut = false
-              try {
-                await fetch(`${base}/synthetic-timeout`, { signal: AbortSignal.timeout(250) })
-              } catch (error) {
-                timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError'
-              }
-              if (!timedOut) throw new Error('Synthetic native-fetch timeout check failed')
-              console.log('Native fetch timeout handling passed (local synthetic endpoint)')
-            } finally {
-              server.closeAllConnections()
-              await new Promise(resolve => server.close(resolve))
-            }
-          }
-
-          const budget = Number(process.env.ANNUAL_BUDGET_USD)
-          const warning = Number(process.env.BUDGET_WARNING_USD)
-          if (!Number.isFinite(budget) || !Number.isFinite(warning) || warning > budget || warning < 0) {
-            throw new Error('Annual budget configuration is invalid')
-          }
-          const selection = process.env.PROVIDER_SELECTION
-          if (!['both', 'siliconflow', 'cherryin'].includes(selection)) {
-            throw new Error('Provider selection is invalid')
-          }
-          const selectedProviders = selection === 'both'
-            ? providers
-            : providers.filter(provider => provider.id === selection)
-
-          const summary = process.env.GITHUB_STEP_SUMMARY
-          if (summary) {
-            appendFileSync(summary,
-              `## Provider smoke test\n\nSynthetic content only. At most two model POST requests per provider; no automatic paid-model fallback. Annual budget setting: $${budget.toFixed(2)}; warning threshold: $${warning.toFixed(2)}.\n\n| Provider | Model | Input tokens | Output tokens | Total tokens | Cost |\n|---|---|---:|---:|---:|---:|\n`)
-          }
-
-          await testSafeErrorAndTimeoutHandling()
-          const failedProviders = []
-          for (const provider of selectedProviders) {
-            try {
-              await testProvider(provider)
-            } catch (error) {
-              const safeMessage = error instanceof Error ? error.message : 'failure details suppressed'
-              console.error(`${provider.name}: ${safeMessage}`)
-              failedProviders.push(provider.name)
-              const summary = process.env.GITHUB_STEP_SUMMARY
-              if (summary) {
-                appendFileSync(summary,
-                  `| ${provider.name} | \`${provider.model}\` | — | — | — | Failed; see sanitized log |\n`)
-              }
-            }
-          }
-          if (failedProviders.length > 0) {
-            throw new Error(`${failedProviders.length} provider smoke test(s) failed; see sanitized provider status above`)
-          }
-          console.log('All provider smoke tests passed.')
-          NODE
+        run: node .github/scripts/pro-bot-provider-client.mjs
