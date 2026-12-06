@@ -1,0 +1,48 @@
+name: Pro Bot Authentication Smoke Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  authenticate:
+    if: github.repository == 'LishuAndySun/Cherry-Studio-Pro'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create repository-scoped App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.PRO_BOT_APP_ID }}
+          private-key: ${{ secrets.PRO_BOT_PRIVATE_KEY }}
+          owner: LishuAndySun
+          repositories: Cherry-Studio-Pro
+
+      - name: Verify App identity and repository access
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$APP_SLUG" != "cherry-pro-issue-bot" ]]; then
+            echo "Unexpected GitHub App identity: $APP_SLUG" >&2
+            exit 1
+          fi
+
+          repo=$(gh api repos/LishuAndySun/Cherry-Studio-Pro --jq .full_name)
+          if [[ "$repo" != "LishuAndySun/Cherry-Studio-Pro" ]]; then
+            echo "Unexpected repository identity: $repo" >&2
+            exit 1
+          fi
+
+          issue=$(gh api repos/LishuAndySun/Cherry-Studio-Pro/issues/5 --jq '.number | tostring')
+          if [[ "$issue" != "5" ]]; then
+            echo "Could not read Issue #5" >&2
+            exit 1
+          fi
+
+          echo "App identity, repository read, and Issue #5 read passed."
