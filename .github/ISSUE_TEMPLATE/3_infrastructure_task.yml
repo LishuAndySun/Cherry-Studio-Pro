@@ -1,0 +1,72 @@
+{
+  "name": "Infrastructure Task",
+  "description": "Track CI, tooling or repository governance work.",
+  "title": "[Infra]: ",
+  "labels": [
+    "type: infrastructure",
+    "status: triage"
+  ],
+  "body": [
+    {
+      "type": "markdown",
+      "attributes": {
+        "value": "English or Chinese is welcome. Search existing [Pro issues](https://github.com/LishuAndySun/Cherry-Studio-Pro/issues) first. Do not include API keys, tokens, private conversations or other sensitive data. Report security vulnerabilities privately, not in public issues."
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "objective",
+      "attributes": {
+        "label": "Objective",
+        "description": "Describe the infrastructure change."
+      },
+      "validations": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "scope",
+      "attributes": {
+        "label": "Scope and affected systems",
+        "description": "Identify workflows, branches or tools."
+      },
+      "validations": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "risk",
+      "attributes": {
+        "label": "Risks and rollback",
+        "description": "Describe permissions, external effects and rollback."
+      },
+      "validations": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "verification",
+      "attributes": {
+        "label": "Verification",
+        "description": "List acceptance checks."
+      },
+      "validations": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "dependencies",
+      "attributes": {
+        "label": "Dependencies",
+        "description": "Include related issues or blockers."
+      },
+      "validations": {
+        "required": false
+      }
+    }
+  ]
+}
