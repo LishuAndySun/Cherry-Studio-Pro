@@ -9,7 +9,7 @@ on:
   schedule:
     - cron: "17 18 * * *" # 02:17 Beijing time
   push:
-    branches: [main, "release/v*"]
+    branches: [main, develop, "release/v*"]
   pull_request:
     types: [ready_for_review, synchronize, opened, reopened]
 
