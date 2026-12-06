@@ -83,6 +83,10 @@ test('role settings keep models, prompts, and token ceilings separate on CherryI
   assert.equal(advanced.maxTokens, 512)
   assert.notEqual(primary.systemPrompt, advanced.systemPrompt)
   assert.notEqual(primary.userPrompt, advanced.userPrompt)
+  assert.ok(primary.systemPrompt.includes('code fences'))
+  assert.ok(primary.userPrompt.includes('{"type":"bug","priority":"P2","scope":"local"}'))
+  assert.ok(advanced.systemPrompt.includes('duplicate_assessment'))
+  assert.ok(advanced.systemPrompt.includes('decision_card'))
   assert.equal(PROVIDER_REGISTRY.siliconflow.liveCallsEnabled, false)
 })
 
