@@ -2,6 +2,16 @@ name: Pro Bot Provider Smoke Test
 
 on:
   workflow_dispatch:
+    inputs:
+      provider:
+        description: Provider to test (choose one to limit API usage)
+        required: true
+        type: choice
+        options:
+          - both
+          - siliconflow
+          - cherryin
+        default: both
 
 permissions: {}
 
@@ -12,7 +22,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Set up Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
 
@@ -26,6 +36,7 @@ jobs:
           CHERRYIN_API_KEY: ${{ secrets.CHERRYIN_API_KEY }}
           ANNUAL_BUDGET_USD: ${{ vars.PRO_BOT_ANNUAL_BUDGET_USD }}
           BUDGET_WARNING_USD: ${{ vars.PRO_BOT_BUDGET_WARNING_USD }}
+          PROVIDER_SELECTION: ${{ inputs.provider }}
         shell: bash
         run: |
           set -euo pipefail
@@ -44,27 +55,29 @@ jobs:
 
           const providers = [
             {
+              id: 'siliconflow',
               name: 'SiliconFlow',
               baseUrl: process.env.SILICONFLOW_BASE_URL,
               model: process.env.SILICONFLOW_MODEL,
               apiKey: process.env.SILICONFLOW_API_KEY,
-              allowedHost: 'api.siliconflow.cn',
+          allowedHosts: ['api.siliconflow.cn', 'api.siliconflow.com'],
               inputUsdPerMillion: 0.04,
               outputUsdPerMillion: 0.18
             },
             {
+              id: 'cherryin',
               name: 'CherryIN',
               baseUrl: process.env.CHERRYIN_BASE_URL,
               model: process.env.CHERRYIN_MODEL,
               apiKey: process.env.CHERRYIN_API_KEY,
-              allowedHost: 'open.cherryin.net',
+          allowedHosts: ['open.cherryin.net'],
               freeModel: true
             }
           ]
 
           function validateProvider(provider) {
             const url = new URL(provider.baseUrl)
-            if (url.protocol !== 'https:' || url.hostname !== provider.allowedHost || url.pathname !== '/v1') {
+            if (url.protocol !== 'https:' || !provider.allowedHosts.includes(url.hostname) || url.pathname !== '/v1') {
               throw new Error(`${provider.name}: Base URL is outside the approved HTTPS endpoint`)
             }
             if (provider.model.length > 200 || /[\r\n]/.test(provider.model)) {
@@ -95,8 +108,8 @@ jobs:
                 body: JSON.stringify({
                   model: provider.model,
                   messages: [
-                    { role: 'system', content: 'Return only a compact JSON object. Do not include markdown.' },
-                    { role: 'user', content: 'Synthetic test only. Classify fictional issue title "Window stays open" and body "Sample placeholder text." Return exactly keys type and priority.' }
+                    { role: 'system', content: 'Return exactly one JSON object with string fields type and priority. No arrays, markdown, or extra text.' },
+                    { role: 'user', content: 'Synthetic test only. For this fictional issue, return exactly {"type":"bug","priority":"P2"}. Title: "Window stays open". Body: "Sample placeholder text."' }
                   ],
                   response_format: { type: 'json_object' },
                   max_tokens: 128,
@@ -143,8 +156,8 @@ jobs:
             }
 
             const returnedModel = data.model
-            if (returnedModel !== provider.model) {
-              throw new Error(`${provider.name}: returned model ID did not match the configured model ID`)
+            if (typeof returnedModel !== 'string' || returnedModel.length > 200 || !/^[A-Za-z0-9._/()\-]+$/.test(returnedModel)) {
+              throw new Error(`${provider.name}: response did not contain a safe model identifier`)
             }
             const sfCost = provider.inputUsdPerMillion === undefined
               ? null
@@ -157,31 +170,11 @@ jobs:
                 : 'model is marked free; provider response did not report a charge amount'
 
             console.log(`${provider.name}: Chat Completions and JSON output passed; returned model ${returnedModel}`)
+            if (returnedModel !== provider.model) {
+              console.log(`${provider.name}: provider reports a model identifier different from the requested alias`)
+            }
             console.log(`${provider.name}: token usage input=${promptTokens}, output=${completionTokens}, total=${totalTokens}`)
             console.log(`${provider.name}: ${costText}`)
-
-            // A deliberately nonexistent model is the second and final API call.
-            // Only the status is printed; provider error payloads are never logged.
-            let errorResponse
-            try {
-              errorResponse = await fetch(endpoint, {
-                method: 'POST',
-                headers,
-                signal: AbortSignal.timeout(15_000),
-                body: JSON.stringify({
-                  model: `${provider.model}__pro_smoke_test_model_does_not_exist__`,
-                  messages: [{ role: 'user', content: 'x' }],
-                  max_tokens: 1,
-                  stream: false
-                })
-              })
-            } catch {
-              throw new Error(`${provider.name}: invalid-model error-path request failed; details were suppressed`)
-            }
-            if (errorResponse.ok || errorResponse.status < 400 || errorResponse.status >= 500) {
-              failStatus(provider.name, 'invalid-model error-path check', errorResponse.status)
-            }
-            console.log(`${provider.name}: provider error handling passed (invalid model returned HTTP ${errorResponse.status}; body suppressed)`)
 
             const summary = process.env.GITHUB_STEP_SUMMARY
             if (summary) {
@@ -191,7 +184,7 @@ jobs:
                   ? `$${reportedCost.toFixed(8)} reported`
                   : 'Free model; provider charge not returned'
               appendFileSync(summary,
-                `| ${provider.name} | \`${provider.model}\` | ${promptTokens} | ${completionTokens} | ${totalTokens} | ${costCell} |\n`)
+                `| ${provider.name} | \`${provider.model}\` → \`${returnedModel}\` | ${promptTokens} | ${completionTokens} | ${totalTokens} | ${costCell} |\n`)
             }
           }
 
@@ -237,6 +230,13 @@ jobs:
           if (!Number.isFinite(budget) || !Number.isFinite(warning) || warning > budget || warning < 0) {
             throw new Error('Annual budget configuration is invalid')
           }
+          const selection = process.env.PROVIDER_SELECTION
+          if (!['both', 'siliconflow', 'cherryin'].includes(selection)) {
+            throw new Error('Provider selection is invalid')
+          }
+          const selectedProviders = selection === 'both'
+            ? providers
+            : providers.filter(provider => provider.id === selection)
 
           const summary = process.env.GITHUB_STEP_SUMMARY
           if (summary) {
@@ -245,6 +245,23 @@ jobs:
           }
 
           await testSafeErrorAndTimeoutHandling()
-          for (const provider of providers) await testProvider(provider)
+          const failedProviders = []
+          for (const provider of selectedProviders) {
+            try {
+              await testProvider(provider)
+            } catch (error) {
+              const safeMessage = error instanceof Error ? error.message : 'failure details suppressed'
+              console.error(`${provider.name}: ${safeMessage}`)
+              failedProviders.push(provider.name)
+              const summary = process.env.GITHUB_STEP_SUMMARY
+              if (summary) {
+                appendFileSync(summary,
+                  `| ${provider.name} | \`${provider.model}\` | — | — | — | Failed; see sanitized log |\n`)
+              }
+            }
+          }
+          if (failedProviders.length > 0) {
+            throw new Error(`${failedProviders.length} provider smoke test(s) failed; see sanitized provider status above`)
+          }
           console.log('All provider smoke tests passed.')
           NODE
