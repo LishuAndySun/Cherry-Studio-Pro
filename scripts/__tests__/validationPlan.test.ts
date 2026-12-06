@@ -22,6 +22,7 @@ describe('validation selection', () => {
     'docs/website/content/assets/screenshot.webp',
     'docs/website/locales.json',
     '.github/website-docs-sync-plan.json',
+    '.github/ISSUE_TEMPLATE/0_bug_report.yml',
     '.agents/notes/proposed/process/plan.zh.md'
   ])('keeps ordinary documentation out of code tests: %s', (file) => {
     const plan = createPlan([file])

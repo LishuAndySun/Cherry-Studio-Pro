@@ -67,7 +67,6 @@ export const generateIndex = (repoRoot: string): string => {
     '',
     '| Document | Description |',
     '|----------|-------------|',
-    '| [Contributing](../../CONTRIBUTING.md) | How to contribute code |',
     ...tableRows(docsDir, englishDocs(path.join(docsDir, 'contrib'))),
     '',
     '## Documentation Governance',

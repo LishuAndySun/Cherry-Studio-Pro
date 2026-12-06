@@ -6,10 +6,6 @@
       "sources": ["dev-app-update.yml","electron-builder.yml","package.json","resources/cherry-studio/release-history.json","src/main/services/AppUpdaterService.ts"]
     },
     {
-      "path": "docs/dev/contrib/feishu-notify.md",
-      "sources": ["scripts/feishu-notify.ts"]
-    },
-    {
       "path": "docs/dev/contrib/linux-packaging.md",
       "sources": ["scripts/linux-native"]
     },
