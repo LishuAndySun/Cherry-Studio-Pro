@@ -3,14 +3,14 @@ name: Pro Bot Provider Smoke Test
 on:
   workflow_dispatch:
     inputs:
-      provider:
-        description: Select exactly one provider for this run
+      role:
+        description: Select one logical AI role for this run
         required: true
         type: choice
         options:
-          - cherryin
-          - siliconflow
-        default: cherryin
+          - primary
+          - advanced
+        default: primary
 
 permissions: {}
 
@@ -21,22 +21,25 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js 24
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - name: Run Mock parsing, structure, error, and timeout checks
+      - name: Run Mock parsing, role schema, retry, and timeout checks
         run: node --test .github/scripts/pro-bot-provider-client.test.mjs
 
-      - name: Send one request to the selected provider
+      - name: Run one logical role on CherryIN
         env:
-          PROVIDER_BASE_URL: ${{ inputs.provider == 'cherryin' && vars.CHERRYIN_BASE_URL || vars.SILICONFLOW_BASE_URL }}
-          PROVIDER_MODEL: ${{ inputs.provider == 'cherryin' && vars.CHERRYIN_MODEL || vars.SILICONFLOW_MODEL }}
-          PROVIDER_API_KEY: ${{ inputs.provider == 'cherryin' && secrets.CHERRYIN_API_KEY || secrets.SILICONFLOW_API_KEY }}
+          CHERRYIN_BASE_URL: ${{ vars.CHERRYIN_BASE_URL }}
+          CHERRYIN_API_KEY: ${{ secrets.CHERRYIN_API_KEY }}
+          PRO_BOT_PRIMARY_MODEL: ${{ vars.PRO_BOT_PRIMARY_MODEL }}
+          PRO_BOT_ADVANCED_MODEL: ${{ vars.PRO_BOT_ADVANCED_MODEL }}
+          PRO_BOT_PRIMARY_MAX_TOKENS: ${{ vars.PRO_BOT_PRIMARY_MAX_TOKENS }}
+          PRO_BOT_ADVANCED_MAX_TOKENS: ${{ vars.PRO_BOT_ADVANCED_MAX_TOKENS }}
           PRO_BOT_ANNUAL_BUDGET_USD: ${{ vars.PRO_BOT_ANNUAL_BUDGET_USD }}
           PRO_BOT_BUDGET_WARNING_USD: ${{ vars.PRO_BOT_BUDGET_WARNING_USD }}
-          PROVIDER_SELECTION: ${{ inputs.provider }}
+          ROLE_SELECTION: ${{ inputs.role }}
         run: node .github/scripts/pro-bot-provider-client.mjs
