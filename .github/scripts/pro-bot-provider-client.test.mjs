@@ -3,52 +3,94 @@ import { createServer } from 'node:http'
 import test from 'node:test'
 
 import {
+  PROVIDER_REGISTRY,
   completionDiagnostics,
   estimateSiliconFlowCost,
-  formatProviderHttpError,
   parseStructuredContent,
-  requestCompletion
+  requestCompletion,
+  runRole,
+  resolveRoleConfig,
+  validateRoleOutput
 } from './pro-bot-provider-client.mjs'
 
-test('validates a structured JSON object without retaining response text in diagnostics', () => {
-  const parsed = parseStructuredContent('{"type":"bug","priority":"P2"}')
-  const diagnostics = completionDiagnostics(
-    {
-      model: 'openai/gpt-oss-20b',
-      choices: [
-        {
-          finish_reason: 'stop',
-          message: { content: '{"type":"bug","priority":"P2"}' }
-        }
-      ],
-      usage: {
-        prompt_tokens: 12,
-        completion_tokens: 9,
-        total_tokens: 21,
-        completion_tokens_details: { reasoning_tokens: 2 }
-      }
-    },
-    parsed
-  )
+const primaryOutput = { type: 'bug', priority: 'P2', scope: 'local' }
+const advancedOutput = {
+  summary: 'The close action leaves the window visible.',
+  impact: 'Users may need to close the window again.',
+  duplicate_assessment: {
+    likely_duplicate: false,
+    rationale: 'The comparison describes a different trigger.'
+  },
+  decision_card: {
+    recommendation: 'investigate',
+    confidence: 'medium',
+    next_steps: ['Reproduce the close action', 'Inspect the close event handler']
+  }
+}
 
+const sharedEnvironment = {
+  CHERRYIN_BASE_URL: 'https://open.cherryin.net/v1',
+  CHERRYIN_API_KEY: 'synthetic-test-key',
+  PRO_BOT_PRIMARY_MODEL: 'agent/deepseek-v3.2(free)',
+  PRO_BOT_ADVANCED_MODEL: 'agent/deepseek-v3.2(free)',
+  PRO_BOT_PRIMARY_MAX_TOKENS: '192',
+  PRO_BOT_ADVANCED_MAX_TOKENS: '512'
+}
+
+test('generic parser accepts arbitrary JSON objects and does not impose smoke-test values', () => {
+  const parsed = parseStructuredContent('{"category":"custom","score":7}')
+  assert.equal(parsed.jsonParseStatus, 'valid_json')
   assert.equal(parsed.status, 'valid_object')
-  assert.equal(parsed.value.type, 'bug')
-  assert.equal(diagnostics.finishReason, 'stop')
-  assert.equal(diagnostics.contentLengthBytes, 30)
-  assert.equal(diagnostics.jsonParseStatus, 'valid_json')
-  assert.equal(diagnostics.inputTokens, 12)
-  assert.equal(diagnostics.outputTokens, 9)
-  assert.equal(diagnostics.reasoningTokens, 2)
-  assert.equal(diagnostics.totalTokens, 21)
-  assert.equal(diagnostics.returnedModel, 'openai/gpt-oss-20b')
-  assert.equal(Object.hasOwn(diagnostics, 'content'), false)
-  assert.equal(Object.hasOwn(diagnostics, 'value'), false)
+  assert.deepEqual(parsed.value, { category: 'custom', score: 7 })
+  assert.equal(parseStructuredContent('null').status, 'valid_non_object')
+  assert.equal(parseStructuredContent('{broken').status, 'invalid_json')
+  assert.equal(parseStructuredContent(undefined).status, 'missing_content')
+  assert.equal(parseStructuredContent([{ type: 'text', text: '{}' }]).status, 'non_text_content')
 })
 
-test('captures usage and finish reason when JSON mode returns a valid non-object', () => {
+test('Primary validates classification, priority, and scope independently', () => {
+  const parsed = parseStructuredContent(JSON.stringify(primaryOutput))
+  const validation = validateRoleOutput('primary', parsed.value)
+  assert.equal(validation.status, 'valid_primary_classification')
+  assert.equal(validation.valid, true)
+  assert.equal(validateRoleOutput('primary', { ...primaryOutput, priority: 'urgent' }).valid, false)
+  assert.equal(validateRoleOutput('primary', { ...primaryOutput, extra: 'value' }).valid, false)
+})
+
+test('Advanced validates duplicate assessment and Decision Card independently', () => {
+  const parsed = parseStructuredContent(JSON.stringify(advancedOutput))
+  const validation = validateRoleOutput('advanced', parsed.value)
+  assert.equal(validation.status, 'valid_advanced_analysis')
+  assert.equal(validation.valid, true)
+  assert.equal(
+    validateRoleOutput('advanced', {
+      ...advancedOutput,
+      decision_card: { ...advancedOutput.decision_card, next_steps: [] }
+    }).valid,
+    false
+  )
+})
+
+test('role settings keep models, prompts, and token ceilings separate on CherryIN', () => {
+  const primary = resolveRoleConfig('primary', sharedEnvironment)
+  const advanced = resolveRoleConfig('advanced', sharedEnvironment)
+
+  assert.equal(primary.provider.id, 'cherryin')
+  assert.equal(advanced.provider.id, 'cherryin')
+  assert.equal(primary.model, sharedEnvironment.PRO_BOT_PRIMARY_MODEL)
+  assert.equal(advanced.model, sharedEnvironment.PRO_BOT_ADVANCED_MODEL)
+  assert.equal(primary.maxTokens, 192)
+  assert.equal(advanced.maxTokens, 512)
+  assert.notEqual(primary.systemPrompt, advanced.systemPrompt)
+  assert.notEqual(primary.userPrompt, advanced.userPrompt)
+  assert.equal(PROVIDER_REGISTRY.siliconflow.liveCallsEnabled, false)
+})
+
+test('diagnostics retain Usage for invalid JSON without retaining model content', () => {
   const parsed = parseStructuredContent('null')
   const diagnostics = completionDiagnostics(
     {
+      model: 'agent/deepseek-v3.2(free)',
       choices: [{ finish_reason: 'length', message: { content: 'null' } }],
       usage: {
         prompt_tokens: 14,
@@ -57,61 +99,127 @@ test('captures usage and finish reason when JSON mode returns a valid non-object
         completion_tokens_details: { reasoning_tokens: 111 }
       }
     },
-    parsed
+    parsed,
+    { status: 'valid_non_object' }
   )
 
-  assert.equal(parsed.status, 'valid_non_object')
   assert.equal(diagnostics.finishReason, 'length')
   assert.equal(diagnostics.contentLengthBytes, 4)
   assert.equal(diagnostics.jsonParseStatus, 'valid_json')
+  assert.equal(diagnostics.schemaStatus, 'valid_non_object')
   assert.equal(diagnostics.inputTokens, 14)
   assert.equal(diagnostics.outputTokens, 128)
   assert.equal(diagnostics.reasoningTokens, 111)
+  assert.equal(diagnostics.totalTokens, 142)
+  assert.equal(Object.hasOwn(diagnostics, 'content'), false)
+  assert.equal(Object.hasOwn(diagnostics, 'value'), false)
   assert.ok(Math.abs(estimateSiliconFlowCost(diagnostics) - 0.0000236) < 1e-12)
 })
 
-test('distinguishes invalid, missing, and non-text JSON content', () => {
-  assert.equal(parseStructuredContent('{not-json').status, 'invalid_json')
-  assert.equal(parseStructuredContent(undefined).status, 'missing_content')
-  assert.equal(parseStructuredContent([{ type: 'text', text: '{}' }]).status, 'non_text_content')
-  assert.equal(parseStructuredContent('{"type":"bug"}').status, 'valid_object_missing_required_fields')
-  assert.equal(parseStructuredContent('{"type":"feature","priority":"P1"}').status, 'valid_object_invalid_values')
-})
-
-test('suppresses provider error bodies', () => {
-  const error = formatProviderHttpError('CherryIN', 403)
-  assert.equal(error, 'CherryIN: HTTP 403; response body suppressed')
-  assert.equal(error.includes('secret'), false)
-})
-
-test('mock provider request sends one completion request and suppresses error bodies', async () => {
+test('CherryIN retries one rate-limited request and does not log response bodies', async () => {
   let calls = 0
   const provider = {
     name: 'CherryIN',
     baseUrl: 'https://open.cherryin.net/v1',
-    apiKey: 'synthetic-test-key'
+    apiKey: 'synthetic-test-key',
+    maxRetries: 1
+  }
+
+  const result = await requestCompletion(
+    provider,
+    { model: 'synthetic' },
+    {
+      fetchImplementation: async (url, options) => {
+        calls += 1
+        assert.equal(url, 'https://open.cherryin.net/v1/chat/completions')
+        assert.equal(options.method, 'POST')
+        assert.ok(options.signal)
+        if (calls === 1) return new Response('synthetic rate-limit details', { status: 429 })
+        return Response.json({ choices: [{ message: { content: '{"ok":true}' } }] })
+      },
+      retryDelayMs: 0,
+      sleep: async () => {}
+    }
+  )
+
+  assert.equal(calls, 2)
+  assert.equal(result.choices[0].message.content, '{"ok":true}')
+})
+
+test('HTTP 402 is not retried and the response body is suppressed', async () => {
+  let calls = 0
+  const provider = {
+    name: 'CherryIN',
+    baseUrl: 'https://open.cherryin.net/v1',
+    apiKey: 'synthetic-test-key',
+    maxRetries: 1
   }
 
   await assert.rejects(
-    requestCompletion(provider, { model: 'synthetic' }, async (url, options) => {
-      calls += 1
-      assert.equal(url, 'https://open.cherryin.net/v1/chat/completions')
-      assert.equal(options.method, 'POST')
-      assert.ok(options.signal)
-      return new Response('synthetic secret response', { status: 429 })
-    }),
-    (error) => {
-      assert.equal(error.message, 'CherryIN: HTTP 429; response body suppressed')
-      assert.equal(error.message.includes('synthetic'), false)
-      return true
-    }
+    requestCompletion(
+      provider,
+      {},
+      {
+        fetchImplementation: async () => {
+          calls += 1
+          return new Response('synthetic billing details', { status: 402 })
+        },
+        retryDelayMs: 0,
+        sleep: async () => {}
+      }
+    ),
+    (error) => error.message === 'CherryIN: HTTP 402; response body suppressed'
   )
   assert.equal(calls, 1)
 })
 
-test('native fetch timeout is handled with an AbortSignal', async () => {
+test('a reported CherryIN charge stops the role after the first request', async (t) => {
+  const keys = [
+    'CHERRYIN_BASE_URL',
+    'CHERRYIN_API_KEY',
+    'PRO_BOT_PRIMARY_MODEL',
+    'PRO_BOT_PRIMARY_MAX_TOKENS',
+    'PRO_BOT_ANNUAL_BUDGET_USD',
+    'PRO_BOT_BUDGET_WARNING_USD',
+    'GITHUB_STEP_SUMMARY'
+  ]
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
+  Object.assign(process.env, {
+    CHERRYIN_BASE_URL: sharedEnvironment.CHERRYIN_BASE_URL,
+    CHERRYIN_API_KEY: sharedEnvironment.CHERRYIN_API_KEY,
+    PRO_BOT_PRIMARY_MODEL: sharedEnvironment.PRO_BOT_PRIMARY_MODEL,
+    PRO_BOT_PRIMARY_MAX_TOKENS: sharedEnvironment.PRO_BOT_PRIMARY_MAX_TOKENS,
+    PRO_BOT_ANNUAL_BUDGET_USD: '20',
+    PRO_BOT_BUDGET_WARNING_USD: '15'
+  })
+  delete process.env.GITHUB_STEP_SUMMARY
+  t.after(() => {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key]
+      else process.env[key] = previous[key]
+    }
+  })
+
+  let calls = 0
+  await assert.rejects(
+    runRole('primary', {
+      fetchImplementation: async () => {
+        calls += 1
+        return Response.json({
+          model: 'agent/deepseek-v3.2(free)',
+          choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(primaryOutput) } }],
+          usage: { prompt_tokens: 40, completion_tokens: 8, total_tokens: 48, cost: '0.00001' }
+        })
+      }
+    }),
+    (error) => error.message === 'CherryIN reported a non-zero charge; further calls stopped'
+  )
+  assert.equal(calls, 1)
+})
+
+test('native fetch timeout is bounded and handled', async () => {
   const server = createServer((request, response) => {
-    if (request.url === '/slow') return
+    if (request.url === '/chat/completions') return
     response.writeHead(404).end()
   })
   await new Promise((resolve, reject) => {
@@ -122,8 +230,12 @@ test('native fetch timeout is handled with an AbortSignal', async () => {
   try {
     const address = server.address()
     await assert.rejects(
-      fetch(`http://127.0.0.1:${address.port}/slow`, { signal: AbortSignal.timeout(80) }),
-      (error) => error?.name === 'TimeoutError' || error?.name === 'AbortError'
+      requestCompletion(
+        { name: 'Mock', baseUrl: `http://127.0.0.1:${address.port}`, apiKey: 'synthetic-test-key' },
+        {},
+        { maxRetries: 0, requestTimeoutMs: 80 }
+      ),
+      (error) => error.message === 'Mock: request failed or timed out; details suppressed'
     )
   } finally {
     server.closeAllConnections()

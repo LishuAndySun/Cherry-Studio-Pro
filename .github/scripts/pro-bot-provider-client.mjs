@@ -1,6 +1,114 @@
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+export const PROVIDER_REGISTRY = Object.freeze({
+  cherryin: Object.freeze({
+    id: 'cherryin',
+    name: 'CherryIN',
+    baseUrl: 'https://open.cherryin.net/v1',
+    allowedHosts: ['open.cherryin.net'],
+    apiKeyEnv: 'CHERRYIN_API_KEY',
+    freeModel: true,
+    liveCallsEnabled: true,
+    responseFormat: { type: 'json_object' },
+    maxRetries: 1,
+    requestTimeoutMs: 30_000
+  }),
+  siliconflow: Object.freeze({
+    id: 'siliconflow',
+    name: 'SiliconFlow',
+    baseUrl: 'https://api.siliconflow.com/v1',
+    model: 'openai/gpt-oss-20b',
+    allowedHosts: ['api.siliconflow.com', 'api.siliconflow.cn'],
+    apiKeyEnv: 'SILICONFLOW_API_KEY',
+    freeModel: false,
+    liveCallsEnabled: false,
+    responseFormat: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'issue_triage',
+        strict: true,
+        schema: {
+          type: 'object',
+          properties: {
+            type: { type: 'string' },
+            priority: { type: 'string' },
+            scope: { type: 'string' }
+          },
+          required: ['type', 'priority', 'scope'],
+          additionalProperties: false
+        }
+      }
+    },
+    disableThinking: true,
+    inputUsdPerMillion: 0.04,
+    outputUsdPerMillion: 0.18
+  })
+})
+
+const ROLE_PROFILES = Object.freeze({
+  primary: Object.freeze({
+    providerId: 'cherryin',
+    modelEnv: 'PRO_BOT_PRIMARY_MODEL',
+    maxTokensEnv: 'PRO_BOT_PRIMARY_MAX_TOKENS',
+    defaultMaxTokens: 192,
+    systemPrompt:
+      'You are the Primary issue triage role. Classify the issue type, priority from P0 to P3, and scope as local, component, cross_cutting, or unknown. Return one JSON object with exactly these keys: type, priority, scope. Do not add prose.',
+    userPrompt:
+      'Synthetic test only. Title: "Window remains open after close request". Body: "A sample window stays open when its close control is used." Return type bug, priority P2, scope local.',
+    schemaName: 'primary',
+    responseSchema: {
+      type: 'object',
+      required: ['type', 'priority', 'scope'],
+      additionalProperties: false,
+      properties: {
+        type: { type: 'string', enum: ['bug', 'feature', 'task', 'question', 'documentation', 'other'] },
+        priority: { type: 'string', enum: ['P0', 'P1', 'P2', 'P3'] },
+        scope: { type: 'string', enum: ['local', 'component', 'cross_cutting', 'unknown'] }
+      }
+    }
+  }),
+  advanced: Object.freeze({
+    providerId: 'cherryin',
+    modelEnv: 'PRO_BOT_ADVANCED_MODEL',
+    maxTokensEnv: 'PRO_BOT_ADVANCED_MAX_TOKENS',
+    defaultMaxTokens: 512,
+    systemPrompt:
+      'You are the Advanced issue analysis role. Analyze impact, assess whether the issue duplicates the supplied synthetic comparison, and create a concise Decision Card. Return one JSON object with keys summary, impact, duplicate_assessment {likely_duplicate, rationale}, and decision_card {recommendation, confidence, next_steps}. Do not add prose.',
+    userPrompt:
+      'Synthetic test only. New issue: "Window remains open after close request"; body: "A sample window stays open when its close control is used." Comparison issue: "Window closes only after selecting a different tab"; body: "A fictional report about delayed window closure." Produce a duplicate assessment and a Decision Card with a recommendation, confidence, and next steps.',
+    schemaName: 'advanced',
+    responseSchema: {
+      type: 'object',
+      required: ['summary', 'impact', 'duplicate_assessment', 'decision_card'],
+      additionalProperties: false,
+      properties: {
+        summary: { type: 'string' },
+        impact: { type: 'string' },
+        duplicate_assessment: {
+          type: 'object',
+          required: ['likely_duplicate', 'rationale'],
+          additionalProperties: false,
+          properties: {
+            likely_duplicate: { type: 'boolean' },
+            rationale: { type: 'string' }
+          }
+        },
+        decision_card: {
+          type: 'object',
+          required: ['recommendation', 'confidence', 'next_steps'],
+          additionalProperties: false,
+          properties: {
+            recommendation: { type: 'string', enum: ['investigate', 'accept', 'defer', 'close'] },
+            confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
+            next_steps: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string' } }
+          }
+        }
+      }
+    }
+  })
+})
+
 export function parseStructuredContent(content) {
   if (content === undefined || content === null) {
     return { jsonParseStatus: 'missing_content', status: 'missing_content', value: undefined }
@@ -16,28 +124,74 @@ export function parseStructuredContent(content) {
     return { jsonParseStatus: 'invalid_json', status: 'invalid_json', value: undefined }
   }
 
-  const jsonParseStatus = 'valid_json'
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return { jsonParseStatus, status: 'valid_non_object', value }
+    return { jsonParseStatus: 'valid_json', status: 'valid_non_object', value }
   }
-  if (typeof value.type !== 'string' || typeof value.priority !== 'string') {
-    return { jsonParseStatus, status: 'valid_object_missing_required_fields', value }
+  return { jsonParseStatus: 'valid_json', status: 'valid_object', value }
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function hasOnlyKeys(value, keys) {
+  return isPlainObject(value) && Object.keys(value).length === keys.length && keys.every((key) => key in value)
+}
+
+function isNonEmptyString(value, limit = 2000) {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= limit
+}
+
+export function validateRoleOutput(role, value) {
+  if (!isPlainObject(value)) return { status: 'not_an_object', valid: false }
+
+  if (role === 'primary') {
+    const valid =
+      hasOnlyKeys(value, ['type', 'priority', 'scope']) &&
+      ['bug', 'feature', 'task', 'question', 'documentation', 'other'].includes(value.type) &&
+      ['P0', 'P1', 'P2', 'P3'].includes(value.priority) &&
+      ['local', 'component', 'cross_cutting', 'unknown'].includes(value.scope)
+    return { status: valid ? 'valid_primary_classification' : 'invalid_primary_classification', valid }
   }
-  if (value.type !== 'bug' || value.priority !== 'P2') {
-    return { jsonParseStatus, status: 'valid_object_invalid_values', value }
+
+  if (role === 'advanced') {
+    const duplicate = value.duplicate_assessment
+    const card = value.decision_card
+    const valid =
+      hasOnlyKeys(value, ['summary', 'impact', 'duplicate_assessment', 'decision_card']) &&
+      isNonEmptyString(value.summary) &&
+      isNonEmptyString(value.impact) &&
+      hasOnlyKeys(duplicate, ['likely_duplicate', 'rationale']) &&
+      typeof duplicate.likely_duplicate === 'boolean' &&
+      isNonEmptyString(duplicate.rationale) &&
+      hasOnlyKeys(card, ['recommendation', 'confidence', 'next_steps']) &&
+      ['investigate', 'accept', 'defer', 'close'].includes(card.recommendation) &&
+      ['low', 'medium', 'high'].includes(card.confidence) &&
+      Array.isArray(card.next_steps) &&
+      card.next_steps.length >= 1 &&
+      card.next_steps.length <= 3 &&
+      card.next_steps.every((step) => isNonEmptyString(step, 300))
+    return { status: valid ? 'valid_advanced_analysis' : 'invalid_advanced_analysis', valid }
   }
-  return { jsonParseStatus, status: 'valid_object', value }
+
+  return { status: 'unsupported_role', valid: false }
 }
 
 function safeInteger(value) {
   return Number.isSafeInteger(value) && value >= 0 ? value : null
 }
 
+function normalizeCost(value) {
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value
+  if (typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value)) return Number(value)
+  return null
+}
+
 function safeIdentifier(value) {
   return typeof value === 'string' && value.length <= 200 && /^[A-Za-z0-9._/()-]+$/.test(value) ? value : null
 }
 
-export function completionDiagnostics(data, parsedContent) {
+export function completionDiagnostics(data, parsedContent, schemaValidation = { status: 'not_checked' }) {
   const choice = data?.choices?.[0]
   const messageContent = choice?.message?.content
   const usage = data?.usage ?? {}
@@ -51,9 +205,7 @@ export function completionDiagnostics(data, parsedContent) {
     safeInteger(usage.total_tokens) ??
     (promptTokens !== null && completionTokens !== null ? promptTokens + completionTokens : null)
   const reportedCost =
-    [usage.cost, usage.total_cost, data?.cost].find(
-      (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0
-    ) ?? null
+    [usage.cost, usage.total_cost, data?.cost].map(normalizeCost).find((value) => value !== null) ?? null
   const rawFinishReason = choice?.finish_reason
 
   return {
@@ -63,7 +215,7 @@ export function completionDiagnostics(data, parsedContent) {
         : 'unavailable',
     contentLengthBytes: typeof messageContent === 'string' ? Buffer.byteLength(messageContent, 'utf8') : null,
     jsonParseStatus: parsedContent.jsonParseStatus,
-    schemaStatus: parsedContent.status === 'valid_object' ? 'required_fields_valid' : 'not_valid',
+    schemaStatus: schemaValidation.status,
     inputTokens: promptTokens,
     outputTokens: completionTokens,
     reasoningTokens,
@@ -83,89 +235,112 @@ export function formatProviderHttpError(providerName, status) {
   return `${providerName}: HTTP ${safeStatus}; response body suppressed`
 }
 
-export async function requestCompletion(provider, body, fetchImplementation = fetch) {
-  let response
-  try {
-    response = await fetchImplementation(`${provider.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${provider.apiKey}`,
-        'content-type': 'application/json'
-      },
-      signal: AbortSignal.timeout(30_000),
-      body: JSON.stringify(body)
-    })
-  } catch {
-    throw new Error(`${provider.name}: request failed or timed out; details suppressed`)
+const RETRYABLE_HTTP_STATUSES = new Set([429, 500, 502, 503, 504])
+
+export async function requestCompletion(
+  provider,
+  body,
+  {
+    fetchImplementation = fetch,
+    maxRetries = provider.maxRetries ?? 0,
+    requestTimeoutMs = provider.requestTimeoutMs ?? 30_000,
+    retryDelayMs = 250,
+    sleep = (duration) => new Promise((resolve) => setTimeout(resolve, duration))
+  } = {}
+) {
+  if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > 1) {
+    throw new Error('Provider retry count must be between zero and one')
   }
 
-  if (!response.ok) throw new Error(formatProviderHttpError(provider.name, response.status))
-  try {
-    return await response.json()
-  } catch {
-    throw new Error(`${provider.name}: HTTP response was not valid JSON; body suppressed`)
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    let response
+    try {
+      response = await fetchImplementation(`${provider.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${provider.apiKey}`,
+          'content-type': 'application/json'
+        },
+        signal: AbortSignal.timeout(requestTimeoutMs),
+        body: JSON.stringify(body)
+      })
+    } catch {
+      if (attempt < maxRetries) {
+        await sleep(retryDelayMs)
+        continue
+      }
+      throw new Error(`${provider.name}: request failed or timed out; details suppressed`)
+    }
+
+    if (response.ok) {
+      try {
+        return await response.json()
+      } catch {
+        throw new Error(`${provider.name}: HTTP response was not valid JSON; body suppressed`)
+      }
+    }
+
+    if (RETRYABLE_HTTP_STATUSES.has(response.status) && attempt < maxRetries) {
+      await sleep(retryDelayMs)
+      continue
+    }
+    throw new Error(formatProviderHttpError(provider.name, response.status))
   }
+
+  throw new Error(`${provider.name}: request failed; details suppressed`)
 }
 
-function requireSetting(name) {
-  const value = process.env[name]
+function requireSetting(name, environment = process.env) {
+  const value = environment[name]
   if (!value) throw new Error(`Missing required setting: ${name}`)
   return value
 }
 
-function selectedProvider(id) {
-  const allProviders = {
-    cherryin: {
-      id: 'cherryin',
-      name: 'CherryIN',
-      allowedHosts: ['open.cherryin.net'],
-      freeModel: true,
-      maxTokens: 128,
-      responseFormat: { type: 'json_object' }
-    },
-    siliconflow: {
-      id: 'siliconflow',
-      name: 'SiliconFlow',
-      allowedHosts: ['api.siliconflow.cn', 'api.siliconflow.com'],
-      maxTokens: 512,
-      disableThinking: true,
-      responseFormat: {
-        type: 'json_schema',
-        json_schema: {
-          name: 'issue_triage',
-          strict: true,
-          schema: {
-            type: 'object',
-            properties: {
-              type: { type: 'string', enum: ['bug'] },
-              priority: { type: 'string', enum: ['P2'] }
-            },
-            required: ['type', 'priority'],
-            additionalProperties: false
-          }
-        }
-      }
-    }
+export function resolveRoleConfig(role, environment = process.env) {
+  const profile = ROLE_PROFILES[role]
+  if (!profile) throw new Error('Select either the Primary or Advanced role')
+
+  const provider = PROVIDER_REGISTRY[profile.providerId]
+  if (!provider.liveCallsEnabled) {
+    throw new Error(`${provider.name} live API calls are paused`)
   }
 
-  const provider = allProviders[id]
-  if (!provider) throw new Error('Select exactly one supported provider')
+  const baseUrl = requireSetting('CHERRYIN_BASE_URL', environment)
+  const model = requireSetting(profile.modelEnv, environment)
+  const apiKey = requireSetting(provider.apiKeyEnv, environment)
+  const configuredLimit = environment[profile.maxTokensEnv]
+  const maxTokens =
+    configuredLimit === undefined || configuredLimit === '' ? profile.defaultMaxTokens : Number(configuredLimit)
 
-  provider.baseUrl = requireSetting('PROVIDER_BASE_URL')
-  provider.model = requireSetting('PROVIDER_MODEL')
-  provider.apiKey = requireSetting('PROVIDER_API_KEY')
-
-  const url = new URL(provider.baseUrl)
+  const url = new URL(baseUrl)
   if (url.protocol !== 'https:' || !provider.allowedHosts.includes(url.hostname) || url.pathname !== '/v1') {
     throw new Error(`${provider.name}: Base URL is outside the approved HTTPS endpoint`)
   }
-  if (provider.model.length > 200 || /[\r\n]/.test(provider.model)) {
+  if (!safeIdentifier(model)) {
     throw new Error(`${provider.name}: model ID setting is invalid`)
   }
-  return provider
+  if (!Number.isInteger(maxTokens) || maxTokens < 32 || maxTokens > 2048) {
+    throw new Error(`${role}: token limit must be an integer between 32 and 2048`)
+  }
+
+  return {
+    id: role,
+    provider,
+    name: provider.name,
+    model,
+    apiKey,
+    baseUrl,
+    maxRetries: provider.maxRetries,
+    requestTimeoutMs: provider.requestTimeoutMs,
+    maxTokens,
+    systemPrompt: profile.systemPrompt,
+    userPrompt: profile.userPrompt,
+    schemaName: profile.schemaName,
+    responseSchema: profile.responseSchema
+  }
 }
 
-function appendDiagnostics(provider, diagnostics, estimatedCost) {
+function appendDiagnostics(roleConfig, diagnostics, budget, warning) {
   const fields = [
     `finish_reason=${diagnostics.finishReason}`,
     `content_length_bytes=${diagnostics.contentLengthBytes ?? 'unavailable'}`,
@@ -176,102 +351,72 @@ function appendDiagnostics(provider, diagnostics, estimatedCost) {
     `reasoning_tokens=${diagnostics.reasoningTokens ?? 'unavailable'}`,
     `total_tokens=${diagnostics.totalTokens ?? 'unavailable'}`
   ]
-  console.log(`${provider.name}: ${fields.join(', ')}`)
+  console.log(`${roleConfig.id}: ${fields.join(', ')}`)
 
   if (diagnostics.returnedModel) {
-    console.log(`${provider.name}: returned_model=${diagnostics.returnedModel}`)
+    console.log(`${roleConfig.id}: returned_model=${diagnostics.returnedModel}`)
   }
-  if (estimatedCost !== null) {
-    console.log(`${provider.name}: estimated_cost_usd=${estimatedCost.toFixed(8)}`)
-  } else if (diagnostics.reportedCost !== null) {
-    console.log(`${provider.name}: provider_reported_cost_usd=${diagnostics.reportedCost.toFixed(8)}`)
+  if (diagnostics.reportedCost !== null) {
+    console.log(`${roleConfig.id}: provider_reported_cost_usd=${diagnostics.reportedCost.toFixed(8)}`)
   } else {
-    console.log(`${provider.name}: provider_reported_cost=unavailable`)
+    console.log(`${roleConfig.id}: provider_reported_cost=unavailable`)
   }
 
   const summaryPath = process.env.GITHUB_STEP_SUMMARY
   if (!summaryPath) return
-  const costCell =
-    estimatedCost !== null
-      ? `$${estimatedCost.toFixed(8)} estimated`
-      : diagnostics.reportedCost !== null
-        ? `$${diagnostics.reportedCost.toFixed(8)} reported`
-        : 'Not returned by provider'
-  const modelCell = diagnostics.returnedModel
-    ? `\`${provider.model}\` → \`${diagnostics.returnedModel}\``
-    : `\`${provider.model}\``
   appendFileSync(
     summaryPath,
-    `| ${provider.name} | ${modelCell} | ${diagnostics.finishReason} | ${diagnostics.contentLengthBytes ?? '—'} | ${diagnostics.jsonParseStatus} | ${diagnostics.inputTokens ?? '—'} | ${diagnostics.outputTokens ?? '—'} | ${diagnostics.reasoningTokens ?? '—'} | ${diagnostics.totalTokens ?? '—'} | ${costCell} |\n`
+    `## ${roleConfig.id} role smoke test\n\nProvider: CherryIN. Annual budget settings are informational only: $${budget.toFixed(2)} total, warning at $${warning.toFixed(2)}. No cumulative spend ledger or annual cap is implemented.\n\n| Role | Requested → returned model | Finish reason | Content bytes | JSON parse | Schema | Input | Output | Reasoning | Total | Provider cost |\n|---|---|---|---:|---|---|---:|---:|---:|---:|---:|\n| ${roleConfig.id} | \`${roleConfig.model}\` → \`${diagnostics.returnedModel ?? 'unavailable'}\` | ${diagnostics.finishReason} | ${diagnostics.contentLengthBytes ?? '—'} | ${diagnostics.jsonParseStatus} | ${diagnostics.schemaStatus} | ${diagnostics.inputTokens ?? '—'} | ${diagnostics.outputTokens ?? '—'} | ${diagnostics.reasoningTokens ?? '—'} | ${diagnostics.totalTokens ?? '—'} | ${diagnostics.reportedCost === null ? 'Not returned' : `$${diagnostics.reportedCost.toFixed(8)} reported`} |\n`
   )
 }
 
-export async function runSelectedProvider(id) {
-  const provider = selectedProvider(id)
+export async function runRole(role, { fetchImplementation = fetch } = {}) {
+  const roleConfig = resolveRoleConfig(role)
   const budget = Number(requireSetting('PRO_BOT_ANNUAL_BUDGET_USD'))
   const warning = Number(requireSetting('PRO_BOT_BUDGET_WARNING_USD'))
   if (!Number.isFinite(budget) || !Number.isFinite(warning) || warning > budget || warning < 0) {
     throw new Error('Annual budget settings are invalid')
   }
 
-  const summaryPath = process.env.GITHUB_STEP_SUMMARY
-  if (summaryPath) {
-    appendFileSync(
-      summaryPath,
-      `## ${provider.name} provider test\n\nManual single-provider run. One Chat Completions request maximum; no retries or paid-model fallback. Annual budget settings are informational only: $${budget.toFixed(2)} total, warning at $${warning.toFixed(2)}. This workflow does not maintain cumulative spend or enforce an annual cap.\n\n| Provider | Requested → returned model | Finish reason | Content bytes | JSON parse | Input | Output | Reasoning | Total | Cost |\n|---|---|---|---:|---|---:|---:|---:|---:|---|\n`
-    )
-  }
-
-  const body = {
-    model: provider.model,
+  const requestBody = {
+    model: roleConfig.model,
     messages: [
       {
         role: 'system',
-        content: 'Return exactly one JSON object matching the requested schema. Do not add explanation.'
+        content: `${roleConfig.systemPrompt} Follow this JSON Schema: ${JSON.stringify(roleConfig.responseSchema)}`
       },
-      {
-        role: 'user',
-        content:
-          'Synthetic test only. Title: "Window stays open". Body: "Sample placeholder text." Return type bug and priority P2.'
-      }
+      { role: 'user', content: roleConfig.userPrompt }
     ],
-    response_format: provider.responseFormat,
-    max_tokens: provider.maxTokens,
+    response_format: roleConfig.provider.responseFormat,
+    max_tokens: roleConfig.maxTokens,
     stream: false,
     temperature: 0
   }
-  if (provider.disableThinking) body.enable_thinking = false
 
-  const data = await requestCompletion(provider, body)
+  const data = await requestCompletion(roleConfig, requestBody, { fetchImplementation })
+  const parsed = parseStructuredContent(data?.choices?.[0]?.message?.content)
+  const validation =
+    parsed.status === 'valid_object' ? validateRoleOutput(role, parsed.value) : { status: parsed.status, valid: false }
+  const diagnostics = completionDiagnostics(data, parsed, validation)
 
-  const content = data?.choices?.[0]?.message?.content
-  const parsed = parseStructuredContent(content)
-  const diagnostics = completionDiagnostics(data, parsed)
-  const estimatedCost = provider.id === 'siliconflow' ? estimateSiliconFlowCost(diagnostics) : null
+  appendDiagnostics(roleConfig, diagnostics, budget, warning)
 
-  appendDiagnostics(provider, diagnostics, estimatedCost)
-
-  if (provider.freeModel && diagnostics.reportedCost !== null && diagnostics.reportedCost > 0) {
-    throw new Error('CherryIN reported a non-zero charge for the free-model test; further calls stopped')
+  if (diagnostics.reportedCost !== null && diagnostics.reportedCost > 0) {
+    throw new Error('CherryIN reported a non-zero charge; further calls stopped')
   }
-  if (parsed.status !== 'valid_object') {
-    throw new Error(
-      `${provider.name}: structured JSON validation failed with status ${parsed.status}; answer suppressed`
-    )
+  if (!validation.valid) {
+    throw new Error(`${role}: structured output validation failed with status ${validation.status}; answer suppressed`)
   }
   if (diagnostics.inputTokens === null || diagnostics.outputTokens === null) {
-    throw new Error(`${provider.name}: token usage was unavailable; diagnostics recorded above`)
-  }
-  if (provider.id === 'siliconflow' && diagnostics.reportedCost !== null && diagnostics.reportedCost > 0) {
-    console.warn('SiliconFlow returned a reported charge; no further provider requests will be made by this run')
+    throw new Error(`${role}: token usage was unavailable; diagnostics recorded above`)
   }
 
-  console.log(`${provider.name}: Chat Completions, structured output, model access, and usage checks passed`)
+  console.log(`${role}: CherryIN structured output and usage checks passed`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    await runSelectedProvider(process.env.PROVIDER_SELECTION)
+    await runRole(process.env.ROLE_SELECTION)
   } catch (error) {
     console.error(error instanceof Error ? error.message : 'Provider test failed; details suppressed')
     process.exitCode = 1
