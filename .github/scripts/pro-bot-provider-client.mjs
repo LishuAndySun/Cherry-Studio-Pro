@@ -53,20 +53,9 @@ const ROLE_PROFILES = Object.freeze({
     maxTokensEnv: 'PRO_BOT_PRIMARY_MAX_TOKENS',
     defaultMaxTokens: 192,
     systemPrompt:
-      'You are the Primary issue triage role. Classify the issue type, priority from P0 to P3, and scope as local, component, cross_cutting, or unknown. Return one JSON object with exactly these keys: type, priority, scope. Do not add prose.',
+      'You are the Primary issue triage role. Classify issue type, priority from P0 to P3, and scope as local, component, cross_cutting, or unknown. Output only one valid JSON object with exactly these keys: type, priority, scope. Do not use Markdown, code fences, or extra text. Format: {"type":"bug","priority":"P2","scope":"local"}.',
     userPrompt:
-      'Synthetic test only. Title: "Window remains open after close request". Body: "A sample window stays open when its close control is used." Return type bug, priority P2, scope local.',
-    schemaName: 'primary',
-    responseSchema: {
-      type: 'object',
-      required: ['type', 'priority', 'scope'],
-      additionalProperties: false,
-      properties: {
-        type: { type: 'string', enum: ['bug', 'feature', 'task', 'question', 'documentation', 'other'] },
-        priority: { type: 'string', enum: ['P0', 'P1', 'P2', 'P3'] },
-        scope: { type: 'string', enum: ['local', 'component', 'cross_cutting', 'unknown'] }
-      }
-    }
+      'Synthetic test only. Title: "Window remains open after close request". Body: "A sample window stays open when its close control is used." Return only {"type":"bug","priority":"P2","scope":"local"}.'
   }),
   advanced: Object.freeze({
     providerId: 'cherryin',
@@ -74,38 +63,9 @@ const ROLE_PROFILES = Object.freeze({
     maxTokensEnv: 'PRO_BOT_ADVANCED_MAX_TOKENS',
     defaultMaxTokens: 512,
     systemPrompt:
-      'You are the Advanced issue analysis role. Analyze impact, assess whether the issue duplicates the supplied synthetic comparison, and create a concise Decision Card. Return one JSON object with keys summary, impact, duplicate_assessment {likely_duplicate, rationale}, and decision_card {recommendation, confidence, next_steps}. Do not add prose.',
+      'You are the Advanced issue analysis role. Analyze impact, assess whether the issue duplicates the supplied synthetic comparison, and create a concise Decision Card. Output only one valid JSON object, with no Markdown, code fences, or extra text. Use keys summary, impact, duplicate_assessment with likely_duplicate and rationale, and decision_card with recommendation, confidence, next_steps. Format: {"summary":"...","impact":"...","duplicate_assessment":{"likely_duplicate":false,"rationale":"..."},"decision_card":{"recommendation":"investigate","confidence":"medium","next_steps":["..."]}}.',
     userPrompt:
-      'Synthetic test only. New issue: "Window remains open after close request"; body: "A sample window stays open when its close control is used." Comparison issue: "Window closes only after selecting a different tab"; body: "A fictional report about delayed window closure." Produce a duplicate assessment and a Decision Card with a recommendation, confidence, and next steps.',
-    schemaName: 'advanced',
-    responseSchema: {
-      type: 'object',
-      required: ['summary', 'impact', 'duplicate_assessment', 'decision_card'],
-      additionalProperties: false,
-      properties: {
-        summary: { type: 'string' },
-        impact: { type: 'string' },
-        duplicate_assessment: {
-          type: 'object',
-          required: ['likely_duplicate', 'rationale'],
-          additionalProperties: false,
-          properties: {
-            likely_duplicate: { type: 'boolean' },
-            rationale: { type: 'string' }
-          }
-        },
-        decision_card: {
-          type: 'object',
-          required: ['recommendation', 'confidence', 'next_steps'],
-          additionalProperties: false,
-          properties: {
-            recommendation: { type: 'string', enum: ['investigate', 'accept', 'defer', 'close'] },
-            confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
-            next_steps: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string' } }
-          }
-        }
-      }
-    }
+      'Synthetic test only. New issue: "Window remains open after close request"; body: "A sample window stays open when its close control is used." Comparison issue: "Window closes only after selecting a different tab"; body: "A fictional report about delayed window closure." Assess whether these are duplicates and create a Decision Card with a recommendation, confidence, and one or two next steps. Return only the requested JSON object.'
   })
 })
 
@@ -334,9 +294,7 @@ export function resolveRoleConfig(role, environment = process.env) {
     requestTimeoutMs: provider.requestTimeoutMs,
     maxTokens,
     systemPrompt: profile.systemPrompt,
-    userPrompt: profile.userPrompt,
-    schemaName: profile.schemaName,
-    responseSchema: profile.responseSchema
+    userPrompt: profile.userPrompt
   }
 }
 
@@ -381,10 +339,7 @@ export async function runRole(role, { fetchImplementation = fetch } = {}) {
   const requestBody = {
     model: roleConfig.model,
     messages: [
-      {
-        role: 'system',
-        content: `${roleConfig.systemPrompt} Follow this JSON Schema: ${JSON.stringify(roleConfig.responseSchema)}`
-      },
+      { role: 'system', content: roleConfig.systemPrompt },
       { role: 'user', content: roleConfig.userPrompt }
     ],
     response_format: roleConfig.provider.responseFormat,
