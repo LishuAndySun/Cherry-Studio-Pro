@@ -122,6 +122,7 @@ test('diagnostics retain Usage for invalid JSON without retaining model content'
 
 test('CherryIN retries one rate-limited request and does not log response bodies', async () => {
   let calls = 0
+  let observedRetryDelay = null
   const provider = {
     name: 'CherryIN',
     baseUrl: 'https://open.cherryin.net/v1',
@@ -138,15 +139,23 @@ test('CherryIN retries one rate-limited request and does not log response bodies
         assert.equal(url, 'https://open.cherryin.net/v1/chat/completions')
         assert.equal(options.method, 'POST')
         assert.ok(options.signal)
-        if (calls === 1) return new Response('synthetic rate-limit details', { status: 429 })
+        if (calls === 1) {
+          return new Response('synthetic rate-limit details', {
+            status: 429,
+            headers: { 'retry-after': '99' }
+          })
+        }
         return Response.json({ choices: [{ message: { content: '{"ok":true}' } }] })
       },
       retryDelayMs: 0,
-      sleep: async () => {}
+      sleep: async (duration) => {
+        observedRetryDelay = duration
+      }
     }
   )
 
   assert.equal(calls, 2)
+  assert.equal(observedRetryDelay, 30_000)
   assert.equal(result.choices[0].message.content, '{"ok":true}')
 })
 
@@ -219,6 +228,80 @@ test('a reported CherryIN charge stops the role after the first request', async 
     (error) => error.message === 'CherryIN reported a non-zero charge; further calls stopped'
   )
   assert.equal(calls, 1)
+})
+
+test('role retries malformed structured output once without replaying the answer', async (t) => {
+  const keys = [
+    'CHERRYIN_BASE_URL',
+    'CHERRYIN_API_KEY',
+    'PRO_BOT_PRIMARY_MODEL',
+    'PRO_BOT_PRIMARY_MAX_TOKENS',
+    'PRO_BOT_ANNUAL_BUDGET_USD',
+    'PRO_BOT_BUDGET_WARNING_USD',
+    'GITHUB_STEP_SUMMARY'
+  ]
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
+  Object.assign(process.env, {
+    CHERRYIN_BASE_URL: sharedEnvironment.CHERRYIN_BASE_URL,
+    CHERRYIN_API_KEY: sharedEnvironment.CHERRYIN_API_KEY,
+    PRO_BOT_PRIMARY_MODEL: sharedEnvironment.PRO_BOT_PRIMARY_MODEL,
+    PRO_BOT_PRIMARY_MAX_TOKENS: sharedEnvironment.PRO_BOT_PRIMARY_MAX_TOKENS,
+    PRO_BOT_ANNUAL_BUDGET_USD: '20',
+    PRO_BOT_BUDGET_WARNING_USD: '15'
+  })
+  delete process.env.GITHUB_STEP_SUMMARY
+  t.after(() => {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key]
+      else process.env[key] = previous[key]
+    }
+  })
+
+  const rawAnswer = 'SYNTHETIC PRIVATE RAW ANSWER'
+  let calls = 0
+  let sawCorrection = false
+  let replayedRawAnswer = false
+  let fetchFailure
+  let roleFailure
+  try {
+    await runRole('primary', {
+      fetchImplementation: async (url, options) => {
+        try {
+          calls += 1
+          const body = JSON.parse(options.body)
+          if (calls === 1) {
+            return Response.json({
+              choices: [{ finish_reason: 'stop', message: { content: rawAnswer } }],
+              usage: { prompt_tokens: 5, completion_tokens: 5, total_tokens: 10, cost: '0' }
+            })
+          }
+          sawCorrection = body.messages.some(
+            (message) =>
+              message.content ===
+              'Your prior response did not pass JSON validation. Return only this exact JSON object with no additional characters: {"type":"bug","priority":"P2","scope":"local"}.'
+          )
+          replayedRawAnswer = body.messages.some(
+            (message) => typeof message.content === 'string' && message.content.includes(rawAnswer)
+          )
+          return Response.json({
+            model: sharedEnvironment.PRO_BOT_PRIMARY_MODEL,
+            choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(primaryOutput) } }],
+            usage: { prompt_tokens: 10, completion_tokens: 12, total_tokens: 22, cost: 0 }
+          })
+        } catch (error) {
+          fetchFailure = error
+          throw error
+        }
+      }
+    })
+  } catch (error) {
+    roleFailure = error
+  }
+  assert.equal(fetchFailure, undefined, fetchFailure?.message)
+  assert.equal(roleFailure, undefined, roleFailure?.message)
+  assert.equal(calls, 2)
+  assert.equal(sawCorrection, true)
+  assert.equal(replayedRawAnswer, false)
 })
 
 test('native fetch timeout is bounded and handled', async () => {

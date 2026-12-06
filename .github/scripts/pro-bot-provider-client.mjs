@@ -55,7 +55,9 @@ const ROLE_PROFILES = Object.freeze({
     systemPrompt:
       'You are the Primary issue triage role. Classify issue type, priority from P0 to P3, and scope as local, component, cross_cutting, or unknown. Output only one valid JSON object with exactly these keys: type, priority, scope. Do not use Markdown, code fences, or extra text. Format: {"type":"bug","priority":"P2","scope":"local"}.',
     userPrompt:
-      'Synthetic test only. Title: "Window remains open after close request". Body: "A sample window stays open when its close control is used." Return only {"type":"bug","priority":"P2","scope":"local"}.'
+      'Synthetic test only. Title: "Window remains open after close request". Body: "A sample window stays open when its close control is used." Return only {"type":"bug","priority":"P2","scope":"local"}.',
+    retryPrompt:
+      'Your prior response did not pass JSON validation. Return only this exact JSON object with no additional characters: {"type":"bug","priority":"P2","scope":"local"}.'
   }),
   advanced: Object.freeze({
     providerId: 'cherryin',
@@ -65,7 +67,9 @@ const ROLE_PROFILES = Object.freeze({
     systemPrompt:
       'You are the Advanced issue analysis role. Analyze impact, assess whether the issue duplicates the supplied synthetic comparison, and create a concise Decision Card. Output only one valid JSON object, with no Markdown, code fences, or extra text. Use keys summary, impact, duplicate_assessment with likely_duplicate and rationale, and decision_card with recommendation, confidence, next_steps. Format: {"summary":"...","impact":"...","duplicate_assessment":{"likely_duplicate":false,"rationale":"..."},"decision_card":{"recommendation":"investigate","confidence":"medium","next_steps":["..."]}}.',
     userPrompt:
-      'Synthetic test only. New issue: "Window remains open after close request"; body: "A sample window stays open when its close control is used." Comparison issue: "Window closes only after selecting a different tab"; body: "A fictional report about delayed window closure." Assess whether these are duplicates and create a Decision Card with a recommendation, confidence, and one or two next steps. Return only the requested JSON object.'
+      'Synthetic test only. New issue: "Window remains open after close request"; body: "A sample window stays open when its close control is used." Comparison issue: "Window closes only after selecting a different tab"; body: "A fictional report about delayed window closure." Assess whether these are duplicates and create a Decision Card with a recommendation, confidence, and one or two next steps. Return only the requested JSON object.',
+    retryPrompt:
+      'Your prior response did not pass JSON validation. Return one JSON object only, without Markdown or extra text. It must contain summary, impact, duplicate_assessment with boolean likely_duplicate and string rationale, and decision_card with recommendation, confidence, and one or two next_steps strings.'
   })
 })
 
@@ -197,6 +201,22 @@ export function formatProviderHttpError(providerName, status) {
 
 const RETRYABLE_HTTP_STATUSES = new Set([429, 500, 502, 503, 504])
 
+function getRetryDelay(response, fallbackMs) {
+  const retryAfter = response.headers?.get('retry-after')
+  if (!retryAfter) return fallbackMs
+
+  const delaySeconds = Number(retryAfter)
+  if (Number.isFinite(delaySeconds) && delaySeconds >= 0) {
+    return Math.min(30_000, delaySeconds * 1000)
+  }
+
+  const retryAt = Date.parse(retryAfter)
+  if (Number.isFinite(retryAt)) {
+    return Math.max(0, Math.min(30_000, retryAt - Date.now()))
+  }
+  return fallbackMs
+}
+
 export async function requestCompletion(
   provider,
   body,
@@ -241,7 +261,7 @@ export async function requestCompletion(
     }
 
     if (RETRYABLE_HTTP_STATUSES.has(response.status) && attempt < maxRetries) {
-      await sleep(retryDelayMs)
+      await sleep(getRetryDelay(response, retryDelayMs))
       continue
     }
     throw new Error(formatProviderHttpError(provider.name, response.status))
@@ -294,12 +314,14 @@ export function resolveRoleConfig(role, environment = process.env) {
     requestTimeoutMs: provider.requestTimeoutMs,
     maxTokens,
     systemPrompt: profile.systemPrompt,
-    userPrompt: profile.userPrompt
+    userPrompt: profile.userPrompt,
+    retryPrompt: profile.retryPrompt
   }
 }
 
-function appendDiagnostics(roleConfig, diagnostics, budget, warning) {
+function appendDiagnostics(roleConfig, diagnostics, budget, warning, attempt) {
   const fields = [
+    `attempt=${attempt}`,
     `finish_reason=${diagnostics.finishReason}`,
     `content_length_bytes=${diagnostics.contentLengthBytes ?? 'unavailable'}`,
     `json_parse_status=${diagnostics.jsonParseStatus}`,
@@ -324,7 +346,7 @@ function appendDiagnostics(roleConfig, diagnostics, budget, warning) {
   if (!summaryPath) return
   appendFileSync(
     summaryPath,
-    `## ${roleConfig.id} role smoke test\n\nProvider: CherryIN. Annual budget settings are informational only: $${budget.toFixed(2)} total, warning at $${warning.toFixed(2)}. No cumulative spend ledger or annual cap is implemented.\n\n| Role | Requested → returned model | Finish reason | Content bytes | JSON parse | Schema | Input | Output | Reasoning | Total | Provider cost |\n|---|---|---|---:|---|---|---:|---:|---:|---:|---:|\n| ${roleConfig.id} | \`${roleConfig.model}\` → \`${diagnostics.returnedModel ?? 'unavailable'}\` | ${diagnostics.finishReason} | ${diagnostics.contentLengthBytes ?? '—'} | ${diagnostics.jsonParseStatus} | ${diagnostics.schemaStatus} | ${diagnostics.inputTokens ?? '—'} | ${diagnostics.outputTokens ?? '—'} | ${diagnostics.reasoningTokens ?? '—'} | ${diagnostics.totalTokens ?? '—'} | ${diagnostics.reportedCost === null ? 'Not returned' : `$${diagnostics.reportedCost.toFixed(8)} reported`} |\n`
+    `## ${roleConfig.id} role smoke test\n\nProvider: CherryIN. Annual budget settings are informational only: $${budget.toFixed(2)} total, warning at $${warning.toFixed(2)}. No cumulative spend ledger or annual cap is implemented.\n\n| Attempt | Role | Requested → returned model | Finish reason | Content bytes | JSON parse | Schema | Input | Output | Reasoning | Total | Provider cost |\n|---:|---|---|---|---:|---|---|---:|---:|---:|---:|---:|\n| ${attempt} | ${roleConfig.id} | \`${roleConfig.model}\` → \`${diagnostics.returnedModel ?? 'unavailable'}\` | ${diagnostics.finishReason} | ${diagnostics.contentLengthBytes ?? '—'} | ${diagnostics.jsonParseStatus} | ${diagnostics.schemaStatus} | ${diagnostics.inputTokens ?? '—'} | ${diagnostics.outputTokens ?? '—'} | ${diagnostics.reasoningTokens ?? '—'} | ${diagnostics.totalTokens ?? '—'} | ${diagnostics.reportedCost === null ? 'Not returned' : `$${diagnostics.reportedCost.toFixed(8)} reported`} |\n`
   )
 }
 
@@ -348,25 +370,36 @@ export async function runRole(role, { fetchImplementation = fetch } = {}) {
     temperature: 0
   }
 
-  const data = await requestCompletion(roleConfig, requestBody, { fetchImplementation })
-  const parsed = parseStructuredContent(data?.choices?.[0]?.message?.content)
-  const validation =
-    parsed.status === 'valid_object' ? validateRoleOutput(role, parsed.value) : { status: parsed.status, valid: false }
-  const diagnostics = completionDiagnostics(data, parsed, validation)
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const data = await requestCompletion(roleConfig, requestBody, { fetchImplementation })
+    const parsed = parseStructuredContent(data?.choices?.[0]?.message?.content)
+    const validation =
+      parsed.status === 'valid_object'
+        ? validateRoleOutput(role, parsed.value)
+        : { status: parsed.status, valid: false }
+    const diagnostics = completionDiagnostics(data, parsed, validation)
 
-  appendDiagnostics(roleConfig, diagnostics, budget, warning)
+    appendDiagnostics(roleConfig, diagnostics, budget, warning, attempt)
 
-  if (diagnostics.reportedCost !== null && diagnostics.reportedCost > 0) {
-    throw new Error('CherryIN reported a non-zero charge; further calls stopped')
+    if (diagnostics.reportedCost !== null && diagnostics.reportedCost > 0) {
+      throw new Error('CherryIN reported a non-zero charge; further calls stopped')
+    }
+    if (validation.valid) {
+      if (diagnostics.inputTokens === null || diagnostics.outputTokens === null) {
+        throw new Error(`${role}: token usage was unavailable; diagnostics recorded above`)
+      }
+      console.log(`${role}: CherryIN structured output and usage checks passed`)
+      return
+    }
+    if (attempt === 1) {
+      requestBody.messages = [...requestBody.messages, { role: 'user', content: roleConfig.retryPrompt }]
+      console.log(`${role}: first response failed schema validation; one bounded format retry will run`)
+    } else {
+      throw new Error(
+        `${role}: structured output validation failed with status ${validation.status}; answer suppressed`
+      )
+    }
   }
-  if (!validation.valid) {
-    throw new Error(`${role}: structured output validation failed with status ${validation.status}; answer suppressed`)
-  }
-  if (diagnostics.inputTokens === null || diagnostics.outputTokens === null) {
-    throw new Error(`${role}: token usage was unavailable; diagnostics recorded above`)
-  }
-
-  console.log(`${role}: CherryIN structured output and usage checks passed`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
