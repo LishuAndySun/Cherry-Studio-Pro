@@ -407,7 +407,7 @@ jobs:
         run: node scripts/validation/verify.mjs renderer
 
   ci-gate:
-    name: CI Gate
+    name: ${{ github.event_name == 'pull_request' && 'CI Gate' || 'CI Gate (Non-PR)' }}
     runs-on: ubuntu-latest
     needs: [changes, basic-checks, general-test, render-test]
     if: always()
