@@ -1,61 +1,42 @@
-{
-  "name": "Feature Request",
-  "description": "Suggest a new capability for Cherry Studio Pro.",
-  "title": "[Feature]: ",
-  "labels": [
-    "type: feature",
-    "status: triage"
-  ],
-  "body": [
-    {
-      "type": "markdown",
-      "attributes": {
-        "value": "English or Chinese is welcome. Search existing [Pro issues](https://github.com/LishuAndySun/Cherry-Studio-Pro/issues) first. Do not include API keys, tokens, private conversations or other sensitive data. Report security vulnerabilities privately, not in public issues."
-      }
-    },
-    {
-      "type": "textarea",
-      "id": "problem",
-      "attributes": {
-        "label": "Problem or use case",
-        "description": "Explain the need."
-      },
-      "validations": {
-        "required": true
-      }
-    },
-    {
-      "type": "textarea",
-      "id": "solution",
-      "attributes": {
-        "label": "Proposed solution",
-        "description": "Describe the desired capability."
-      },
-      "validations": {
-        "required": true
-      }
-    },
-    {
-      "type": "textarea",
-      "id": "alternatives",
-      "attributes": {
-        "label": "Alternatives",
-        "description": "Describe other approaches."
-      },
-      "validations": {
-        "required": false
-      }
-    },
-    {
-      "type": "textarea",
-      "id": "acceptance",
-      "attributes": {
-        "label": "Acceptance criteria",
-        "description": "Describe how success could be verified."
-      },
-      "validations": {
-        "required": false
-      }
-    }
-  ]
-}
+---
+name: Feature Request
+description: Suggest a new capability for Cherry Studio Pro.
+title: "[Feature]: "
+labels:
+  - "type: feature"
+  - "status: triage"
+body:
+  - type: markdown
+    attributes:
+      value:
+        English or Chinese is welcome. Search existing [Pro issues](https://github.com/LishuAndySun/Cherry-Studio-Pro/issues)
+        first. Do not include API keys, tokens, private conversations or other sensitive
+        data. Report security vulnerabilities privately, not in public issues.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Explain the need.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the desired capability.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Describe other approaches.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Describe how success could be verified.
+    validations:
+      required: false
