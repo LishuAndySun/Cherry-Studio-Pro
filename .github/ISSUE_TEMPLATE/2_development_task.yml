@@ -1,60 +1,41 @@
-{
-  "name": "Development Task",
-  "description": "Track a concrete development task.",
-  "title": "[Task]: ",
-  "labels": [
-    "status: triage"
-  ],
-  "body": [
-    {
-      "type": "markdown",
-      "attributes": {
-        "value": "English or Chinese is welcome. Search existing [Pro issues](https://github.com/LishuAndySun/Cherry-Studio-Pro/issues) first. Do not include API keys, tokens, private conversations or other sensitive data. Report security vulnerabilities privately, not in public issues."
-      }
-    },
-    {
-      "type": "textarea",
-      "id": "objective",
-      "attributes": {
-        "label": "Objective",
-        "description": "Describe the outcome."
-      },
-      "validations": {
-        "required": true
-      }
-    },
-    {
-      "type": "textarea",
-      "id": "scope",
-      "attributes": {
-        "label": "Scope",
-        "description": "Specify included and excluded work."
-      },
-      "validations": {
-        "required": true
-      }
-    },
-    {
-      "type": "textarea",
-      "id": "acceptance",
-      "attributes": {
-        "label": "Acceptance criteria",
-        "description": "List verifiable completion conditions."
-      },
-      "validations": {
-        "required": true
-      }
-    },
-    {
-      "type": "textarea",
-      "id": "dependencies",
-      "attributes": {
-        "label": "Dependencies and related issues",
-        "description": "Include issue links and blockers."
-      },
-      "validations": {
-        "required": false
-      }
-    }
-  ]
-}
+---
+name: Development Task
+description: Track a concrete development task.
+title: "[Task]: "
+labels:
+  - "status: triage"
+body:
+  - type: markdown
+    attributes:
+      value:
+        English or Chinese is welcome. Search existing [Pro issues](https://github.com/LishuAndySun/Cherry-Studio-Pro/issues)
+        first. Do not include API keys, tokens, private conversations or other sensitive
+        data. Report security vulnerabilities privately, not in public issues.
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: Describe the outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Specify included and excluded work.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List verifiable completion conditions.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and related issues
+      description: Include issue links and blockers.
+    validations:
+      required: false
