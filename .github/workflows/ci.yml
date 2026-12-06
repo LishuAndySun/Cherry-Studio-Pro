@@ -406,6 +406,30 @@ jobs:
           VALIDATION_JOBS: ${{ toJSON(needs) }}
         run: node scripts/validation/verify.mjs renderer
 
+  ci-gate:
+    name: CI Gate
+    runs-on: ubuntu-latest
+    needs: [changes, basic-checks, general-test, render-test]
+    if: always()
+    steps:
+      - name: Require all CI aggregators to succeed
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          BASIC_CHECKS_RESULT: ${{ needs.basic-checks.result }}
+          GENERAL_TEST_RESULT: ${{ needs.general-test.result }}
+          RENDER_TEST_RESULT: ${{ needs.render-test.result }}
+        run: |
+          for result in \
+            "$CHANGES_RESULT" \
+            "$BASIC_CHECKS_RESULT" \
+            "$GENERAL_TEST_RESULT" \
+            "$RENDER_TEST_RESULT"; do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::CI dependency did not succeed: $result"
+              exit 1
+            fi
+          done
+
   release-failure-summary:
     name: Release CI failure summary
     runs-on: ubuntu-latest
