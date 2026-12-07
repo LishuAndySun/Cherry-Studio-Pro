@@ -58,20 +58,29 @@ export function contentTree(repo, revision, side) {
 }
 
 export function mergeContent(repo, base, desktop, website) {
+  const baseCommit = git(repo, ['commit-tree', sha(base), '-m', 'website documentation merge base'])
+    .toString()
+    .trim()
+  const desktopCommit = git(repo, ['commit-tree', sha(desktop), '-p', baseCommit, '-m', 'desktop documentation'])
+    .toString()
+    .trim()
+  const websiteCommit = git(repo, ['commit-tree', sha(website), '-p', baseCommit, '-m', 'website documentation'])
+    .toString()
+    .trim()
   const result = spawnSync(
     'git',
     [
+      '-c',
+      'merge.renames=false',
       '-C',
       repo,
       'merge-tree',
       '--write-tree',
-      `--merge-base=${sha(base)}`,
       '--name-only',
       '-z',
       '--no-messages',
-      '-Xno-renames',
-      sha(desktop),
-      sha(website)
+      desktopCommit,
+      websiteCommit
     ],
     { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
   )
