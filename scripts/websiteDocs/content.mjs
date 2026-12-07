@@ -57,21 +57,38 @@ export function contentTree(repo, revision, side) {
   return tree
 }
 
+function syntheticCommit(repo, tree, parent, message) {
+  const env = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 'website-docs-sync',
+    GIT_AUTHOR_EMAIL: 'website-docs-sync@users.noreply.github.com',
+    GIT_COMMITTER_NAME: 'website-docs-sync',
+    GIT_COMMITTER_EMAIL: 'website-docs-sync@users.noreply.github.com'
+  }
+  const args = ['-C', repo, 'commit-tree', sha(tree), ...(parent ? ['-p', sha(parent)] : []), '-m', message]
+  return execFileSync('git', args, { env, maxBuffer: 256 * 1024 * 1024 })
+    .toString()
+    .trim()
+}
+
 export function mergeContent(repo, base, desktop, website) {
+  const baseCommit = syntheticCommit(repo, base, null, 'website documentation merge base')
+  const desktopCommit = syntheticCommit(repo, desktop, baseCommit, 'desktop documentation')
+  const websiteCommit = syntheticCommit(repo, website, baseCommit, 'website documentation')
   const result = spawnSync(
     'git',
     [
+      '-c',
+      'merge.renames=false',
       '-C',
       repo,
       'merge-tree',
       '--write-tree',
-      `--merge-base=${sha(base)}`,
       '--name-only',
       '-z',
       '--no-messages',
-      '-Xno-renames',
-      sha(desktop),
-      sha(website)
+      desktopCommit,
+      websiteCommit
     ],
     { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
   )
