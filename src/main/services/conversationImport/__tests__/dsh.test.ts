@@ -1,19 +1,25 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import type * as FsPromises from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { zstdCompressSync } from 'node:zlib'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { dshAdapter } from '../dsh'
 import type { SessionRef } from '../types'
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const fs = await importOriginal<typeof FsPromises>()
+  return { ...fs, realpath: vi.fn(fs.realpath) }
+})
 
 describe('DSH session archives', () => {
   const signal = new AbortController().signal
   let root: string
   let dir: string
   beforeEach(async () => {
-    root = await mkdtemp(path.join(os.tmpdir(), 'cherry-dsh-'))
+    root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'cherry-dsh-')))
     dir = path.join(root, 'sessions', 'project', 'child')
     await mkdir(dir, { recursive: true })
   })
@@ -37,6 +43,33 @@ describe('DSH session archives', () => {
     await writeFile(file, archive(version, ...rows))
     return { path: file }
   }
+
+  it('rejects an archive reached through a noncanonical path', async () => {
+    await save(0, user)
+    const alias = `${dir}${path.sep}.${path.sep}session.jsonl.zstd`
+    const result = await dshAdapter.read({ path: alias }, signal)
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: 'source_changed', severity: 'error' }))
+    expect(result.messages).toEqual([])
+  })
+
+  it('rejects an archive when its resolved path differs as with a symlink', async () => {
+    const target = await save(0, user)
+    const alias = path.join(dir, 'alias.jsonl.zstd')
+    vi.mocked(realpath).mockResolvedValueOnce(target.path)
+    const result = await dshAdapter.read({ path: alias }, signal)
+    expect(realpath).toHaveBeenCalledWith(alias)
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: 'source_changed', severity: 'error' }))
+    expect(result.messages).toEqual([])
+  })
+
+  it('rejects an archive reached through a linked directory', async () => {
+    await save(0, user)
+    const alias = path.join(root, 'linked-directory')
+    await symlink(dir, alias, process.platform === 'win32' ? 'junction' : 'dir')
+    const result = await dshAdapter.read({ path: path.join(alias, 'session.jsonl.zstd') }, signal)
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: 'source_changed', severity: 'error' }))
+    expect(result.messages).toEqual([])
+  })
 
   it('reads the complete parentless child once across legacy and nested seed boundaries', async () => {
     const texts = ['Grandparent prompt', 'Parent prompt', 'Child prompt']
