@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   assertCurrentPlan,
@@ -57,6 +57,22 @@ const source = {
 }
 
 describe('documentation reconciliation', () => {
+  it('creates merge commits without relying on Git identity configuration', () => {
+    vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null')
+    vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1')
+    vi.stubEnv('GIT_AUTHOR_NAME', '')
+    vi.stubEnv('GIT_AUTHOR_EMAIL', '')
+    vi.stubEnv('GIT_COMMITTER_NAME', '')
+    vi.stubEnv('GIT_COMMITTER_EMAIL', '')
+
+    const f = fixture()
+    const base = f.tree(source)
+    const desktop = f.tree({ ...source, 'content/page.md': source['content/page.md'].replace('start', 'desktop') })
+    const website = f.tree({ ...source, 'content/page.md': source['content/page.md'].replace('end', 'website') })
+
+    expect(mergeContent(f.repo, base, desktop, website).conflicts).toEqual([])
+  })
+
   it('retains independent edits instead of copying one side over the other', () => {
     const f = fixture()
     const base = f.tree(source)
