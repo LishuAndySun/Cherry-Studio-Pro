@@ -8,7 +8,7 @@ const WORKFLOW = '.github/workflows/e2e-regression-test.yml'
 // The claiming client (qa_release_e2e.py) matches a run whose title ends with "[op:<id>]".
 // This literal is the contract: change it only together with that client.
 const RUN_NAME =
-  "${{ github.event_name == 'workflow_dispatch' && format('E2E Regression · {0} · {1}{2}', inputs.ref, inputs.task, inputs.op_id != '' && format(' [op:{0}]', inputs.op_id) || '') || format('E2E Regression (scheduled) {0}', github.sha) }}"
+  "${{ format('E2E Regression · {0} · {1}{2}', inputs.ref, inputs.task, inputs.op_id != '' && format(' [op:{0}]', inputs.op_id) || '') }}"
 
 type Step = { name?: string; if?: string; env?: Record<string, string>; run?: string; shell?: string }
 
@@ -42,7 +42,7 @@ describe('dispatch identity', () => {
     })
   })
 
-  it('echoes the correlation id as a trailing marker and keeps scheduled runs labelled', () => {
+  it('labels manual dispatches with the correlation id marker', () => {
     expect(workflow()['run-name']).toBe(RUN_NAME)
   })
 
