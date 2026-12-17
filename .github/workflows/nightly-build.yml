@@ -2,32 +2,47 @@ name: Nightly Build
 
 on:
   workflow_dispatch:
+    inputs:
+      cleanup_artifacts:
+        description: "Explicitly authorize deletion of eligible old Artifacts and stale Actions caches"
+        required: true
+        default: false
+        type: boolean
+      protect_artifact_ids:
+        description: "Optional comma-separated Artifact IDs currently being downloaded or investigated"
+        required: false
+        default: ""
+        type: string
   schedule:
     - cron: "0 17 * * *" # 1:00 BJ Time
 
 permissions:
-  contents: write
-  actions: write # Required for deleting artifacts
+  contents: read
+  actions: read
 
 jobs:
   cleanup-artifacts:
+    if: github.event_name == 'workflow_dispatch' && inputs.cleanup_artifacts && github.repository == 'LishuAndySun/Cherry-Studio-Pro'
     runs-on: ubuntu-latest
+    concurrency:
+      group: budget-control-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     steps:
-      - name: Delete old artifacts
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Clean up resources after explicit authorization
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          # Calculate the date 14 days ago
-          cutoff_date=$(date -d "14 days ago" +%Y-%m-%d)
-
-          # List and delete artifacts older than cutoff date
-          gh api repos/$REPO/actions/artifacts --paginate | \
-          jq -r '.artifacts[] | select(.name | startswith("cherry-studio-nightly-")) | select(.created_at < "'$cutoff_date'") | .id' | \
-          while read artifact_id; do
-            echo "Deleting artifact $artifact_id"
-            gh api repos/$REPO/actions/artifacts/$artifact_id -X DELETE
-          done
+          BUDGET_CONTROL_PROTECTED_ARTIFACT_IDS: ${{ inputs.protect_artifact_ids }}
+        run: node scripts/budget-control/cli.mjs report --repo LishuAndySun/Cherry-Studio-Pro --delete
 
   check-repository:
     runs-on: ubuntu-latest

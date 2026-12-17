@@ -166,16 +166,21 @@ jobs:
             electron: require("electron/package.json").version
           })' > ../application.json
 
+      - name: Resolve build architecture
+        id: build-identity
+        shell: bash
+        run: echo "architecture=$(node -p 'process.arch')" >> "$GITHUB_OUTPUT"
+
       - name: Upload platform build
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-build-${{ matrix.platform }}-${{ needs.resolve.outputs.sha }}
+          name: e2e-build-${{ matrix.platform }}-${{ steps.build-identity.outputs.architecture }}-${{ needs.resolve.outputs.sha }}
           path: |
             application.tar
             application.json
           if-no-files-found: error
           overwrite: true
-          retention-days: 30
+          retention-days: 90
 
   test:
     name: Desktop regression (${{ matrix.platform }})
@@ -342,7 +347,8 @@ jobs:
         if: needs.resolve.outputs.mode == 'branch'
         uses: actions/download-artifact@v8
         with:
-          name: e2e-build-${{ matrix.platform }}-${{ needs.resolve.outputs.sha }}
+          pattern: e2e-build-${{ matrix.platform }}-*-${{ needs.resolve.outputs.sha }}
+          merge-multiple: true
           path: e2e-build
 
       - &restore-platform-build
@@ -687,7 +693,7 @@ jobs:
           name: test-evidence-${{ matrix.platform }}
           overwrite: true
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
           path: |
             ${{ runner.temp }}/cherry-regression/report
             ${{ runner.temp }}/cherry-regression/evidence
@@ -769,7 +775,7 @@ jobs:
           name: smoke-evidence-${{ matrix.platform }}
           overwrite: true
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
           path: |
             ${{ runner.temp }}/cherry-regression/report
             ${{ runner.temp }}/cherry-regression/evidence
@@ -906,7 +912,7 @@ jobs:
           name: test-report
           overwrite: true
           path: combined-report
-          retention-days: 30
+          retention-days: 7
 
       - name: Validate aggregate result
         if: always()

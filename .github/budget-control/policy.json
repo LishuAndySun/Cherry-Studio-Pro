@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "repository": "LishuAndySun/Cherry-Studio-Pro",
+  "units": {
+    "byte": "bytes",
+    "artifactWarningBytes": 419430400,
+    "artifactManagementTargetBytes": 524288000,
+    "artifactPlanQuotaBytes": 500000000,
+    "cacheDefaultLimitBytes": 10000000000,
+    "cacheWarningPercent": 80
+  },
+  "retentionDays": {
+    "testEvidence": 7,
+    "testReport": 7,
+    "ciMetrics": 3,
+    "cacheInactivity": 7
+  },
+  "cacheDuplicateIdentity": ["ref", "key", "version"],
+  "buildArtifact": {
+    "namePattern": "^e2e-build-(?<platform>[a-z0-9]+)-(?<architecture>[a-z0-9]+)-(?<sha>[a-f0-9]+)$",
+    "latestSuccessfulPerPlatformArchitecture": true,
+    "unknownArchitectureAction": "protect"
+  },
+  "aiUsage": {
+    "deepseek": "unlimited_by_user_policy",
+    "otherPaidModels": "reasonable-use",
+    "usageMetering": "provider-specific telemetry required",
+    "metrics": [
+      "requestCount",
+      "fallbackAttempts",
+      "paidFallbackAttempts",
+      "inputTokens",
+      "outputTokens",
+      "providerReportedCostUsd"
+    ]
+  },
+  "ci": {
+    "paidRunnerApprovalRequired": true,
+    "largerRunnerApprovalRequired": true,
+    "preserveRequiredGates": true,
+    "avoidIndependentHighFrequencyMonitor": true
+  },
+  "sources": {
+    "artifactAndCachePlanLimits": "https://docs.github.com/en/actions/reference/limits",
+    "cacheDefaultAndEviction": "https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching",
+    "cacheManagement": "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manage-caches"
+  }
+}
