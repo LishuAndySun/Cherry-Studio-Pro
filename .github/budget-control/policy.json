@@ -4,7 +4,7 @@
   "units": {
     "byte": "bytes",
     "artifactWarningBytes": 419430400,
-    "artifactManagementTargetBytes": 524288000,
+    "artifactManagementTargetBytes": 419430400,
     "artifactPlanQuotaBytes": 500000000,
     "cacheDefaultLimitBytes": 10000000000,
     "cacheWarningPercent": 80

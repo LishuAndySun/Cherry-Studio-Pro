@@ -36,11 +36,11 @@ function run(id, status = 'completed', conclusion = 'success') {
   return { id, status, conclusion }
 }
 
-await test('artifact target math respects the 400 MiB warning and the smaller 500 MB plan quota', () => {
+await test('artifact warning and management target are 400 MiB, below the 500 MB plan quota', () => {
   assert.equal(policy.units.artifactWarningBytes, 400 * 1024 * 1024)
-  assert.equal(policy.units.artifactManagementTargetBytes, 500 * 1024 * 1024)
+  assert.equal(policy.units.artifactManagementTargetBytes, 400 * 1024 * 1024)
   assert.equal(policy.units.artifactPlanQuotaBytes, 500_000_000)
-  assert.ok(policy.units.artifactManagementTargetBytes > policy.units.artifactPlanQuotaBytes)
+  assert.ok(policy.units.artifactManagementTargetBytes < policy.units.artifactPlanQuotaBytes)
 })
 
 await test('JSON report output is parseable and preserves UNKNOWN telemetry', () => {
