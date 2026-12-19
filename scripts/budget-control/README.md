@@ -18,7 +18,7 @@ The CLI touches only Actions Artifacts and Actions caches through their reposito
 
 ## Storage policy
 
-- Warn at 400 MiB of gross Artifact storage. The requested management target is 500 MiB, but the GitHub Free plan lists 500 MB shared by Actions Artifacts and Packages. Since this account-level Package usage is not available through the repository Actions API, reports show the documented quota and flag the shared-usage limitation; they do not claim an exact remaining allowance.
+- Warn and target 400 MiB of gross Artifact storage. The GitHub Free plan lists 500 MB shared by Actions Artifacts and Packages. Since this account-level Package usage is not available through the repository Actions API, reports show the documented quota and flag the shared-usage limitation; they do not claim an exact remaining allowance.
 - The GitHub Free default Actions cache limit is 10 GB per repository. The tool inventories cache IDs, sizes, keys, refs, versions, creation and last-access times. It identifies duplicates only when `ref`, `key`, and cache `version` all match. It proposes stale or duplicate cache deletion only at or above 80% of the documented default and pauses all cache deletion while any Workflow is active.
 - Keys with the same branch, cache version, operating system, and pnpm lockfile hash but different prefixes are reported as possible overlaps for review; they are never deleted as exact duplicates automatically.
 - GitHub may configure cache limits beyond the documented default when account eligibility allows it. The cache usage API returned the current usage, while the repository limit endpoint returned HTTP 402 during the audit; the configured custom limit remains unverified. The planner does not infer a larger limit.

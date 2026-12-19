@@ -54,7 +54,7 @@ function formatReport(report) {
     '## Artifacts',
     '',
     `- Inventory: ${report.artifacts.count} artifacts, ${humanBytes(report.artifacts.bytes)} gross stored size.`,
-    `- Warning threshold: ${humanBytes(policy.units.artifactWarningBytes)}; requested target: 500 MiB; GitHub Free quota: ${humanBytes(policy.units.artifactPlanQuotaBytes)}, shared with Packages (package-side usage is not exposed here).`,
+    `- Warning threshold: ${humanBytes(policy.units.artifactWarningBytes)}; management target: 400 MiB; GitHub Free quota: ${humanBytes(policy.units.artifactPlanQuotaBytes)}, shared with Packages (package-side usage is not exposed here).`,
     `- Planned removals: ${report.artifacts.plannedDeletionCount} (${humanBytes(report.artifacts.plannedDeletionBytes)}); retained/protected: ${report.artifacts.retainedCount}.`,
     ...report.artifacts.plannedDeletions.map(
       (item) =>
