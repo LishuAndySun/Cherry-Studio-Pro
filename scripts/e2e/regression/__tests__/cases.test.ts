@@ -144,7 +144,7 @@ describe('regression execution plan', () => {
     ] as const) {
       expect(suite.needs).toEqual(['resolve', 'build'])
       expect(suite.strategy.matrix).toEqual(build.strategy.matrix)
-      const steps = suite.steps as Array<{ name: string; run?: string; with?: { name?: string } }>
+      const steps = suite.steps as Array<{ name: string; run?: string; with?: { name?: string; pattern?: string } }>
       const download = steps.find(({ name }) => name === 'Download platform build')
       expect(upload?.with?.name).toBe(
         `e2e-build-${'${{ matrix.platform }}'}-${'${{ steps.build-identity.outputs.architecture }}'}-${'${{ needs.resolve.outputs.sha }}'}`
