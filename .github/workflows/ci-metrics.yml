@@ -27,9 +27,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/validation/collectMetrics.mjs
+      - name: Report Actions resource usage
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/budget-control/cli.mjs report --repo LishuAndySun/Cherry-Studio-Pro
       - uses: actions/upload-artifact@v7
         with:
           name: ci-metrics-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
           path: .context/ci-metrics/
           include-hidden-files: true
-          retention-days: 30
+          retention-days: 3

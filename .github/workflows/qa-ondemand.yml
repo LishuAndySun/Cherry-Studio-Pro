@@ -88,7 +88,7 @@ jobs:
         with:
           name: qa-ondemand-input-errors-${{ github.run_id }}
           path: ${{ env.QA_OUT }}
-          retention-days: 30
+          retention-days: 7
           if-no-files-found: warn
 
   test:
@@ -182,7 +182,7 @@ jobs:
         with:
           name: qa-ondemand-${{ needs.resolve.outputs.spec }}-${{ needs.resolve.outputs.platform }}-${{ needs.resolve.outputs.short_sha }}
           path: ${{ env.QA_OUT }}
-          retention-days: 30
+          retention-days: 7
           overwrite: true
           if-no-files-found: error
       - name: Enforce recorded verdict

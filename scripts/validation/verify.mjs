@@ -23,5 +23,9 @@ if (gate === 'general') {
     process.env.GITHUB_EVENT_NAME === 'pull_request' && plan.tasks.includes('lint') ? 'success' : 'skipped'
   const result = jobs['affected-test-shard']?.result
   if (result !== expected) throw new Error(`affected-test-shard: expected ${expected}, received ${result ?? 'missing'}`)
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request' && jobs['budget-control-windows']?.result !== 'success')
+    throw new Error(
+      `budget-control-windows: expected success, received ${jobs['budget-control-windows']?.result ?? 'missing'}`
+    )
 }
 process.stdout.write('All planned validation jobs succeeded.\n')

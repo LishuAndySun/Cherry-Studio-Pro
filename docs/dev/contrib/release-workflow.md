@@ -60,6 +60,8 @@ Preview uses the dependency-cache ownership, tool-asset preparation, and shallow
 
 **Nightly Build** builds the unified package from `main` daily at 01:00 Beijing time and can also be dispatched manually. Open the run's **Nightly downloads** summary to choose a platform and architecture; the table includes each installer's build date, size, and download link. Files are also listed under **Artifacts**.
 
+Manual dispatch also offers `cleanup_artifacts`, which defaults to false. Set it to true only when you explicitly authorize the Budget Control System to remove eligible old Actions Artifacts and stale Actions caches. You can provide comma-separated `protect_artifact_ids` for files being downloaded or investigated. Scheduled Nightly Build runs never clean resources; the cleanup job uses the repository policy, lists individual candidates, and verifies the results.
+
 Windows `setup.exe`, macOS `.dmg`, and Linux `.AppImage` installers for x64 and arm64 are uploaded individually without an extra ZIP archive. Names retain the `cherry-studio-nightly-<YYYYMMDD>-<platform>-<architecture>` prefix. Sign in to GitHub to download; retention is 3 days. Portable executables, ZIP archives, DEB/RPM packages, checksum files, and update metadata are not uploaded.
 
 The table lists available installers even if another build fails. Dates come from the individual filenames, so retries on a later day can show different dates in the same run. If no installers are available, check the build jobs for details. Nightly builds are unstable and intended for testing; back up your data and prepare for data migration before installing.
