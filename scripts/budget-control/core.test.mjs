@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 import policy from '../../.github/budget-control/policy.json' with { type: 'json' }
+import { formatOutput } from './cli.mjs'
 import {
   deleteEligibleResources,
   fetchAllPages,
@@ -40,6 +41,13 @@ await test('artifact target math respects the 400 MiB warning and the smaller 50
   assert.equal(policy.units.artifactManagementTargetBytes, 500 * 1024 * 1024)
   assert.equal(policy.units.artifactPlanQuotaBytes, 500_000_000)
   assert.ok(policy.units.artifactManagementTargetBytes > policy.units.artifactPlanQuotaBytes)
+})
+
+await test('JSON report output is parseable and preserves UNKNOWN telemetry', () => {
+  const report = { repository: policy.repository, ai: { providerReportedCostUsd: 'UNKNOWN' } }
+  const output = formatOutput(report, 'json')
+  assert.deepEqual(JSON.parse(output), report)
+  assert.ok(output.endsWith('\n'))
 })
 
 await test('a newer failed build does not displace the latest successful build', () => {

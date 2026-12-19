@@ -2,7 +2,7 @@
 import { appendFile, mkdir, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
   deleteEligibleResources,
@@ -96,6 +96,10 @@ function formatReport(report) {
     ''
   ]
   return rows.join('\n')
+}
+
+export function formatOutput(report, format) {
+  return format === 'json' ? `${JSON.stringify(report, null, 2)}\n` : `${formatReport(report)}\n`
 }
 
 async function main() {
@@ -336,7 +340,7 @@ async function main() {
       deletionResults
     }
     const markdown = formatReport(report)
-    process.stdout.write(args.format === 'json' ? `${JSON.stringify(report, null, 2)}\n` : `${markdown}\n`)
+    process.stdout.write(formatOutput(report, args.format))
     if (process.env.GITHUB_STEP_SUMMARY) {
       await mkdir(dirname(process.env.GITHUB_STEP_SUMMARY), { recursive: true })
       await appendFile(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`)
@@ -360,7 +364,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  process.stderr.write(`Budget Control failed closed: ${error.message}\n`)
-  process.exitCode = 1
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((error) => {
+    process.stderr.write(`Budget Control failed closed: ${error.message}\n`)
+    process.exitCode = 1
+  })
+}
