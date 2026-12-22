@@ -59,39 +59,6 @@ const geminiBudgetWire: ReasoningWireProfile = {
   }
 }
 
-/**
- * Claude <=4.5 budget dialect: `thinking.type=enabled` + `budget_tokens`.
- * `adaptive` is 4.6+, so pre-adaptive SKUs resolve here. `auto` and `effort` are
- * deliberately identical — the dialect has no effort knob on the wire, so a
- * selected effort tier is expressed purely as a token budget.
- */
-const anthropicEnabledBudget = {
-  operations: [
-    literal('thinking.type', 'enabled'),
-    budgetTokens('thinking.budgetTokens'),
-    literal('sendReasoning', true)
-  ],
-  budget: { missing: { type: 'fallback' as const, value: 13_312 }, clampToMaxTokens: true }
-}
-
-const anthropicBudgetWire: ReasoningWireProfile = {
-  off: mode([literal('thinking.type', 'disabled')]),
-  auto: anthropicEnabledBudget,
-  effort: anthropicEnabledBudget
-}
-
-const anthropicAdaptiveWire = {
-  auto: mode([literal('thinking.type', 'adaptive'), literal('thinking.display', 'summarized')]),
-  effort: mode([literal('thinking.type', 'adaptive'), literal('thinking.display', 'summarized'), effort('effort')], {
-    effortMap: { minimal: 'low' }
-  })
-}
-
-const anthropicAlwaysOnWire = {
-  ...anthropicAdaptiveWire,
-  default: anthropicAdaptiveWire.auto
-}
-
 const genericEffort = (summaryTarget?: ReasoningWireTarget): ReasoningWireProfile => {
   const suffix = summaryTarget ? [summary(summaryTarget)] : []
   return {
@@ -149,18 +116,6 @@ const formatProfiles = {
   'openai-responses': {
     wire: genericEffort()
   },
-  anthropic: {
-    wire: {
-      ...anthropicAdaptiveWire,
-      off: mode([literal('thinking.type', 'disabled')])
-    },
-    budgetWire: anthropicBudgetWire,
-    alwaysOnWire: anthropicAlwaysOnWire,
-    betweenToolsWire: {
-      ...anthropicAlwaysOnWire,
-      off: mode([literal('thinking.type', 'between_tools')])
-    }
-  },
   gemini: {
     wire: {
       off: mode([literal('thinkingConfig.includeThoughts', false), literal('thinkingConfig.thinkingLevel', 'minimal')]),
@@ -189,7 +144,5 @@ export function selectFormatWire(
   dialect: ReasoningWireDialect | undefined
 ): ReasoningWireProfile {
   if (dialect === 'budget' && profile.budgetWire) return profile.budgetWire
-  if (dialect === 'adaptive-always' && profile.alwaysOnWire) return profile.alwaysOnWire
-  if (dialect === 'adaptive-between-tools' && profile.betweenToolsWire) return profile.betweenToolsWire
   return profile.wire
 }

@@ -160,13 +160,6 @@ export const isSupportTemperatureModel = (model: Model): boolean =>
 export const isSupportTopPModel = (model: Model): boolean =>
   !isGemini4Model(model) && model.parameterSupport?.topP?.supported !== false
 
-/** Whether temperature and top_p are mutually exclusive for this model */
-export const isTemperatureTopPMutuallyExclusiveModel = (model: Model): boolean => {
-  // Claude 4.5 reasoning models require this constraint
-  const id = getRawModelId(model)
-  return /claude-(sonnet|opus|haiku)-4(-|.)5(?:-[\w-]+)?$/i.test(getLowerBaseModelName(id, '/'))
-}
-
 /** Check if model has max temperature of 1 */
 export const isMaxTemperatureOneModel = (model: Model): boolean => {
   const support = model.parameterSupport?.temperature
@@ -215,10 +208,6 @@ export const supportsDynamicallyLoadedTools = (apiModelId: string): boolean => {
 // `@cherrystudio/provider-registry`. Do NOT inline new regex here —
 // add the vendor to the registry's pattern map instead of duplicating
 // regexes in renderer code.
-
-/** Check if model is an Anthropic/Claude model */
-export const isAnthropicModel = (model: Model): boolean =>
-  VENDOR_PATTERNS.anthropic.test(getLowerBaseModelName(getRawModelId(model)))
 
 /** Check if model is a Gemini model */
 export const isGeminiModel = (model: Model): boolean =>
@@ -303,54 +292,6 @@ export const isSupportFlexServiceTierModel = (model: Model): boolean => {
 
 export const isSupportedFlexServiceTier = isSupportFlexServiceTierModel
 
-/**
- * Claude reasoning model = Anthropic vendor + REASONING capability. The
- * registry populates REASONING via the registry membership heuristics
- * (3.7-sonnet, 4-series), so the capability is the right source of truth.
- */
-export const isClaudeReasoningModel = (model: Model): boolean => isAnthropicModel(model) && isReasoningModel(model)
-
-/**
- * Thinking-token support for Claude = Anthropic vendor + `thinkingTokenLimits`
- * populated. `THINKING_TOKEN_MAP` covers the same 3.7 / 4-series SKUs that
- * qualify as reasoning, so the two checks coincide — but deriving each from
- * its own capability field keeps the semantics clear.
- */
-export const isSupportedThinkingTokenClaudeModel = (model: Model): boolean =>
-  isAnthropicModel(model) && isSupportedThinkingTokenModel(model)
-
-/** Check if model is Claude 4 series */
-export const isClaude4SeriesModel = (model: Model): boolean => {
-  const id = getLowerBaseModelName(getRawModelId(model), '/')
-  return /claude-(sonnet|opus|haiku)-4(?:[.-]\d+)?(?:[@\-:][\w\-:]+)?$/i.test(id)
-}
-
-/** Check if model is Claude 4.6 series */
-export const isClaude46SeriesModel = (model: Model): boolean => {
-  const id = getLowerBaseModelName(getRawModelId(model), '/')
-  return /(?:anthropic\.)?claude-(?:opus|sonnet)-4[.-]6(?:[@\-:][\w\-:]+)?$/i.test(id)
-}
-
-/** Check if model is Claude Opus 4.7. Rejects temperature/top_p/top_k and natively supports xhigh reasoning effort. */
-export const isClaude47SeriesModel = (model: Model): boolean => {
-  const id = getLowerBaseModelName(getRawModelId(model), '/')
-  return /(?:anthropic\.)?claude-opus-4[.-]7(?:[@\-:][\w\-:]+)?$/i.test(id)
-}
-
-/** Check if model rejects temperature/top_p/top_k: Claude Opus 4.7+, Claude 5.x, Fable and Mythos. */
-export const isClaudeFixedSamplingModel = (model: Model): boolean => {
-  const id = getLowerBaseModelName(stripClaudeContextMarker(getRawModelId(model)).trimStart())
-  return /(?:anthropic\.)?claude-(?:opus-4[.-](?:[7-9]|1\d)|(?:opus|sonnet|haiku|fable|mythos)-[5-9](?:[.-]\d+)?|(?:fable|mythos)-(?:latest|preview))(?:[@\-:][\w\-:]+|\[[^\]]+\])?$/i.test(
-    id
-  )
-}
-
-/** Check if model is Claude 4.5 reasoning */
-export const isClaude45ReasoningModel = (model: Model): boolean => {
-  const id = getLowerBaseModelName(getRawModelId(model), '/')
-  return /claude-(sonnet|opus|haiku)-4(-|.)5(?:-[\w-]+)?$/i.test(id)
-}
-
 /** Check if model is Qwen MT (machine translation) */
 export const isQwenMTModel = (model: Model): boolean => getLowerBaseModelName(getRawModelId(model)).includes('qwen-mt')
 
@@ -421,11 +362,6 @@ export const getModelSupportedVerbosity = (model: Model | undefined | null): (st
 // ---------------------------------------------------------------------------
 // Name extraction utilities
 // ---------------------------------------------------------------------------
-
-/** Drop trailing whitespace and a trailing Claude Code `[1m]` context marker (case-insensitive). */
-export function stripClaudeContextMarker(apiModelId: string): string {
-  return apiModelId.replace(/\s*\[1m\]\s*$/i, '').trimEnd()
-}
 
 /**
  * Extract the base model name from a model ID.

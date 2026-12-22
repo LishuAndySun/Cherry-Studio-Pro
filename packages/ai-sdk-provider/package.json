@@ -54,7 +54,6 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@ai-sdk/anthropic": "^3.0.71",
     "@ai-sdk/google": "^3.0.132",
     "@ai-sdk/openai": "^3.0.137",
     "@ai-sdk/openai-compatible": "^2.0.72"

@@ -64,7 +64,7 @@ function createCherryCloudProviderRow(): ManagedCherryProviderRow {
     presetProviderId: CHERRYAI_PROVIDER_ID,
     name: CHERRYAI_PROVIDER_NAME,
     endpointConfigs: null,
-    defaultChatEndpoint: ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
+    defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
     authConfig: null,
     providerSettings: null,
     isEnabled: true

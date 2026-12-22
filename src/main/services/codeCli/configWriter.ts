@@ -40,7 +40,6 @@ async function resolveTargetPath(
     return AbsoluteFilePathSchema.parse(path.join(home, specPath))
   }
   const directories: Partial<Record<CliConfigTarget, string | undefined>> = {
-    'claude-settings': env.CLAUDE_CONFIG_DIR,
     'codex-config': env.CODEX_HOME,
     'codex-auth': env.CODEX_HOME,
     'pi-settings': env.PI_CODING_AGENT_DIR,

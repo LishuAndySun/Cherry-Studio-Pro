@@ -282,7 +282,7 @@ const provider = {
 
 const cliConfigFiles: CliConfigFileDraft[] = [
   {
-    target: 'claude-settings',
+    target: 'codex-auth',
     label: 'settings.json',
     path: '/tmp/settings.json',
     language: 'json',
@@ -314,7 +314,7 @@ function renderPanel(
   render(
     <ConfigEditPanel
       onClose={onClose}
-      cliTool={options.cliTool ?? CodeCli.CLAUDE_CODE}
+      cliTool={options.cliTool ?? CodeCli.OPENAI_CODEX}
       provider={options.provider ?? provider}
       providerConfig={
         options.providerConfig === undefined ? { modelId: 'anthropic::claude-old', config: {} } : options.providerConfig
@@ -459,7 +459,7 @@ describe('ConfigEditPanel', () => {
     renderPanel(vi.fn(), { isCurrentProvider: false, providerConfig: null })
 
     await waitFor(() =>
-      expect(readCliConfigFilesMock).toHaveBeenCalledWith(CodeCli.CLAUDE_CODE, { includeEmpty: true })
+      expect(readCliConfigFilesMock).toHaveBeenCalledWith(CodeCli.OPENAI_CODEX, { includeEmpty: true })
     )
 
     fireEvent.click(screen.getByText('code.model_mode.detailed'))
@@ -478,7 +478,7 @@ describe('ConfigEditPanel', () => {
     renderPanel(onSubmit, { isCurrentProvider: false, providerConfig: null })
 
     await waitFor(() =>
-      expect(readCliConfigFilesMock).toHaveBeenCalledWith(CodeCli.CLAUDE_CODE, { includeEmpty: true })
+      expect(readCliConfigFilesMock).toHaveBeenCalledWith(CodeCli.OPENAI_CODEX, { includeEmpty: true })
     )
 
     const saveButton = screen.getByText('common.save')
@@ -514,7 +514,7 @@ describe('ConfigEditPanel', () => {
     renderPanel(vi.fn(), { isCurrentProvider: false, providerConfig: null })
 
     await waitFor(() =>
-      expect(readCliConfigFilesMock).toHaveBeenCalledWith(CodeCli.CLAUDE_CODE, { includeEmpty: true })
+      expect(readCliConfigFilesMock).toHaveBeenCalledWith(CodeCli.OPENAI_CODEX, { includeEmpty: true })
     )
 
     expect(screen.getByText('settings.models.empty')).toBeInTheDocument()

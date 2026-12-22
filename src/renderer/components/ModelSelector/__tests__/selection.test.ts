@@ -11,7 +11,7 @@ import {
 } from '../selection'
 
 const ID_A = 'openai::gpt-4' as UniqueModelId
-const ID_B = 'anthropic::claude-3' as UniqueModelId
+const ID_B = 'openai::gpt-4o' as UniqueModelId
 const ID_C = 'google::gemini-1.5' as UniqueModelId
 const ID_STALE = 'openai::deleted' as UniqueModelId
 

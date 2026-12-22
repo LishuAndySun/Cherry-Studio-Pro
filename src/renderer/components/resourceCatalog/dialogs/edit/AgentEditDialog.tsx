@@ -93,7 +93,6 @@ type AgentEditFormValues = {
   heartbeatTimeoutMinutes: number
   languageMode: AgentLanguageMode
   languageCustom: string
-  claudeCodeNativePromptEnabled: boolean
   promptOverrides: AgentPromptOverrides
 }
 
@@ -137,7 +136,6 @@ function defaultValuesForAgent(resource: AgentDetail): AgentEditFormValues {
     heartbeatTimeoutMinutes: form.heartbeatTimeoutMinutes,
     languageMode: form.languageMode,
     languageCustom: form.languageCustom,
-    claudeCodeNativePromptEnabled: form.claudeCodeNativePromptEnabled,
     promptOverrides: form.promptOverrides
   }
 }
@@ -172,7 +170,6 @@ function buildAgentFormState(baseline: AgentFormState, values: AgentEditFormValu
     heartbeatTimeoutMinutes: values.heartbeatTimeoutMinutes,
     languageMode: values.languageMode,
     languageCustom: values.languageCustom,
-    claudeCodeNativePromptEnabled: values.claudeCodeNativePromptEnabled,
     promptOverrides: values.promptOverrides
   }
 }
@@ -213,8 +210,6 @@ function advanceAgentFormBaseline(
       next.languageMode = submitted.languageMode
       next.languageCustom = submitted.languageCustom
     }
-    if (hasOwn(configuration, 'claude_code_native_prompt_enabled'))
-      next.claudeCodeNativePromptEnabled = submitted.claudeCodeNativePromptEnabled
     if (hasOwn(configuration, 'prompt_overrides')) next.promptOverrides = { ...submitted.promptOverrides }
   }
 
@@ -654,9 +649,6 @@ function AgentEditDialogContent({
           name={values.name}
           modelId={values.modelId}
           portalContainer={dialogContentElement}
-          onNativePromptEnabledChange={(enabled) =>
-            form.setValue('claudeCodeNativePromptEnabled', enabled, { shouldDirty: true })
-          }
           overrides={values.promptOverrides}
           onOverridesChange={(next) => form.setValue('promptOverrides', next, { shouldDirty: true, shouldTouch: true })}
           section={promptSection}
@@ -666,7 +658,6 @@ function AgentEditDialogContent({
             agentId: resource.id,
             sessionId,
             agentType: resource.type,
-            claudeCodeNativePromptEnabled: values.claudeCodeNativePromptEnabled,
             skillIds: values.skillIds,
             disabledTools: values.disabledTools,
             knowledgeBaseIds: values.knowledgeBaseIds,

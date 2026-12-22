@@ -21,7 +21,7 @@ describe('ensureBuiltinAgent command', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.appGet.mockReturnValue({ get: mocks.preferenceGet })
-    mocks.preferenceGet.mockReturnValue('anthropic::claude-sonnet-4-5')
+    mocks.preferenceGet.mockReturnValue('openai::gpt-4o')
     mocks.loadDefaults.mockReturnValue({
       name: 'Cherry Support',
       configuration: {

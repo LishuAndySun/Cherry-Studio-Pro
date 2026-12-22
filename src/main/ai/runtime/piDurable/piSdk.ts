@@ -27,8 +27,6 @@ type PiStreamSimple = NonNullable<ProviderConfig['streamSimple']>
 /** Load the exact builtin stream used for a Cherry-supported Pi API family. */
 export async function loadPiApiStreamSimple(api: PiApi): Promise<PiStreamSimple> {
   switch (api) {
-    case 'anthropic-messages':
-      return (await import('@earendil-works/pi-ai/api/anthropic-messages')).streamSimple as unknown as PiStreamSimple
     case 'openai-completions':
       return (await import('@earendil-works/pi-ai/api/openai-completions')).streamSimple as unknown as PiStreamSimple
     case 'openai-responses':

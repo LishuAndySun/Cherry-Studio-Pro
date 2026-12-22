@@ -24,15 +24,6 @@ const PI_TOOL_BINDING = {
 
 const TOOL_BINDINGS = {
   local: { pathFields: {}, shellFields: {} },
-  'claude-code': {
-    pathFields: {
-      Write: 'file_path',
-      Edit: 'file_path',
-      MultiEdit: 'file_path',
-      NotebookEdit: 'notebook_path'
-    },
-    shellFields: { Bash: 'command', PowerShell: 'command' }
-  },
   'pi-durable': PI_TOOL_BINDING
 } satisfies Record<AgentType, ToolBinding>
 

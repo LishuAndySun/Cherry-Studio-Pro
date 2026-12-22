@@ -1,7 +1,3 @@
-export const CLAUDE_PERMISSION_MODES = ['default', 'acceptEdits', 'plan', 'auto', 'bypassPermissions'] as const
-
-export const CLAUDE_REASONING_EFFORTS = ['low', 'medium', 'high', 'xhigh'] as const
-
 export const CODEX_PERMISSION_MODES = ['readOnly', 'workspace', 'fullAccess'] as const
 
 export const CODEX_REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh'] as const
@@ -22,14 +18,6 @@ const CODEX_PERMISSION_CONFIG: Record<CodexPermissionMode, { approval_policy: st
 
 function isOneOf<T extends readonly string[]>(values: T, value: unknown): value is T[number] {
   return typeof value === 'string' && values.includes(value)
-}
-
-export function isClaudePermissionMode(value: unknown): value is (typeof CLAUDE_PERMISSION_MODES)[number] {
-  return isOneOf(CLAUDE_PERMISSION_MODES, value)
-}
-
-export function isClaudeReasoningEffort(value: unknown): value is (typeof CLAUDE_REASONING_EFFORTS)[number] {
-  return isOneOf(CLAUDE_REASONING_EFFORTS, value)
 }
 
 export function isCodexPermissionMode(value: unknown): value is CodexPermissionMode {

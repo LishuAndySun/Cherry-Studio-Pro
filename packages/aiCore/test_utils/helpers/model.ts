@@ -361,12 +361,6 @@ export const mockModels = {
     modelId: 'gpt-4'
   }),
 
-  /** Mock Anthropic Claude model */
-  claude: new MockLanguageModelV3({
-    provider: 'anthropic',
-    modelId: 'claude-3-5-sonnet-20241022'
-  }),
-
   /** Mock Google Gemini model */
   gemini: new MockLanguageModelV3({
     provider: 'google',

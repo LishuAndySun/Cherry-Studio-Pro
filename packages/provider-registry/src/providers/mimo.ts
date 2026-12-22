@@ -15,22 +15,12 @@ const responsesWire: ReasoningWireProfile = modeWire(
   { autoEffort: 'medium' }
 )
 
-// MiMo's Anthropic-compatible API enables thinking by default. Omitting the
-// auto mode preserves that default without making the Anthropic SDK inject a
-// Claude-style budget_tokens field that MiMo does not document.
-const anthropicWire: ReasoningWireProfile = modeWire('thinking.type', { off: 'disabled' })
-
 export default defineProvider({
   id: 'mimo',
   name: 'Xiaomi MiMo',
   availableInEditions: ['global', 'cn'],
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'anthropic',
-      baseUrl: 'https://api.xiaomimimo.com/anthropic',
-      reasoningFormat: { type: 'anthropic' }
-    },
     'openai-chat-completions': {
       adapterFamily: 'openai-compatible',
       baseUrl: 'https://api.xiaomimimo.com',
@@ -55,7 +45,6 @@ export default defineProvider({
       (apiModelId) => ({
         apiModelId,
         reasoningContracts: {
-          'anthropic-messages': { support: toggleSupport, wire: anthropicWire },
           'openai-chat-completions': { support: toggleSupport, wire: chatWire },
           'openai-responses': { support: toggleSupport, wire: responsesWire }
         }
@@ -64,7 +53,6 @@ export default defineProvider({
     {
       apiModelId: 'mimo-v2.5-pro-ultraspeed',
       reasoningContracts: {
-        'anthropic-messages': { support: { controls: [] }, wire: { disabled: true } },
         'openai-chat-completions': { support: { controls: [] }, wire: { disabled: true } },
         'openai-responses': { support: { controls: [] }, wire: { disabled: true } }
       }

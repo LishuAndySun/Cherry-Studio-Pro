@@ -391,7 +391,7 @@ describe('message-owned native input bindings', () => {
       contextId,
       message: { id: pending, role: 'assistant', status: 'pending', data: { parts: [] } }
     })
-    dbh.db.update(agentTable).set({ type: 'claude-code' }).where(eq(agentTable.id, agentId)).run()
+    dbh.db.update(agentTable).set({ type: 'local' }).where(eq(agentTable.id, agentId)).run()
     expect(messages.findCrashOrphanedAssistantMessages(['claude-code'])).toEqual([])
     const stale = messages.findCrashOrphanedAssistantMessages(['pi-durable'])
     expect(stale.map((row) => row.id)).toEqual([pending])

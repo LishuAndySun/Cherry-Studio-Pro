@@ -1,6 +1,5 @@
 import type { TokenDialect } from './dialect'
 import {
-  anthropicImageTokens,
   geminiImageTokens,
   type ImageDims,
   type ImageTokensFn,
@@ -8,7 +7,6 @@ import {
   openaiImageTokens
 } from './imageTokens'
 import {
-  anthropicMediaTokens,
   geminiMediaTokens,
   type MediaKind,
   type MediaTokensFn,
@@ -22,8 +20,6 @@ import { loadGptO200kTokenizer, type TextTokenizer, tokenxTokenizer } from './te
  * strategy) is a one-row edit. `satisfies Record<TokenDialect, …>` makes a missing dialect
  * a compile error.
  *
- * Anthropic remote count (the exact path for that dialect) lives in the gateway front-end
- * (`estimateAnthropicRequestTokens`), which has the request body + credentials — not here.
  */
 export interface DialectProfile {
   /** Text tokenizer loader: real BPE for openai (lazy — ~2.2 MB ranks); `tokenx` heuristic elsewhere. */
@@ -35,7 +31,6 @@ export interface DialectProfile {
 }
 
 const PROFILES = {
-  anthropic: { text: () => tokenxTokenizer, imageTokens: anthropicImageTokens, mediaTokens: anthropicMediaTokens },
   openai: { text: loadGptO200kTokenizer, imageTokens: openaiImageTokens, mediaTokens: openaiMediaTokens },
   google: { text: () => tokenxTokenizer, imageTokens: geminiImageTokens, mediaTokens: geminiMediaTokens },
   ollama: { text: () => tokenxTokenizer, imageTokens: ollamaImageTokens, mediaTokens: ollamaMediaTokens }

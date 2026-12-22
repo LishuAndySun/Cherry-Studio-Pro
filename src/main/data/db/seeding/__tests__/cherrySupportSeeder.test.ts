@@ -134,7 +134,7 @@ describe('CherrySupportSeeder', () => {
       .insert(agentTable)
       .values({
         id: 'ordinary-agent',
-        type: 'claude-code',
+        type: 'local',
         name: 'My Agent',
         instructions: 'Keep my instructions',
         model: null,

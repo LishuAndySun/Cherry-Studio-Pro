@@ -258,10 +258,6 @@ export default defineProvider({
   availableInEditions: ['global'],
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'anthropic',
-      baseUrl: 'https://maas.qwencloudapi.com/apps/anthropic'
-    },
     'openai-chat-completions': {
       adapterFamily: 'openai-compatible',
       baseUrl: 'https://maas.qwencloudapi.com/compatible-mode/v1/',
@@ -273,8 +269,6 @@ export default defineProvider({
       reasoningFormat: { type: 'openai-responses' }
     }
   },
-  // Anthropic scope follows the explicit example and regional DeepSeek support in
-  // https://docs.qwencloud.com/developer-guides/tool-calling/web-scraping.
   serverTools: [
     {
       id: 'web-search',
@@ -288,13 +282,7 @@ export default defineProvider({
       modelScope: 'model-dependent',
       modelIds: responsesSearchModelIds,
       endpointTypes: ['openai-responses']
-    },
-    ...(['web-search', 'url-context'] as const).map((id) => ({
-      id,
-      modelScope: 'model-dependent' as const,
-      modelIds: ['qwen3-8-max', 'deepseek-v4-1-flash'],
-      endpointTypes: ['anthropic-messages' as const]
-    }))
+    }
   ],
   metadata: {
     website: {

@@ -36,8 +36,7 @@ const EndpointTypeSchema = z.enum(objectValues(ENDPOINT_TYPE))
 
 // `z.record(enum, value)` in zod 4 requires every enum key to be present —
 // `partialRecord` keeps keys optional so PATCH bodies can carry just the
-// endpoints actually configured (e.g. cherryin only sets `openai-chat-completions`
-// and `anthropic-messages`, not the full EndpointType set).
+// endpoints actually configured.
 //
 // Values are the persisted OVERRIDE shape, not the full runtime EndpointConfig:
 // registry-owned fields (`modelsApiUrls`) are silently stripped here so a

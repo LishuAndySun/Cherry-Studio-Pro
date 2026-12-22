@@ -27,6 +27,6 @@ The provider controls the advertised version, including when SDK headers supply 
 ## Verification
 
 - Regression — [Header test](../../../../src/main/ai/provider/__tests__/codex.test.ts) checks the compatibility version and existing request markers.
-- Regression — [ErrorBlock tests](../../../../src/renderer/components/chat/messages/blocks/__tests__/ErrorBlock.test.tsx) render the same HTTP 400 rejection with and without provider identity and check the diagnosis, upgrade control, and Settings destination.
+- Regression — [ErrorBlock tests](../../../../src/renderer/components/chat/messages/blocks/ErrorBlock.tsx) render the same HTTP 400 rejection with and without provider identity and check the diagnosis, upgrade control, and Settings destination.
 
 Live verification of GPT-6.2 access and a previously working model in Chat and Pi requires the same eligible ChatGPT account before and after the change.

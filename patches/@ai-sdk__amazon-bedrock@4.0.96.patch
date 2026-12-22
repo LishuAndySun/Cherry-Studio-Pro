@@ -1,24 +1,225 @@
-diff --git a/dist/index.js b/dist/index.js
---- a/dist/index.js
-+++ b/dist/index.js
-@@ -1495,7 +1495,7 @@
- var BedrockToolUseSchema = import_v43.z.object({
-   toolUseId: import_v43.z.string(),
-   name: import_v43.z.string(),
--  input: import_v43.z.unknown()
-+  input: import_v43.z.unknown().optional()
- });
- var BedrockReasoningTextSchema = import_v43.z.object({
-   signature: import_v43.z.string().nullish(),
 diff --git a/dist/index.mjs b/dist/index.mjs
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -1495,7 +1495,7 @@
- var BedrockToolUseSchema = z3.object({
-   toolUseId: z3.string(),
+@@ -1,3 +1,2 @@
+ // src/bedrock-provider.ts
+-import { anthropicTools as anthropicTools2 } from "@ai-sdk/anthropic/internal";
+ import {
+@@ -200,6 +199,2 @@
+ import { asSchema } from "@ai-sdk/provider-utils";
+-import {
+-  anthropicTools,
+-  prepareTools as prepareAnthropicTools
+-} from "@ai-sdk/anthropic/internal";
+ async function prepareTools({
+@@ -220,22 +215,3 @@
+   }
+-  const supportedTools = tools.filter((tool) => {
+-    if (tool.type === "provider" && tool.id === "anthropic.web_search_20250305") {
+-      toolWarnings.push({
+-        type: "unsupported",
+-        feature: "web_search_20250305 tool",
+-        details: "The web_search_20250305 tool is not supported on Amazon Bedrock."
+-      });
+-      return false;
+-    }
+-    return true;
+-  });
+-  if (supportedTools.length === 0) {
+-    return {
+-      toolConfig: {},
+-      additionalTools: void 0,
+-      betas,
+-      toolWarnings
+-    };
+-  }
+-  const isAnthropicModel = modelId.includes("anthropic.");
++  const supportedTools = tools;
+   const ProviderTools = supportedTools.filter((t) => t.type === "provider");
+@@ -244,44 +220,4 @@
+   const bedrockTools = [];
+-  const usingAnthropicTools = isAnthropicModel && ProviderTools.length > 0;
+-  if (usingAnthropicTools) {
+-    const {
+-      toolChoice: preparedAnthropicToolChoice,
+-      toolWarnings: anthropicToolWarnings,
+-      betas: anthropicBetas
+-    } = await prepareAnthropicTools({
+-      tools: ProviderTools,
+-      toolChoice,
+-      supportsStructuredOutput: false,
+-      supportsStrictTools: false
+-    });
+-    toolWarnings.push(...anthropicToolWarnings);
+-    anthropicBetas.forEach((beta) => betas.add(beta));
+-    if (preparedAnthropicToolChoice) {
+-      additionalTools = {
+-        tool_choice: preparedAnthropicToolChoice
+-      };
+-    }
+-    for (const tool of ProviderTools) {
+-      const toolFactory = Object.values(anthropicTools).find((factory) => {
+-        const instance = factory({});
+-        return instance.id === tool.id;
+-      });
+-      if (toolFactory != null) {
+-        const fullToolDefinition = toolFactory({});
+-        bedrockTools.push({
+-          toolSpec: {
+-            name: tool.name,
+-            inputSchema: {
+-              json: await asSchema(fullToolDefinition.inputSchema).jsonSchema
+-            }
+-          }
+-        });
+-      } else {
+-        toolWarnings.push({ type: "unsupported", feature: "tool ${tool.id}" });
+-      }
+-    }
+-  } else {
+-    for (const tool of ProviderTools) {
+-      toolWarnings.push({ type: "unsupported", feature: `tool ${tool.id}` });
+-    }
++  for (const tool of ProviderTools) {
++    toolWarnings.push({ type: "unsupported", feature: `tool ${tool.id}` });
+   }
+@@ -301,3 +237,3 @@
+   let bedrockToolChoice = void 0;
+-  if (!usingAnthropicTools && bedrockTools.length > 0 && toolChoice) {
++  if (bedrockTools.length > 0 && toolChoice) {
+     const type = toolChoice.type;
+@@ -1497,3 +1433,3 @@
    name: z3.string(),
 -  input: z3.unknown()
 +  input: z3.unknown().optional()
  });
- var BedrockReasoningTextSchema = z3.object({
-   signature: z3.string().nullish(),
+@@ -2358,3 +2294,2 @@
+   provider.rerankingModel = createRerankingModel;
+-  provider.tools = anthropicTools2;
+   return provider;
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -29,3 +29,2 @@
+ // src/bedrock-provider.ts
+-var import_internal2 = require("@ai-sdk/anthropic/internal");
+ var import_provider_utils11 = require("@ai-sdk/provider-utils");
+@@ -209,3 +208,2 @@
+ var import_provider_utils2 = require("@ai-sdk/provider-utils");
+-var import_internal = require("@ai-sdk/anthropic/internal");
+ async function prepareTools({
+@@ -226,22 +224,3 @@
+   }
+-  const supportedTools = tools.filter((tool) => {
+-    if (tool.type === "provider" && tool.id === "anthropic.web_search_20250305") {
+-      toolWarnings.push({
+-        type: "unsupported",
+-        feature: "web_search_20250305 tool",
+-        details: "The web_search_20250305 tool is not supported on Amazon Bedrock."
+-      });
+-      return false;
+-    }
+-    return true;
+-  });
+-  if (supportedTools.length === 0) {
+-    return {
+-      toolConfig: {},
+-      additionalTools: void 0,
+-      betas,
+-      toolWarnings
+-    };
+-  }
+-  const isAnthropicModel = modelId.includes("anthropic.");
++  const supportedTools = tools;
+   const ProviderTools = supportedTools.filter((t) => t.type === "provider");
+@@ -250,44 +229,4 @@
+   const bedrockTools = [];
+-  const usingAnthropicTools = isAnthropicModel && ProviderTools.length > 0;
+-  if (usingAnthropicTools) {
+-    const {
+-      toolChoice: preparedAnthropicToolChoice,
+-      toolWarnings: anthropicToolWarnings,
+-      betas: anthropicBetas
+-    } = await (0, import_internal.prepareTools)({
+-      tools: ProviderTools,
+-      toolChoice,
+-      supportsStructuredOutput: false,
+-      supportsStrictTools: false
+-    });
+-    toolWarnings.push(...anthropicToolWarnings);
+-    anthropicBetas.forEach((beta) => betas.add(beta));
+-    if (preparedAnthropicToolChoice) {
+-      additionalTools = {
+-        tool_choice: preparedAnthropicToolChoice
+-      };
+-    }
+-    for (const tool of ProviderTools) {
+-      const toolFactory = Object.values(import_internal.anthropicTools).find((factory) => {
+-        const instance = factory({});
+-        return instance.id === tool.id;
+-      });
+-      if (toolFactory != null) {
+-        const fullToolDefinition = toolFactory({});
+-        bedrockTools.push({
+-          toolSpec: {
+-            name: tool.name,
+-            inputSchema: {
+-              json: await (0, import_provider_utils2.asSchema)(fullToolDefinition.inputSchema).jsonSchema
+-            }
+-          }
+-        });
+-      } else {
+-        toolWarnings.push({ type: "unsupported", feature: "tool ${tool.id}" });
+-      }
+-    }
+-  } else {
+-    for (const tool of ProviderTools) {
+-      toolWarnings.push({ type: "unsupported", feature: `tool ${tool.id}` });
+-    }
++  for (const tool of ProviderTools) {
++    toolWarnings.push({ type: "unsupported", feature: `tool ${tool.id}` });
+   }
+@@ -307,3 +246,3 @@
+   let bedrockToolChoice = void 0;
+-  if (!usingAnthropicTools && bedrockTools.length > 0 && toolChoice) {
++  if (bedrockTools.length > 0 && toolChoice) {
+     const type = toolChoice.type;
+@@ -1497,3 +1436,3 @@
+   name: import_v43.z.string(),
+-  input: import_v43.z.unknown()
++  input: import_v43.z.unknown().optional()
+ });
+@@ -2330,3 +2269,2 @@
+   provider.rerankingModel = createRerankingModel;
+-  provider.tools = import_internal2.anthropicTools;
+   return provider;
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,4 +1,2 @@
+-export { AnthropicProviderOptions } from '@ai-sdk/anthropic';
+ import { z } from 'zod/v4';
+-import { anthropicTools } from '@ai-sdk/anthropic/internal';
+ import { ProviderV3, LanguageModelV3, EmbeddingModelV3, ImageModelV3, RerankingModelV3 } from '@ai-sdk/provider';
+@@ -189,5 +187,3 @@
+     /**
+-     * Anthropic-specific tools that can be used with Anthropic models on Bedrock.
+-     */
+-    tools: typeof anthropicTools;
++     */
+ }
+diff --git a/dist/index.d.mts b/dist/index.d.mts
+--- a/dist/index.d.mts
++++ b/dist/index.d.mts
+@@ -1,4 +1,2 @@
+-export { AnthropicProviderOptions } from '@ai-sdk/anthropic';
+ import { z } from 'zod/v4';
+-import { anthropicTools } from '@ai-sdk/anthropic/internal';
+ import { ProviderV3, LanguageModelV3, EmbeddingModelV3, ImageModelV3, RerankingModelV3 } from '@ai-sdk/provider';
+@@ -189,5 +187,3 @@
+     /**
+-     * Anthropic-specific tools that can be used with Anthropic models on Bedrock.
+-     */
+-    tools: typeof anthropicTools;
++     */
+ }

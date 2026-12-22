@@ -407,7 +407,6 @@ export function classifyErrorCategory({ text, status, finishReason }: ErrorCateg
     return 'proxy'
   }
 
-  // Embedded Claude Code runtime camel-case connection codes follow the proxy branch
   // so proxy evidence keeps winning.
   if (
     msg.includes('connectionrefused') ||

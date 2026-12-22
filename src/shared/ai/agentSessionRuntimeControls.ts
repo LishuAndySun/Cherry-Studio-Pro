@@ -5,12 +5,10 @@ import type { CompactionSummaryCapability } from './compaction'
 import type { PromptSuggestionCapability } from './promptSuggestion'
 
 export const BUILTIN_AGENT_COMPACTION_SUMMARIES = {
-  'claude-code': 'available',
   'pi-durable': 'available'
 } satisfies Record<Exclude<AgentType, 'local'>, CompactionSummaryCapability>
 
 export const BUILTIN_AGENT_PROMPT_SUGGESTIONS = {
-  'claude-code': { source: 'sdk' },
   'pi-durable': { source: 'sdk' }
 } satisfies Record<Exclude<AgentType, 'local'>, PromptSuggestionCapability>
 

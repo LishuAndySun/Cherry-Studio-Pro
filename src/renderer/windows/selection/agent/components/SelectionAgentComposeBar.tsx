@@ -16,8 +16,6 @@ import type { ComposerDraftToken, ComposerSerializedDraft } from '@renderer/comp
 import { createQuoteToken } from '@renderer/components/composer/variants/shared/composerQuote'
 import { useDataChange, useQuery } from '@renderer/data/hooks/useDataApi'
 import { useSelectionAgents } from '@renderer/hooks/useSelectionAgents'
-import { ClaudeCodeDownloadStatus } from '@renderer/pages/agents/ClaudeCodeDownloadStatus'
-import { useClaudeCodeBinary } from '@renderer/pages/agents/useClaudeCodeBinary'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { getAgentAvatarFromConfiguration } from '@renderer/utils/agent'
 import { resolveSendShortcut } from '@renderer/utils/input'
@@ -95,7 +93,6 @@ export const SelectionAgentComposeBar: FC<SelectionAgentComposeBarProps> = ({
     : agents?.find((candidate) => candidate.configuration?.builtin_role === BUILTIN_AGENT_ROLE.ASSISTANT)
   // A missing Cherry Assistant is recreated on send, so only a bound agent can be unavailable here.
   const issue = !agents || (!target.agentId && !agent) ? null : getSelectionAgentIssue(agent)
-  const binary = useClaudeCodeBinary(agent?.type === 'claude-code')
   const { data: workspaces, refetch: refetchWorkspaces } = useQuery('/agent-workspaces')
   useDataChange('/agent-workspaces', () => void refetchWorkspaces())
   const workspaceId = target.workspace.type === AGENT_WORKSPACE_TYPE.USER ? target.workspace.workspaceId : null
@@ -183,7 +180,6 @@ export const SelectionAgentComposeBar: FC<SelectionAgentComposeBarProps> = ({
             </div>
           )}
         </div>
-        {binary.blocked && <ClaudeCodeDownloadStatus status={binary.status} onRetry={binary.retry} />}
         <ComposerSurface
           markdownLivePreview={renderInputMessageAsMarkdown}
           text={text}
@@ -194,7 +190,7 @@ export const SelectionAgentComposeBar: FC<SelectionAgentComposeBarProps> = ({
           onTokensChange={() => undefined}
           placeholder={t('selection.agent.compose_placeholder')}
           sendMessageShortcut={resolveSendShortcut(storedSendShortcut)}
-          sendDisabled={sending || binary.blocked || Boolean(blockedReason)}
+          sendDisabled={sending || Boolean(blockedReason)}
           sendBlockedReason={blockedReason}
           isLoading={false}
           onSendDraft={handleSendDraft}

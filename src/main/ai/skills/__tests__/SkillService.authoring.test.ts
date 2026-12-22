@@ -219,7 +219,7 @@ describe('SkillService authoring and remote updates', () => {
     await seedSkill(SKILL_ID, 'writer')
     await dbh.db.insert(agentTable).values({
       id: AGENT_ID,
-      type: 'claude-code',
+      type: 'local',
       name: 'Agent',
       instructions: '',
       model: null,
@@ -277,7 +277,7 @@ describe('SkillService authoring and remote updates', () => {
     await seedSkill(SKILL_ID, 'writer', { isEnabled: false })
     await dbh.db.insert(agentTable).values({
       id: AGENT_ID,
-      type: 'claude-code',
+      type: 'local',
       name: 'Agent',
       instructions: '',
       model: null,

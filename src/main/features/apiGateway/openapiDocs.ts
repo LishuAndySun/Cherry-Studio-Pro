@@ -48,7 +48,6 @@ const SCALAR_CHROME_LOCALE: Partial<Record<LanguageVarious, string>> = {
  */
 export const DOC_TAGS = {
   openai: 'OpenAI API',
-  anthropic: 'Anthropic API',
   gemini: 'Gemini API',
   cherry: 'Cherry Studio'
 } as const
@@ -152,7 +151,6 @@ export function buildOpenApiDocument(app: AnyElysia, lang: LanguageVarious, serv
     },
     tags: [
       { name: DOC_TAGS.openai, description: t('apiGateway.docs.tags.openai', undefined, lang) },
-      { name: DOC_TAGS.anthropic, description: t('apiGateway.docs.tags.anthropic', undefined, lang) },
       { name: DOC_TAGS.gemini, description: t('apiGateway.docs.tags.gemini', undefined, lang) },
       { name: DOC_TAGS.cherry, description: t('apiGateway.docs.tags.cherry', undefined, lang) }
     ],

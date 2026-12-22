@@ -173,7 +173,7 @@ it('refuses legacy, malformed and foreign-runtime checkpoints consistently in li
 })
 
 it('keeps unsupported harness history readable and rejects execution, including the first input', async () => {
-  dbh.db.update(agentTable).set({ type: 'claude-code' }).where(eq(agentTable.id, agentId)).run()
+  dbh.db.update(agentTable).set({ type: 'local' }).where(eq(agentTable.id, agentId)).run()
   const first = user('Durable input')
   const completed = answer()
   const rows = messages.listSessionMessages(sessionId).items

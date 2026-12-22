@@ -7,10 +7,6 @@ export default defineProvider({
   authOptional: true,
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'anthropic',
-      baseUrl: 'http://localhost:1234'
-    },
     'openai-chat-completions': {
       adapterFamily: 'openai-compatible',
       baseUrl: 'http://localhost:1234',

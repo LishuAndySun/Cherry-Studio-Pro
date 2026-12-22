@@ -81,7 +81,7 @@ describe('cron tool persisted task contract', () => {
       .values(
         [AGENT_ID, OTHER_AGENT_ID].map((id) => ({
           id,
-          type: 'claude-code' as const,
+          type: 'local' as const,
           name: id,
           instructions: '',
           orderKey: id

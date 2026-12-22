@@ -14,7 +14,7 @@ import { Sequencer } from '@shared/utils/async'
 const logger = loggerService.withContext('useCodeCli')
 
 const PREFERENCE_KEY = 'feature.code_cli.configs'
-const DEFAULT_TOOL = CodeCli.CLAUDE_CODE
+const DEFAULT_TOOL = CodeCli.OPENAI_CODEX
 
 const EMPTY_TOOL_STATE: CodeCliToolState = { providers: {}, current: null }
 

@@ -43,8 +43,7 @@ export function resolveWireModelId(model: Model, endpointType: EndpointType | un
  * model id for multi-backend gateways (AiHubMix, …) whose models carry no explicit `endpointTypes`
  * (see `gatewayRouting`). `getBaseUrl` applies its own fallback among `endpointConfigs`.
  *
- * `preferredEndpointType` serves callers that speak exactly one dialect — the Claude Agent SDK speaks
- * Anthropic Messages and nothing else, so it asks for that rather than the in-app-chat default
+ * `preferredEndpointType` serves callers that speak exactly one dialect.
  * `endpointTypes[0]` expresses. It wins only when the model declares that endpoint AND the provider
  * configures a base URL for it; otherwise the normal order applies and the caller sees the declined
  * preference in the returned `endpointType`. The base-URL condition is not redundant: `getBaseUrl`
@@ -133,13 +132,9 @@ export function resolveProviderOptionsKey(
     case 'huggingface':
     case 'open-responses':
       return 'openai'
-    case 'anthropic':
-    case 'azure-anthropic':
-      return 'anthropic'
     case 'google':
       return 'google'
     case 'google-vertex':
-    case 'google-vertex-anthropic':
     case 'google-vertex-maas':
       return 'vertex'
     case 'xai':
@@ -158,7 +153,6 @@ export function resolveProviderOptionsKey(
     case 'aihubmix':
     case SystemProviderIds.dmxapi:
     case SystemProviderIds.gateway:
-      if (context?.endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES) return 'anthropic'
       if (context?.endpointType === ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT) return 'google'
       if (context?.endpointType === ENDPOINT_TYPE.OPENAI_RESPONSES) return 'openai'
       return providerId

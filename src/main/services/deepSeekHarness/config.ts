@@ -10,11 +10,11 @@ import { ENDPOINT_TYPE, type EndpointType, MODALITY, type Model, MODEL_CAPABILIT
 import type { Provider } from '@shared/data/types/provider'
 import type { DeepSeekHarnessAgentPreset } from '@shared/types/codeCli'
 import { type AbsoluteFilePath, AbsoluteFilePathSchema } from '@shared/types/file'
-import { formatApiHost, withoutTrailingApiVersion } from '@shared/utils/api'
+import { formatApiHost } from '@shared/utils/api'
 import { CLI_CONFIG_FILE_SPECS } from '@shared/utils/cliConfig'
 
 export type DeepSeekHarnessMode = 'direct' | 'gateway'
-export type DeepSeekHarnessProtocol = 'anthropic-messages' | 'openai-responses' | 'openai-completions'
+export type DeepSeekHarnessProtocol = 'openai-responses' | 'openai-completions'
 
 export interface DeepSeekHarnessProjection {
   route: string
@@ -62,14 +62,9 @@ const LOCK_MAX_DELAY_MS = 200
 
 const MANAGED_CREDENTIAL_REF_RE = /^CHERRY_STUDIO_CODEMATE_(?:[A-F0-9]{12}|GATEWAY)_API_KEY$/i
 
-const DIRECT_ENDPOINTS = [
-  ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
-  ENDPOINT_TYPE.OPENAI_RESPONSES,
-  ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS
-] as const
+const DIRECT_ENDPOINTS = [ENDPOINT_TYPE.OPENAI_RESPONSES, ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS] as const
 
 const PROTOCOL_BY_ENDPOINT: Record<(typeof DIRECT_ENDPOINTS)[number], DeepSeekHarnessProtocol> = {
-  [ENDPOINT_TYPE.ANTHROPIC_MESSAGES]: 'anthropic-messages',
   [ENDPOINT_TYPE.OPENAI_RESPONSES]: 'openai-responses',
   [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: 'openai-completions'
 }
@@ -532,10 +527,7 @@ export function resolveDeepSeekHarnessEndpoint(
   if (!endpoint) throw new Error(`Provider ${provider.id} has no DeepSeek Harness compatible endpoint`)
   const rawBaseUrl = provider.endpointConfigs?.[endpoint]?.baseUrl
   if (!rawBaseUrl) throw new Error(`Provider ${provider.id} has no API host configured for ${endpoint}`)
-  const baseUrl =
-    endpoint === ENDPOINT_TYPE.ANTHROPIC_MESSAGES
-      ? withoutTrailingApiVersion(formatApiHost(rawBaseUrl, false))
-      : formatApiHost(rawBaseUrl)
+  const baseUrl = formatApiHost(rawBaseUrl)
   return { endpoint, protocol: PROTOCOL_BY_ENDPOINT[endpoint], baseUrl }
 }
 

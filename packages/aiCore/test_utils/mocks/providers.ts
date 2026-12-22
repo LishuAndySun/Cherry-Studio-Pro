@@ -102,11 +102,6 @@ export const mockProviderConfigs = {
     organization: 'test-org'
   },
 
-  anthropic: {
-    apiKey: 'sk-ant-test-key-123456789',
-    baseURL: 'https://api.anthropic.com'
-  },
-
   google: {
     apiKey: 'test-google-api-key-123456789',
     baseURL: 'https://generativelanguage.googleapis.com/v1'
@@ -158,11 +153,6 @@ export const mockProviderInstances = {
     name: 'openai-mock',
     languageModel: createMockLanguageModel({ provider: 'openai', modelId: 'gpt-4' }),
     imageModel: createMockImageModel({ provider: 'openai', modelId: 'dall-e-3' })
-  },
-
-  anthropic: {
-    name: 'anthropic-mock',
-    languageModel: createMockLanguageModel({ provider: 'anthropic', modelId: 'claude-3-5-sonnet-20241022' })
   },
 
   google: {

@@ -59,7 +59,7 @@ describe('ArtifactService', () => {
   describe('Agent outputs', () => {
     function seed() {
       for (const id of ['reviewer', 'writer']) {
-        dbh.db.insert(agentTable).values({ id, type: 'claude-code', name: id, instructions: '', orderKey: id }).run()
+        dbh.db.insert(agentTable).values({ id, type: 'local', name: id, instructions: '', orderKey: id }).run()
       }
       dbh.db.insert(agentWorkspaceTable).values({ id: 'ws', name: 'Workspace', path: '/ws', orderKey: 'a0' }).run()
       const session = (id: string, agentId: string, deletedAt?: number) =>

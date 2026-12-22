@@ -21,7 +21,6 @@ import { getAgentSessionHead } from '@data/services/agentSessionMessageTree'
 import { agentSessionService } from '@data/services/AgentSessionService'
 import { modelService } from '@data/services/ModelService'
 import type { NotifyChannel } from '@main/ai/runtime/agentMcpServers'
-import { reserveClaudeBranchTx } from '@main/ai/runtime/claudeCode'
 import { reserveDurableBranchTx } from '@main/ai/runtime/piDurable/durableContext'
 import { topicNamingService } from '@main/services/TopicNamingService'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
@@ -426,7 +425,7 @@ export class AgentChatContextProvider implements ChatContextProvider {
       const persisted = await runtime.editSession(
         validated.sessionId,
         req.editTarget,
-        (tx, nativeSessionId, nativeContextId, sourceBackendId) => {
+        (tx, nativeSessionId, nativeContextId) => {
           validated.parentMessageId = getAgentSessionHead(tx, validated.sessionId)!
           const result = this.persistDispatchTx(
             tx,
@@ -440,15 +439,7 @@ export class AgentChatContextProvider implements ChatContextProvider {
             'edit'
           )
           let reserved: { id?: string } | undefined
-          if (validated.agentType === 'claude-code')
-            reserved = reserveClaudeBranchTx(
-              tx,
-              validated.sessionId,
-              validated.userMessageId,
-              nativeSessionId,
-              sourceBackendId
-            )
-          else if (validated.agentType === 'pi-durable')
+          if (validated.agentType === 'pi-durable')
             reserved = reserveDurableBranchTx(
               tx,
               validated.sessionId,

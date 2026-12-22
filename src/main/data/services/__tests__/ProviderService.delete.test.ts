@@ -357,7 +357,7 @@ describe('ProviderService.delete — preset protection boundary', () => {
     })
     await dbh.db
       .insert(agentTable)
-      .values({ id: 'agent-1', type: 'claude-code', name: 'Agent', instructions: '', model: modelId, orderKey: 'a0' })
+      .values({ id: 'agent-1', type: 'local', name: 'Agent', instructions: '', model: modelId, orderKey: 'a0' })
     notifyDataApiDataChangeMock.mockClear()
 
     providerService.delete('my-local-llm')

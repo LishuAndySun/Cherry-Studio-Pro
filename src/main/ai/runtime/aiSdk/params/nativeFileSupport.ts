@@ -12,14 +12,7 @@
 
 import { ENDPOINT_TYPE, type EndpointType, type Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
-import {
-  isAnthropicModel,
-  isAudioModel,
-  isGeminiModel,
-  isOpenAILLMModel,
-  isVideoModel,
-  isVisionModel
-} from '@shared/utils/model'
+import { isAudioModel, isGeminiModel, isOpenAILLMModel, isVideoModel, isVisionModel } from '@shared/utils/model'
 
 import type { AppProviderId } from '../../../types'
 
@@ -52,13 +45,11 @@ const NATIVE_FILE_PROVIDER_IDS = new Set<AppProviderId>([
   // The resolver emits the base `openai` id only for the Responses endpoint
   // (chat-completions resolves to `openai-chat`/`openai-compatible`).
   'openai',
-  'anthropic',
   'google',
   'azure',
   'azure-responses',
   'google-vertex',
-  'bedrock',
-  'anthropic-vertex'
+  'bedrock'
 ])
 
 /** Providers known to choke on native file parts; force text extraction (e.g. Qiniu, #15090). */
@@ -68,11 +59,7 @@ const FORCE_TEXT_PROVIDER_IDS = new Set<string>(['qiniu'])
 const NO_NATIVE_AUDIO_VIDEO_PROVIDER_IDS = new Set<AppProviderId>([
   'openai',
   'azure-responses',
-  'anthropic',
-  'azure-anthropic',
   'bedrock',
-  'google-vertex-anthropic',
-  'anthropic-vertex',
   'xai',
   'xai-responses',
   'mistral',
@@ -103,7 +90,7 @@ function resolveNativeAudioVideoSupport(
 ): NativeAudioVideoSupport {
   if (NO_NATIVE_AUDIO_VIDEO_PROVIDER_IDS.has(runtimeProviderId)) return { audio: false, video: false }
   // Protocol-level denials override otherwise-capable converters.
-  if (endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES || endpointType === ENDPOINT_TYPE.OPENAI_RESPONSES) {
+  if (endpointType === ENDPOINT_TYPE.OPENAI_RESPONSES) {
     return { audio: false, video: false }
   }
   if (NATIVE_AUDIO_VIDEO_PROVIDER_IDS.has(runtimeProviderId)) return { audio: true, video: true }
@@ -140,9 +127,7 @@ function supportsNativePdf(provider: Provider, model: Model, aiSdkProviderId: Ap
   if (aiSdkProviderId === 'openai' || aiSdkProviderId === 'azure' || aiSdkProviderId === 'azure-responses') {
     return isOpenAILLMModel(model)
   }
-  if (aiSdkProviderId === 'anthropic' || aiSdkProviderId === 'anthropic-vertex' || aiSdkProviderId === 'bedrock') {
-    return isAnthropicModel(model)
-  }
+  if (aiSdkProviderId === 'bedrock') return false
   if (aiSdkProviderId === 'google' || aiSdkProviderId === 'google-vertex') {
     return isGeminiModel(model)
   }

@@ -244,7 +244,7 @@ describe('ChannelDetail', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     HTMLElement.prototype.scrollIntoView = vi.fn()
-    agentMocks.agents = [{ id: 'agent-1', name: 'Agent One', type: 'claude-code', configuration: {} }]
+    agentMocks.agents = [{ id: 'agent-1', name: 'Agent One', type: 'local', configuration: {} }]
     channelMocks.channels = [
       {
         id: 'channel-1',

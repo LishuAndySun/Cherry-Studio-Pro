@@ -61,7 +61,7 @@ describe('Agent configuration instructions', () => {
     ['a user-created Agent', {}],
     ['Cherry Assistant', { builtin_role: BUILTIN_AGENT_ROLE.ASSISTANT }]
   ])('sends %s to cron for scheduled work instead of the create tools', (_name, configuration) => {
-    const prompt = configInstructions({ type: 'claude-code', configuration })
+    const prompt = configInstructions({ type: 'pi-durable', configuration })
 
     expect(prompt).toContain('<cherry-tools/cron>')
   })
@@ -99,7 +99,7 @@ describe('Agent configuration instructions', () => {
 
   it('points Cherry Assistant at its host create and update tools', () => {
     const prompt = configInstructions({
-      type: 'claude-code',
+      type: 'pi-durable',
       configuration: { builtin_role: BUILTIN_AGENT_ROLE.ASSISTANT }
     })
 
@@ -111,7 +111,7 @@ describe('Agent configuration instructions', () => {
 
   it('keeps the available host create tool and omits update when agent lookup is blocked', () => {
     const prompt = configInstructions(
-      { type: 'claude-code', configuration: { builtin_role: BUILTIN_AGENT_ROLE.ASSISTANT } },
+      { type: 'pi-durable', configuration: { builtin_role: BUILTIN_AGENT_ROLE.ASSISTANT } },
       { blocked: ['assistant/create_agent', 'cherry-tools/agent_list'] }
     )
     expect(prompt).toContain('asks for a new Assistant')
@@ -124,7 +124,7 @@ describe('Agent configuration instructions', () => {
   it('names no tools a channel-linked Cherry Assistant session does not mount', () => {
     expect(
       configInstructions(
-        { type: 'claude-code', configuration: { builtin_role: BUILTIN_AGENT_ROLE.ASSISTANT } },
+        { type: 'pi-durable', configuration: { builtin_role: BUILTIN_AGENT_ROLE.ASSISTANT } },
         { channelLinked: true }
       )
     ).toBeUndefined()
@@ -133,7 +133,7 @@ describe('Agent configuration instructions', () => {
   it.each([BUILTIN_AGENT_ROLE.SUPPORT, BUILTIN_AGENT_ROLE.DOCTOR])(
     'adds no create guidance for the built-in %s Agent, which mounts no create tools',
     (role) => {
-      expect(configInstructions({ type: 'claude-code', configuration: { builtin_role: role } })).toBeUndefined()
+      expect(configInstructions({ type: 'pi-durable', configuration: { builtin_role: role } })).toBeUndefined()
     }
   )
 })

@@ -141,7 +141,7 @@ describe('ai.stream.open IPC schema', () => {
 describe('ai.agent.create IPC schema', () => {
   const createAgent = aiRequestSchemas['ai.agent.create'].input
   const base = {
-    type: 'claude-code',
+    type: 'local',
     name: 'Agent',
     model: 'openai::gpt-4'
   }

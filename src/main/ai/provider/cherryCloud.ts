@@ -4,7 +4,6 @@ import { ENDPOINT_TYPE, type EndpointType, type UniqueModelId } from '@shared/da
 
 import type { ProviderConfig } from '../types'
 
-const CHERRY_CLOUD_MESSAGES_PATH = '/v1/messages'
 const CHERRY_CLOUD_CHAT_COMPLETIONS_PATH = '/v1/chat/completions'
 const SDK_API_KEY_PLACEHOLDER = 'managed-by-cherry-cloud'
 const UNSAFE_FORWARD_HEADERS = new Set([
@@ -52,11 +51,7 @@ export function buildCherryCloudProviderConfig(
   const service = application.get('CherryCloudService')
   const apiOrigin = new URL(service.getApiOrigin()).origin
   const requestPath =
-    endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES
-      ? CHERRY_CLOUD_MESSAGES_PATH
-      : endpointType === ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS
-        ? CHERRY_CLOUD_CHAT_COMPLETIONS_PATH
-        : undefined
+    endpointType === ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS ? CHERRY_CLOUD_CHAT_COMPLETIONS_PATH : undefined
   if (!requestPath) throw new Error(`Unsupported Cherry Cloud endpoint type: ${endpointType ?? 'undefined'}`)
 
   const providerSettings = {
@@ -89,9 +84,6 @@ export function buildCherryCloudProviderConfig(
     }
   }
 
-  if (endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
-    return { providerId: 'anthropic', endpoint, providerSettings }
-  }
   return {
     providerId: 'openai-compatible',
     endpoint,

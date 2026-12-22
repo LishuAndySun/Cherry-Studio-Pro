@@ -1,7 +1,6 @@
 import type { AcpCliOptions } from '@cherrystudio/agent-runtime-acp/profile'
 import { ampCli } from '@cherrystudio/agent-runtime-amp-acp/cli'
 import { antigravityCli } from '@cherrystudio/agent-runtime-antigravity-acp/cli'
-import { claudeCli } from '@cherrystudio/agent-runtime-claude-code/cli'
 import { clineCli } from '@cherrystudio/agent-runtime-cline-acp/cli'
 import { codeBuddyCli } from '@cherrystudio/agent-runtime-codebuddy-acp/cli'
 import { codexCli } from '@cherrystudio/agent-runtime-codex/cli'
@@ -41,7 +40,7 @@ import {
 import type { CompactionSummaryCapability } from '@shared/ai/compaction'
 import type { PromptSuggestionCapability } from '@shared/ai/promptSuggestion'
 
-export type LocalAgentProtocol = 'acp' | 'claude' | 'codex' | 'cursor'
+export type LocalAgentProtocol = 'acp' | 'codex' | 'cursor'
 
 type LocalAgentCliOptions = CliPresetOptions & AcpCliOptions
 
@@ -72,12 +71,6 @@ const RETIRED_PROMPT_SUGGESTION = {
 } as const satisfies PromptSuggestionCapability
 
 export const LOCAL_AGENT_PRESETS: readonly LocalAgentPreset[] = [
-  {
-    ...claudeCli,
-    compactionSummary: 'available',
-    skillCommands: { source: 'sdk', invocation: 'slash' },
-    promptSuggestion: { source: 'sdk' }
-  },
   {
     ...codexCli,
     compactionSummary: 'unavailable',

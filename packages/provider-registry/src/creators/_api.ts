@@ -25,10 +25,7 @@ function hostBase(providerOrUrl: string): string {
   if (/^https?:\/\//.test(providerOrUrl)) return providerOrUrl.replace(/\/+$/, '')
   const ec = PROVIDERS.find((p) => p.id === providerOrUrl)?.endpointConfigs ?? {}
   const base =
-    ec['openai-chat-completions']?.baseUrl ??
-    ec['openai-responses']?.baseUrl ??
-    ec['anthropic-messages']?.baseUrl ??
-    ec['google-generate-content']?.baseUrl
+    ec['openai-chat-completions']?.baseUrl ?? ec['openai-responses']?.baseUrl ?? ec['google-generate-content']?.baseUrl
   if (!base) throw new Error(`no baseUrl for provider '${providerOrUrl}' in src/providers`)
   return base.replace(/\/+$/, '')
 }
@@ -70,17 +67,6 @@ export function openaiCompatible(providerOrUrl: string, keyEnv: string) {
     listModels({
       url: oaiModelsUrl(hostBase(providerOrUrl)),
       headers: { authorization: `Bearer ${requireKey(keyEnv)}` },
-      schema: OPENAI_SHAPE,
-      pick: (r) => r.data.map((m) => m.id)
-    })
-}
-
-/** Anthropic `GET /v1/models` — `x-api-key` + version header. */
-export function anthropicModels(providerOrUrl = 'anthropic', keyEnv = 'ANTHROPIC_API_KEY') {
-  return () =>
-    listModels({
-      url: `${hostBase(providerOrUrl)}/v1/models?limit=1000`,
-      headers: { 'x-api-key': requireKey(keyEnv), 'anthropic-version': '2023-06-01' },
       schema: OPENAI_SHAPE,
       pick: (r) => r.data.map((m) => m.id)
     })

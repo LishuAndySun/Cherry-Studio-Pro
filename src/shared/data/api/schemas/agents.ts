@@ -46,7 +46,7 @@ export type AgentSkillUpdateDto = z.infer<typeof AgentSkillUpdateSchema>
 
 export const AgentPermissionModeSchema = z.enum(AGENT_PERMISSION_MODES)
 export type AgentPermissionMode = z.infer<typeof AgentPermissionModeSchema>
-export const AGENT_TYPES = ['claude-code', 'pi-durable', 'local'] as const
+export const AGENT_TYPES = ['pi-durable', 'local'] as const
 export const AgentTypeSchema = z.enum(AGENT_TYPES)
 export type AgentType = z.infer<typeof AgentTypeSchema>
 export const AgentSchedulerTypeSchema = z.enum(['cron', 'interval', 'one-time'])
@@ -87,7 +87,6 @@ export const AgentConfigurationSchema = z
       .enum([BUILTIN_AGENT_ROLE.ASSISTANT, BUILTIN_AGENT_ROLE.SUPPORT, BUILTIN_AGENT_ROLE.DOCTOR])
       .optional(),
     language: AgentLanguageSchema.nullable().optional(),
-    claude_code_native_prompt_enabled: z.boolean().optional(),
     /** The Agent's own text for editable blocks of its System Prompt. */
     prompt_overrides: AgentPromptOverridesSchema.optional()
   })

@@ -23,7 +23,6 @@ import {
   PoolsideCli,
   AntigravityCli,
   AtomcodeCli,
-  ClaudeCode,
   CursorCli,
   GithubCopilotCli,
   KimiCli as KimiCode,
@@ -46,7 +45,6 @@ import { SETTINGS_LIST_ICON_FRAME_CLASS, SETTINGS_LIST_TILE_RADIUS } from './ico
 
 /** `label` is an i18n key; resolve it with `t()` before rendering. */
 export const CLI_TOOLS = [
-  { value: CodeCli.CLAUDE_CODE, label: 'code.cli_tools.claude_code', icon: ClaudeCode },
   { value: CodeCli.OPENAI_CODEX, label: 'code.cli_tools.openai_codex', icon: OpenaiCodex },
   { value: CodeCli.ANTIGRAVITY_CLI, label: 'code.cli_tools.antigravity_cli', icon: AntigravityCli },
   { value: CodeCli.OPEN_CODE, label: 'code.cli_tools.opencode', icon: OpenCode },

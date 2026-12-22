@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react'
 
-import type { Model, UniqueModelId } from '@shared/data/types/model'
 import { CodeCli } from '@shared/types/codeCli'
 import type { ModelConfiguredCli } from '@shared/utils/cliConfig'
 
-import { ClaudeConfigFields } from './tools/ClaudeConfigFields'
 import { CodexConfigFields } from './tools/CodexConfigFields'
 import { DeepSeekHarnessConfigFields } from './tools/DeepSeekHarnessConfigFields'
 import { KimiConfigFields } from './tools/KimiConfigFields'
@@ -16,30 +14,10 @@ interface ToolFieldRenderOptions {
   config: Record<string, unknown>
   onChange: (next: Record<string, unknown>) => void
   section: 'basic' | 'advanced'
-  providerId: string
-  modelFilter: (model: Model) => boolean
 }
 
-export function renderToolFields({
-  cliTool,
-  config,
-  onChange,
-  section,
-  providerId,
-  modelFilter
-}: ToolFieldRenderOptions): ReactNode {
+export function renderToolFields({ cliTool, config, onChange, section }: ToolFieldRenderOptions): ReactNode {
   switch (cliTool) {
-    case CodeCli.CLAUDE_CODE:
-      if (section === 'advanced') return null
-      return (
-        <ClaudeConfigFields
-          config={config}
-          onChange={onChange}
-          section={section}
-          providerId={providerId}
-          modelFilter={modelFilter}
-        />
-      )
     case CodeCli.OPENAI_CODEX:
       return <CodexConfigFields config={config} onChange={onChange} section={section} />
     case CodeCli.OPEN_CODE:
@@ -55,34 +33,4 @@ export function renderToolFields({
     default:
       return null
   }
-}
-
-export function renderClaudeDetailedModelSlot({
-  hint,
-  config,
-  onChange,
-  providerId,
-  modelFilter,
-  onSettingsNavigate,
-  gatewayModels
-}: Omit<ToolFieldRenderOptions, 'cliTool' | 'section'> & {
-  hint: ReactNode
-  onSettingsNavigate?: (navigate: () => void) => void
-  gatewayModels?: Map<UniqueModelId, Model>
-}): ReactNode {
-  return (
-    <>
-      {hint}
-      {hint && <div className="h-2" />}
-      <ClaudeConfigFields
-        config={config}
-        onChange={onChange}
-        section="advanced"
-        providerId={providerId}
-        modelFilter={modelFilter}
-        onSettingsNavigate={onSettingsNavigate}
-        gatewayModels={gatewayModels}
-      />
-    </>
-  )
 }

@@ -8,7 +8,7 @@ export const piCli = {
   providerLogin: {
     id: 'pi-browser',
     args: ['auth', 'login'],
-    suggestions: ['openai-codex', 'github-copilot', 'anthropic', 'openai']
+    suggestions: ['openai-codex', 'github-copilot', 'openai']
   },
   terminalArgs: [],
   terminalUsesInstalledCli: true,

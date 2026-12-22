@@ -30,7 +30,6 @@ export const CapabilityOverrideSchema = z.object({
 const ReasoningEndpointTypeSchema = z.enum([
   ENDPOINT_TYPE.OPENAI_RESPONSES,
   ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
-  ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
   ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
   ENDPOINT_TYPE.OLLAMA_CHAT,
   ENDPOINT_TYPE.OLLAMA_GENERATE,
@@ -59,10 +58,6 @@ export const ProviderModelOverrideSchema = z.object({
 
   // API Model ID - The actual ID used when calling the provider's API
   // This preserves the original provider-specific ID format
-  // Examples:
-  //   - OpenRouter: "anthropic/claude-3-5-sonnet"
-  //   - AIHubMix: "claude-3-5-sonnet"
-  //   - Vertex AI: "global.anthropic.claude-3-5-sonnet-v1:0"
   // If not set, modelId is used for API calls
   apiModelId: z.string().optional(),
 

@@ -1,95 +1,27 @@
 import { UnsupportedFunctionalityError } from '@ai-sdk/provider'
-import type { MessageCreateParams } from '@anthropic-ai/sdk/resources/messages'
 
 import { loggerService } from '@logger'
 import { resolveMediaCapabilities } from '@main/ai/messages/messageCapabilities'
-import {
-  resolveAiSdkProviderId,
-  resolveEffectiveEndpoint,
-  resolveEndpointProviderOptionsKey
-} from '@main/ai/provider/endpoint'
-import { needsPlainToolReasoning, ToolContinuationRouteError } from '@main/ai/replay/routePolicy'
+import { resolveAiSdkProviderId, resolveEndpointProviderOptionsKey } from '@main/ai/provider/endpoint'
 import type { CallOverrides, InProcessUsageContext } from '@main/ai/types'
 import { ENDPOINT_TYPE } from '@shared/data/types/model'
 
 import { MessageConverterFactory, type StreamAdapterOptions } from './adapters'
-import { readClaudeCodeReplay, saveClaudeCodeReplay } from './claudeCodeReplay'
 import { type MessageConfig, readGatewayRequest, resolveGatewayRequest } from './gatewayRequest'
 import { googleReasoningCache, openRouterReasoningCache } from './reasoningCache'
 import { GATEWAY_STREAM_IDLE_TIMEOUT_MS } from './streamLifecycle'
-import { appendInternalAgentContinuation } from './utils/agentContinuation'
-import { stripAnthropicBillingHeader } from './utils/anthropicBillingHeader'
-import { normalizeAnthropicToolHistory } from './utils/anthropicToolHistory'
 import { positionInlineSystemMessages } from './utils/inlineSystemMessages'
-import { type ResolvedGatewayModelAddress, resolveGatewayModelAddress } from './utils/models'
 import { applyAgentPromptCacheKey } from './utils/promptCacheKey'
 
 const logger = loggerService.withContext('GatewayMessage')
 
 export async function prepareGatewayMessage(config: MessageConfig) {
   const incoming = readGatewayRequest(config)
-  const { params, inputFormat, outputFormat, isInternalAnthropicAgentRequest, agentSessionId, asClientError } = incoming
-  let effectiveParams = params
-  const normalization = isInternalAnthropicAgentRequest
-    ? normalizeAnthropicToolHistory((params as MessageCreateParams).messages)
-    : undefined
-
-  if (normalization?.status === 'conflict') {
-    logger.warn('Rejected conflicting tool history in internal Agent request', {
-      modelAddress: incoming.modelString,
-      agentSessionId,
-      toolUseId: normalization.toolUseId,
-      reason: normalization.reason,
-      firstLocation: normalization.firstLocation,
-      duplicateLocation: normalization.duplicateLocation
-    })
-    throw asClientError(new Error('Invalid Anthropic tool history: tool_use ids must be unique'))
-  }
-
-  if (normalization?.status === 'repaired') {
-    effectiveParams = { ...(params as MessageCreateParams), messages: normalization.messages }
-  }
-
-  const claudeCodeSession =
-    isInternalAnthropicAgentRequest && outputFormat === 'anthropic' && !config.agentContext ? agentSessionId : undefined
-  let resolvedTarget: ResolvedGatewayModelAddress | undefined
-  let targetRequiresPlainReasoning = true
-  if (claudeCodeSession) {
-    resolvedTarget = await resolveGatewayModelAddress(incoming.modelString, incoming.isInternalRequest).catch(
-      () => undefined
-    )
-    if (resolvedTarget) {
-      const targetEndpoint = resolveEffectiveEndpoint(
-        config.provider ?? resolvedTarget.provider,
-        resolvedTarget.model,
-        incoming.isInternalAnthropicAgentRequest ? ENDPOINT_TYPE.ANTHROPIC_MESSAGES : undefined
-      )
-      targetRequiresPlainReasoning = needsPlainToolReasoning(targetEndpoint.endpointType, resolvedTarget.model)
-    }
-  }
-  const replay = claudeCodeSession
-    ? readClaudeCodeReplay(claudeCodeSession, (effectiveParams as MessageCreateParams).messages, {
-        targetRequiresPlainReasoning
-      })
-    : undefined
-  const request = await resolveGatewayRequest(config, incoming, replay?.continuation, resolvedTarget).catch(
-    (error: unknown) => {
-      if (replay?.continuation) throw asClientError(new ToolContinuationRouteError())
-      throw error
-    }
-  )
-  const { provider, model, endpoint, reasoning, modelId, modelAddress, logContext } = request
+  const { params, inputFormat, outputFormat, agentSessionId } = incoming
+  const effectiveParams = params
+  const request = await resolveGatewayRequest(config, incoming)
+  const { provider, model, endpoint, reasoning, modelId, logContext } = request
   const internal = request.isInternalRequest
-  if (inputFormat === 'anthropic' && endpoint.endpointType !== ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
-    effectiveParams = stripAnthropicBillingHeader(effectiveParams as MessageCreateParams)
-  }
-  if (normalization?.status === 'repaired') {
-    logger.warn('Repaired duplicate tool history in internal Agent request', {
-      ...logContext,
-      duplicateToolUseCount: normalization.duplicateToolUseCount,
-      duplicateToolResultCount: normalization.duplicateToolResultCount
-    })
-  }
   logger.info('Converting gateway protocol request', {
     ...logContext,
     mode: 'sdk',
@@ -99,10 +31,7 @@ export async function prepareGatewayMessage(config: MessageConfig) {
   })
 
   // 2. Build converter and extract messages / tools / sampling / provider options.
-  const converter = MessageConverterFactory.create(
-    inputFormat,
-    replay ? { getReplayMetadata: replay.getMetadata } : { googleReasoningCache, openRouterReasoningCache }
-  )
+  const converter = MessageConverterFactory.create(inputFormat, { googleReasoningCache, openRouterReasoningCache })
 
   const adapter = resolveAiSdkProviderId(provider, endpoint.endpointType)
   // These adapters derive instructions from messages and ignore the provider option.
@@ -137,16 +66,8 @@ export async function prepareGatewayMessage(config: MessageConfig) {
       }
     }
   }
-  const positionedMessages = positionInlineSystemMessages(
-    convertedMessages,
-    endpoint.endpointType,
-    config.requestHeaders,
-    claudeCodeSession !== undefined,
-    adapter
-  )
-  const messages = isInternalAnthropicAgentRequest
-    ? appendInternalAgentContinuation(positionedMessages)
-    : positionedMessages
+  const positionedMessages = positionInlineSystemMessages(convertedMessages, endpoint.endpointType)
+  const messages = positionedMessages
   const tools = converter.toAiSdkTools?.(effectiveParams, endpoint.endpointType)
   const streamOptions = converter.extractStreamOptions(effectiveParams)
   if (endpoint.endpointType === ENDPOINT_TYPE.OPENAI_RESPONSES && streamOptions.stopSequences?.length) {
@@ -206,9 +127,6 @@ export async function prepareGatewayMessage(config: MessageConfig) {
       typeof params.stream_options === 'object' &&
       'include_usage' in params.stream_options &&
       params.stream_options.include_usage === true,
-    ...(claudeCodeSession && {
-      captureReplay: (blocks) => saveClaudeCodeReplay(claudeCodeSession, modelAddress, endpoint.endpointType, blocks)
-    }),
     ...(converter.toClientToolName ? { toClientToolName: converter.toClientToolName.bind(converter) } : {}),
     ...(converter.resolveClientToolCall
       ? { resolveClientToolCall: converter.resolveClientToolCall.bind(converter) }
@@ -237,7 +155,6 @@ export function gatewayPromptOptions(
     messages: request.messages,
     callOverrides: request.callOverrides,
     contextOwner: 'caller' as const,
-    ...(request.adapterOptions.captureReplay && { replayProviderState: true }),
     ...(request.internal && request.agentSessionId && { repairRejectedRequest: true }),
     ...(usageContext ? { usageContext } : {}),
     ...(request.agentSessionId ? { tokenUsageSource: 'agent' as const } : {}),

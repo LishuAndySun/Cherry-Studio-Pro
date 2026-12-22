@@ -16,10 +16,8 @@ import type { AgentSessionEntity } from '@shared/data/api/schemas/agentSessions'
 import type { CherryUIMessage } from '@shared/data/types/message'
 import type { Model } from '@shared/data/types/model'
 
-import { ClaudeCodeDownloadStatus } from './ClaudeCodeDownloadStatus'
 import { useOptionalAgentRightPaneActions } from './components/AgentRightPane'
 import type { AgentChatRuntimeState } from './useAgentChatRuntimeState'
-import { useClaudeCodeBinary } from './useClaudeCodeBinary'
 
 interface AgentComposerSlotProps {
   agentId?: string
@@ -72,7 +70,6 @@ function AgentComposerSlot({
   steerWhileBusy,
   providerQuotaExhausted
 }: AgentComposerSlotProps) {
-  const binary = useClaudeCodeBinary(activeAgent?.type === 'claude-code')
   const compactWhenSingleLine = useRightPanelPresentationMaximized()
   const rightPaneActions = useOptionalAgentRightPaneActions()
   const { t } = useTranslation()
@@ -173,7 +170,7 @@ function AgentComposerSlot({
         stop={stop}
         isStreaming={!isEditing && isStreaming}
         messages={isEditing ? undefined : messages}
-        sendDisabled={binary.blocked || sendDisabled || (isEditing && !isQueuedEdit && (isStreaming || editBusy))}
+        sendDisabled={sendDisabled || (isEditing && !isQueuedEdit && (isStreaming || editBusy))}
         onCreateEmptySession={isEditing ? undefined : onCreateEmptySession}
         compactWhenSingleLine={compactWhenSingleLine}
         previewInputFile={
@@ -199,9 +196,6 @@ function AgentComposerSlot({
 
   return (
     <>
-      {!isMultiSelectMode && binary.blocked && (
-        <ClaudeCodeDownloadStatus status={binary.status} onRetry={binary.retry} />
-      )}
       <ConversationComposerSlot composerContext={context} fallback={!isMultiSelectMode && renderComposer()} />
     </>
   )

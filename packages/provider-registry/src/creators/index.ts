@@ -8,7 +8,6 @@ import ai21 from './ai21'
 import alibaba from './alibaba'
 import allenai from './allenai'
 import amazon from './amazon'
-import anthropic from './anthropic'
 import arceeai from './arceeai'
 import baai from './baai'
 import baichuan from './baichuan'
@@ -76,7 +75,6 @@ export const CREATORS: Creator[] = [
   alibaba,
   allenai,
   amazon,
-  anthropic,
   arceeai,
   baai,
   baichuan,

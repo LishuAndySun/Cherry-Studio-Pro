@@ -7,14 +7,11 @@ import {
   extractConnectionFromCliConfigDraft,
   gatewayExpectedModel,
   gatewayModelIdFromAddress,
-  getClaudeContextModelId,
-  stripClaudeDetailedModels,
   updateCliConfigDraftConfig
 } from '@renderer/services/codeCliConfig'
 import { loggerService } from '@renderer/services/LoggerService'
 import { toast } from '@renderer/services/toast'
 import { isUniqueModelId, type Model, parseUniqueModelId, type UniqueModelId } from '@shared/data/types/model'
-import { CodeCli } from '@shared/types/codeCli'
 import type { CliConfigConnection, CliConfigFileDraft, CliConfigGatewayContext } from '@shared/utils/cliConfig'
 import { safeCreateUniqueModelId, sanitizeCliConfigBlob, validateCliConfigDraftForWrite } from '@shared/utils/cliConfig'
 
@@ -26,7 +23,7 @@ import {
   loadInitialConfigDraft,
   resolveManagedDraftOptions
 } from './configDraftState'
-import type { ClaudeModelMode, ConfigDraft, ConfigEditPanelProps } from './types'
+import type { ConfigDraft, ConfigEditPanelProps } from './types'
 
 const logger = loggerService.withContext('useConfigDraftController')
 
@@ -46,13 +43,11 @@ interface ConfigDraftControllerOptions extends Pick<
 
 interface ConfigDraftController {
   draft: ConfigDraft
-  claudeModelMode: ClaudeModelMode
   isForeignDraft: boolean
   submitting: boolean
   canSave: boolean
   onModelSelect: (nextModelId: UniqueModelId | undefined) => void
   onConfigChange: (nextConfig: Record<string, unknown>) => void
-  onClaudeModelModeChange: (nextMode: ClaudeModelMode) => void
   onCliConfigFilesChange: (files: CliConfigFileDraft[]) => void
   onSubmit: () => void
 }
@@ -74,18 +69,14 @@ export function useConfigDraftController({
   const initialState = createInitialConfigDraftState(cliTool, providerConfig)
   const initialModelId = initialState.modelId
   const initialConfig = initialState.config
-  const initialClaudeModelMode = initialState.claudeModelMode
   const initialDraftSeed = initialState.draft
 
   const [draft, setDraft] = useState<ConfigDraft>(initialDraftSeed)
-  const [claudeModelMode, setClaudeModelMode] = useState<ClaudeModelMode>(initialClaudeModelMode)
   const [submitting, setSubmitting] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
 
   const draftRef = useRef<ConfigDraft>(initialDraftSeed)
   const initialDraftSnapshotRef = useRef<string | undefined>(undefined)
-  const claudeModelModeRef = useRef<ClaudeModelMode>(initialClaudeModelMode)
-  const initialClaudeModelModeRef = useRef<ClaudeModelMode>(initialClaudeModelMode)
   const loadIdRef = useRef(0)
   const apiKeysRef = useRef<Parameters<typeof cliConfigConnectionMatchesProvider>[3]>(undefined)
   const initialLoadHasRunRef = useRef(false)
@@ -99,18 +90,12 @@ export function useConfigDraftController({
     apiKeysRef.current = apiKeys
   }, [apiKeys])
 
-  const computeIsDirty = useCallback(
-    (nextDraft: ConfigDraft, modelMode = claudeModelModeRef.current) => {
-      return isConfigDraftDirty({
-        cliTool,
-        initialClaudeModelMode: initialClaudeModelModeRef.current,
-        initialDraftSnapshot: initialDraftSnapshotRef.current,
-        nextDraft,
-        nextClaudeModelMode: modelMode
-      })
-    },
-    [cliTool]
-  )
+  const computeIsDirty = useCallback((nextDraft: ConfigDraft) => {
+    return isConfigDraftDirty({
+      initialDraftSnapshot: initialDraftSnapshotRef.current,
+      nextDraft
+    })
+  }, [])
 
   const commitDraft = useCallback(
     (next: ConfigDraft | ((prev: ConfigDraft) => ConfigDraft)) => {
@@ -139,9 +124,8 @@ export function useConfigDraftController({
   )
 
   const resolveManagedOptions = useCallback(
-    (modelMode: ClaudeModelMode, config: Record<string, unknown>, modelId: UniqueModelId | undefined) =>
-      resolveManagedDraftOptions(cliTool, provider.id, modelMode, config, modelId, gateway ? models : undefined),
-    [cliTool, gateway, models, provider.id]
+    (_config: Record<string, unknown>, modelId: UniqueModelId | undefined) => resolveManagedDraftOptions(modelId),
+    []
   )
 
   const createManagedDraft = useCallback(
@@ -181,10 +165,8 @@ export function useConfigDraftController({
   const initialLoadContextRef = useRef({
     isCurrentProvider,
     cliTool,
-    providerId: provider.id,
     initialModelId,
     initialConfig,
-    initialClaudeModelMode,
     initialDraftSeed,
     gateway
   })
@@ -195,16 +177,8 @@ export function useConfigDraftController({
     if (isModelsLoading) return // likewise for the gateway model map: an in-flight query looks identical to "no routable model"
     initialLoadHasRunRef.current = true
 
-    const {
-      isCurrentProvider,
-      cliTool,
-      providerId,
-      initialModelId,
-      initialConfig,
-      initialClaudeModelMode,
-      initialDraftSeed,
-      gateway
-    } = initialLoadContextRef.current
+    const { isCurrentProvider, cliTool, initialModelId, initialConfig, initialDraftSeed, gateway } =
+      initialLoadContextRef.current
     const commitLoadedDraft = (nextDraft: ConfigDraft) => {
       draftRef.current = nextDraft
       initialDraftSnapshotRef.current = createDraftSnapshot(nextDraft)
@@ -214,17 +188,14 @@ export function useConfigDraftController({
     const loadId = ++loadIdRef.current
     void loadInitialConfigDraft({
       cliTool,
-      providerId,
       isCurrentProvider,
       initialModelId,
       initialConfig,
-      initialClaudeModelMode,
       initialDraftSeed,
       // Read live rather than from the ref: both close over `models`, and a first-frame snapshot
       // would judge managed/foreign against a model map that had not loaded yet.
       connectionMatchesProvider,
-      gateway,
-      gatewayModels: gateway ? models : undefined
+      gateway
     }).then((nextDraft) => {
       if (loadId !== loadIdRef.current) return
       commitLoadedDraft(nextDraft)
@@ -237,7 +208,7 @@ export function useConfigDraftController({
   // mode, a resolvable role model in detailed mode. Without it the parent skips the write, so the
   // active provider's files would keep their old contents while the preference moved on (either
   // mode flip can land here). Mirror the parent's rejection by refusing to arm Save at all.
-  const managedSubmitModelId = resolveManagedOptions(claudeModelMode, draft.config, draft.modelId).cliConfigModelId
+  const managedSubmitModelId = resolveManagedOptions(draft.config, draft.modelId).cliConfigModelId
   const canSubmit = isForeignDraft
     ? draft.files.length > 0 && !draft.error
     : !draft.error && !(isCurrentProvider && !managedSubmitModelId)
@@ -246,7 +217,7 @@ export function useConfigDraftController({
   const handleModelSelect = useCallback(
     (nextModelId: UniqueModelId | undefined) => {
       const current = draftRef.current
-      const nextConfig = cliTool === CodeCli.CLAUDE_CODE ? stripClaudeDetailedModels(current.config) : current.config
+      const nextConfig = current.config
       commitDraft({
         ...current,
         modelId: nextModelId,
@@ -263,7 +234,7 @@ export function useConfigDraftController({
         })
       }
     },
-    [cliTool, commitDraft, loadManagedDraft]
+    [commitDraft, loadManagedDraft]
   )
 
   const handleConfigChange = useCallback(
@@ -287,21 +258,11 @@ export function useConfigDraftController({
           current.modelId,
           sanitizedConfig,
           current.files,
-          resolveManagedOptions(claudeModelMode, sanitizedConfig, current.modelId)
+          resolveManagedOptions(sanitizedConfig, current.modelId)
         )
       }
     },
-    [claudeModelMode, cliTool, commitDraft, loadManagedDraft, resolveManagedOptions]
-  )
-
-  const handleClaudeModelModeChange = useCallback(
-    (nextMode: ClaudeModelMode) => {
-      if (nextMode === claudeModelMode) return
-      claudeModelModeRef.current = nextMode
-      setClaudeModelMode(nextMode)
-      setIsDirty(computeIsDirty(draftRef.current, nextMode))
-    },
-    [claudeModelMode, computeIsDirty]
+    [cliTool, commitDraft, loadManagedDraft, resolveManagedOptions]
   )
 
   const handleCliConfigFilesChange = useCallback(
@@ -373,19 +334,13 @@ export function useConfigDraftController({
           cliConfigOnly: true
         })
       } else {
-        const isClaudeDetailedSubmit = cliTool === CodeCli.CLAUDE_CODE && claudeModelMode === 'detailed'
         const sanitizedConfig = sanitizeCliConfigBlob(cliTool, current.config)
-        const cliConfigModelId = isClaudeDetailedSubmit
-          ? getClaudeContextModelId(provider.id, sanitizedConfig, gateway ? models : undefined)
-          : current.modelId
-        const nextConfig =
-          cliTool === CodeCli.CLAUDE_CODE && !isClaudeDetailedSubmit
-            ? stripClaudeDetailedModels(sanitizedConfig)
-            : sanitizedConfig
+        const cliConfigModelId = current.modelId
+        const nextConfig = sanitizedConfig
         const submitDraft = cliConfigModelId
           ? await createManagedDraft(current.modelId, nextConfig, current.files, {
               cliConfigModelId,
-              writePrimaryModel: !isClaudeDetailedSubmit
+              writePrimaryModel: true
             })
           : null
         if (submitDraft?.error) {
@@ -393,11 +348,11 @@ export function useConfigDraftController({
           return
         }
         await onSubmit({
-          modelId: isClaudeDetailedSubmit ? undefined : current.modelId,
+          modelId: current.modelId,
           cliConfigModelId,
           config: nextConfig,
           ...(submitDraft ? { cliConfigFiles: submitDraft.files } : {}),
-          writePrimaryModel: !isClaudeDetailedSubmit
+          writePrimaryModel: true
         })
       }
       onClose()
@@ -408,29 +363,15 @@ export function useConfigDraftController({
     } finally {
       setSubmitting(false)
     }
-  }, [
-    canSave,
-    claudeModelMode,
-    cliTool,
-    commitDraft,
-    createManagedDraft,
-    gateway,
-    models,
-    onSubmit,
-    onClose,
-    provider.id,
-    t
-  ])
+  }, [canSave, cliTool, commitDraft, createManagedDraft, onSubmit, onClose, t])
 
   return {
     draft,
-    claudeModelMode,
     isForeignDraft,
     submitting,
     canSave,
     onModelSelect: handleModelSelect,
     onConfigChange: handleConfigChange,
-    onClaudeModelModeChange: handleClaudeModelModeChange,
     onCliConfigFilesChange: handleCliConfigFilesChange,
     onSubmit: handleSubmit
   }

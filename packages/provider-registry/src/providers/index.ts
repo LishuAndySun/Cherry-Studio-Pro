@@ -2,7 +2,6 @@ import p_302ai from './302ai'
 import p_aihubmix from './aihubmix'
 import p_aionly from './aionly'
 import p_alayanew from './alayanew'
-import p_anthropic from './anthropic'
 import p_aws_bedrock from './aws-bedrock'
 import p_azure_openai from './azure-openai'
 import p_baichuan from './baichuan'
@@ -10,7 +9,6 @@ import p_baidu_cloud from './baidu-cloud'
 import p_burncloud from './burncloud'
 import p_cerebras from './cerebras'
 import p_cherryin from './cherryin'
-import p_claude_code from './claude-code'
 import p_comfyui from './comfyui'
 import p_commandcode from './commandcode'
 import p_copilot from './copilot'
@@ -95,8 +93,6 @@ export const PROVIDERS: Provider[] = [
   p_new_api,
   p_lmstudio,
   p_litellm,
-  p_anthropic,
-  p_claude_code,
   p_openai_codex,
   p_grok_cli,
   p_omlx,

@@ -51,7 +51,7 @@ describe('agent_delegate project and admission contract', () => {
     dbh.db
       .insert(agentTable)
       .values([
-        { id: 'caller', type: 'claude-code', name: 'Caller', instructions: '', orderKey: 'a' },
+        { id: 'caller', type: 'local', name: 'Caller', instructions: '', orderKey: 'a' },
         {
           id: 'local-target',
           type: 'local',

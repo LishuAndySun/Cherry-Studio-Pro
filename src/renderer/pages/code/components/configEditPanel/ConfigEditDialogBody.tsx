@@ -3,15 +3,7 @@ import type { ComponentProps, FC, ReactNode } from 'react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  SegmentedControl
-} from '@cherrystudio/ui'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@cherrystudio/ui'
 import { GatewayIcon } from '@renderer/components/icons/GatewayIcon'
 import { ProviderAvatarPrimitive } from '@renderer/components/ProviderAvatar'
 import { SettingContainer, SettingGroup, SettingTitle } from '@renderer/components/SettingsPrimitives'
@@ -22,7 +14,6 @@ import type { CliConfigFileDraft } from '@shared/utils/cliConfig'
 
 import { AdvancedConfigToggle } from './AdvancedConfigToggle'
 import { CliConfigEditor } from './CliConfigEditor'
-import type { ClaudeModelMode } from './types'
 
 export interface ConfigEditDialogBodyProps {
   open: boolean
@@ -33,9 +24,6 @@ export interface ConfigEditDialogBodyProps {
   /** Settings route opened from the header link (real provider page, or the gateway settings page). */
   providerSettingsPath: `/settings/${string}`
   theme: ComponentProps<typeof SettingContainer>['theme']
-  isClaudeTool: boolean
-  claudeModelMode: ClaudeModelMode
-  onClaudeModelModeChange: (mode: ClaudeModelMode) => void
   modelSectionSlot: ReactNode
   toolFields: ReactNode
   advancedFields: ReactNode
@@ -58,9 +46,6 @@ export const ConfigEditDialogBody: FC<ConfigEditDialogBodyProps> = ({
   providerIcon,
   providerSettingsPath,
   theme,
-  isClaudeTool,
-  claudeModelMode,
-  onClaudeModelModeChange,
   modelSectionSlot,
   toolFields,
   advancedFields,
@@ -124,17 +109,6 @@ export const ConfigEditDialogBody: FC<ConfigEditDialogBodyProps> = ({
           <SettingGroup theme={theme} variant="plain" className="border-t-0 pt-0">
             <div className="mb-2.5 flex min-w-0 items-center justify-between gap-3">
               <SettingTitle className="mb-0 min-w-0">{t('code.model_selection')}</SettingTitle>
-              {isClaudeTool && (
-                <SegmentedControl<ClaudeModelMode>
-                  size="sm"
-                  value={claudeModelMode}
-                  onValueChange={onClaudeModelModeChange}
-                  options={[
-                    { value: 'common', label: t('code.model_mode.common') },
-                    { value: 'detailed', label: t('code.model_mode.detailed') }
-                  ]}
-                />
-              )}
             </div>
             {modelSectionSlot}
           </SettingGroup>

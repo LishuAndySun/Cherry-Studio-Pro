@@ -34,7 +34,7 @@ const state = (phase: ClaudeCodeBinaryStatus['phase']): ClaudeCodeBinaryStatus =
 })
 const props = {
   agentId: 'agent-1',
-  activeAgent: { id: 'agent-1', type: 'claude-code' } as any,
+  activeAgent: { id: 'agent-1', type: 'local' } as any,
   session: { id: 'session-1' } as any,
   sessionId: 'session-1',
   isMultiSelectMode: false,

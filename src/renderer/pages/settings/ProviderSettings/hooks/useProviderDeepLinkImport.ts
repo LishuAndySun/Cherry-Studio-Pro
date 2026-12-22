@@ -17,9 +17,6 @@ const logger = loggerService.withContext('useProviderDeepLinkImport')
 
 function resolveDefaultEndpoint(type?: string): EndpointType {
   switch (type) {
-    case 'anthropic':
-    case 'vertex-anthropic':
-      return ENDPOINT_TYPE.ANTHROPIC_MESSAGES
     case 'openai-response':
       return ENDPOINT_TYPE.OPENAI_RESPONSES
     case 'gemini':

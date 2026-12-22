@@ -234,7 +234,7 @@ describe('cherry-tools autonomy tools', () => {
     it('lists public Agent identity and runtime readiness without configuration', async () => {
       mockListAgents.mockReturnValue({
         agents: [
-          { id: 'agent-a', name: 'Builder', description: 'Builds things', type: 'claude-code', model: 'p::m' },
+          { id: 'agent-a', name: 'Builder', description: 'Builds things', type: 'local', model: 'p::m' },
           { id: 'agent-b', name: 'Unconfigured', description: '', type: 'pi', model: null }
         ],
         total: 2
@@ -251,7 +251,7 @@ describe('cherry-tools autonomy tools', () => {
             description: 'Builds things',
             model: 'p::m',
             readOnly: false,
-            runtime: { type: 'claude-code', available: false },
+            runtime: { type: 'local', available: false },
             modelConfigured: true
           },
           {

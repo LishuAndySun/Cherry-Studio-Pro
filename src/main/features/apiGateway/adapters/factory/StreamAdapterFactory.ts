@@ -5,12 +5,10 @@
  * Uses a registry pattern for extensibility.
  */
 
-import { AnthropicSseFormatter } from '../formatters/AnthropicSseFormatter'
 import { GeminiSseFormatter } from '../formatters/GeminiSseFormatter'
 import { OpenAiResponsesSseFormatter } from '../formatters/OpenAiResponsesSseFormatter'
 import { OpenAiSseFormatter } from '../formatters/OpenAiSseFormatter'
 import type { ISseFormatter, IStreamAdapter, OutputFormat, StreamAdapterOptions } from '../interfaces'
-import { AiSdkToAnthropicSse } from '../stream/AiSdkToAnthropicSse'
 import { AiSdkToGeminiSse } from '../stream/AiSdkToGeminiSse'
 import { AiSdkToOpenAiResponsesSse } from '../stream/AiSdkToOpenAiResponsesSse'
 import { AiSdkToOpenAiSse } from '../stream/AiSdkToOpenAiSse'
@@ -24,7 +22,6 @@ interface RegistryEntry {
 }
 
 type StreamAdapterMap = {
-  anthropic: AiSdkToAnthropicSse
   openai: AiSdkToOpenAiSse
   'openai-responses': AiSdkToOpenAiResponsesSse
   gemini: AiSdkToGeminiSse
@@ -37,10 +34,10 @@ type StreamAdapterMap = {
  *
  * @example
  * ```typescript
- * const adapter = StreamAdapterFactory.createAdapter('anthropic', { model: 'claude-3' })
+ * const adapter = StreamAdapterFactory.createAdapter('openai', { model: 'example-model' })
  * const outputStream = adapter.transform(aiSdkStream)
  *
- * const formatter = StreamAdapterFactory.getFormatter('anthropic')
+ * const formatter = StreamAdapterFactory.getFormatter('openai')
  * for await (const event of outputStream) {
  *   response.write(formatter.formatEvent(event))
  * }
@@ -49,13 +46,6 @@ type StreamAdapterMap = {
  */
 export class StreamAdapterFactory {
   private static registry = new Map<OutputFormat, RegistryEntry>([
-    [
-      'anthropic',
-      {
-        adapterClass: AiSdkToAnthropicSse,
-        formatterClass: AnthropicSseFormatter
-      }
-    ],
     [
       'openai',
       {

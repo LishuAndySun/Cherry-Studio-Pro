@@ -31,17 +31,17 @@ describe('codeCliHandlers', () => {
   describe('code_cli.read_config schema', () => {
     it('rejects a target outside the enum allow-list', () => {
       const parsed = codeCliRequestSchemas['code_cli.read_config'].input.safeParse({
-        targets: ['claude-settings', '/etc/passwd']
+        targets: ['codex-auth', '/etc/passwd']
       })
       expect(parsed.success).toBe(false)
     })
 
     it('deduplicates repeated targets, keeping the first occurrence order', () => {
       const parsed = codeCliRequestSchemas['code_cli.read_config'].input.safeParse({
-        targets: ['claude-settings', 'codex-config', 'claude-settings']
+        targets: ['codex-auth', 'codex-config', 'codex-auth']
       })
       expect(parsed.success).toBe(true)
-      if (parsed.success) expect(parsed.data.targets).toEqual(['claude-settings', 'codex-config'])
+      if (parsed.success) expect(parsed.data.targets).toEqual(['codex-auth', 'codex-config'])
     })
   })
 

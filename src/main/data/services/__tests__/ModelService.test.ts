@@ -2310,7 +2310,7 @@ describe('ModelService — deleting a model an agent runs on', () => {
     await dbh.db.insert(userModelTable).values(modelRow('openai', 'gpt-4o', { id: modelId, presetModelId: 'gpt-4o' }))
     await dbh.db
       .insert(agentTable)
-      .values({ id: 'agent-1', type: 'claude-code', name: 'Agent', instructions: '', model: modelId, orderKey: 'a0' })
+      .values({ id: 'agent-1', type: 'local', name: 'Agent', instructions: '', model: modelId, orderKey: 'a0' })
     notifyDataApiDataChangeMock.mockClear()
 
     deleteModel()

@@ -24,11 +24,6 @@ export default defineProvider({
       adapterFamily: 'openai-compatible',
       baseUrl: 'https://api.longcat.chat/openai',
       reasoningFormat: { type: 'openai-chat', wire: thinkingWire }
-    },
-    'anthropic-messages': {
-      adapterFamily: 'anthropic',
-      baseUrl: 'https://api.longcat.chat/anthropic',
-      reasoningFormat: { type: 'anthropic', wire: thinkingWire }
     }
   },
   metadata: {
@@ -43,7 +38,7 @@ export default defineProvider({
     {
       modelId: 'longcat-2-5',
       apiModelId: 'LongCat-2.5',
-      endpointTypes: ['openai-chat-completions', 'anthropic-messages', 'openai-responses'],
+      endpointTypes: ['openai-chat-completions', 'openai-responses'],
       parameterSupport: { temperature: { supported: false } },
       reasoningContracts: {
         'openai-responses': {
@@ -54,7 +49,7 @@ export default defineProvider({
     {
       modelId: 'longcat-2-0',
       apiModelId: 'LongCat-2.0',
-      endpointTypes: ['openai-chat-completions', 'anthropic-messages'],
+      endpointTypes: ['openai-chat-completions'],
       pricing: {
         input: { currency: 'USD', perMillionTokens: 0.3 },
         cacheRead: { currency: 'USD', perMillionTokens: 0.006 },

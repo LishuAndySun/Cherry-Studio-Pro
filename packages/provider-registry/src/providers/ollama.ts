@@ -7,10 +7,6 @@ export default defineProvider({
   authOptional: true,
   defaultChatEndpoint: 'ollama-chat',
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'anthropic',
-      baseUrl: 'http://localhost:11434'
-    },
     'ollama-chat': {
       adapterFamily: 'ollama',
       baseUrl: 'http://localhost:11434',

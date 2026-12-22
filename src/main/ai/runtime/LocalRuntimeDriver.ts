@@ -41,7 +41,6 @@ interface LocalRuntimeAdapter {
 
 const localRuntimeAdapters: Record<LocalAgentProtocol, () => Promise<LocalRuntimeAdapter>> = {
   acp: () => import('./acp/acpDriver'),
-  claude: () => import('./claudeCode').then(({ loadLocalClaudeDriver }) => loadLocalClaudeDriver()),
   codex: () => import('./codex/codexDriver'),
   cursor: () => import('./cursor/cursorDriver')
 }

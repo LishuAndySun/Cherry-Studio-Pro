@@ -79,7 +79,7 @@ function recordPrefills() {
 function createAgent(configuration: AgentEntity['configuration'] = {}): AgentEntity {
   return {
     id: 'agent-1',
-    type: 'claude-code',
+    type: 'local',
     name: 'Code Reviewer',
     description: 'Reviews changes and points out risks',
     model: null,

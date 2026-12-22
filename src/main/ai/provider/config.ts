@@ -400,11 +400,10 @@ export async function resolveProviderAiSdkConfig(
       }))
     },
     { match: (_, id) => id === 'bedrock', build: buildBedrockConfig },
-    // `google-vertex-anthropic` (Vertex on an anthropic-messages endpoint) must route here
-    // too — `buildVertexConfig` branches on `isAnthropic`. Otherwise it falls through to the
+    // Vertex requests use the dedicated credential-aware builder.
     // generic builder, dropping project/location/googleCredentials and the publisher baseURL.
     {
-      match: (_, id) => id === 'google-vertex' || id === 'google-vertex-anthropic',
+      match: (_, id) => id === 'google-vertex',
       build: withProviderAuth('iam-gcp', buildVertexConfig)
     },
     {
@@ -711,7 +710,6 @@ function buildVertexConfig(
     : undefined
 
   const modelId = ctx.model.apiModelId ?? ctx.model.id
-  const isAnthropic = ctx.aiSdkProviderId === 'google-vertex-anthropic' || modelId.startsWith('claude')
 
   // MaaS open/partner models (Llama, DeepSeek, Qwen, GLM, Kimi, gpt-oss) are served over
   // Vertex's OpenAI-compatible Chat Completions endpoint, not the Gemini generateContent
@@ -720,7 +718,7 @@ function buildVertexConfig(
   // OpenAI-compatible endpoint expects. Route them to the dedicated MaaS adapter, which mints
   // the GCP bearer token itself from the iam-gcp credentials.
   // Manually-added MaaS models must use the same `publisher/model-maas` form as listed models.
-  if (!isAnthropic && isVertexMaasModelId(modelId)) {
+  if (isVertexMaasModelId(modelId)) {
     return {
       providerId: 'google-vertex-maas',
       endpoint: ctx.endpoint,
@@ -740,12 +738,10 @@ function buildVertexConfig(
   // yields a truthy host-less URL (`/publishers/google`), which the Vertex SDK's `?? ` default
   // does NOT override — so it must stay `undefined` to let the SDK derive the full aiplatform
   // host. Only append the suffix when a custom host is actually configured.
-  const baseURL = ctx.baseConfig.baseURL
-    ? ctx.baseConfig.baseURL + (isAnthropic ? '/publishers/anthropic/models' : '/publishers/google')
-    : undefined
+  const baseURL = ctx.baseConfig.baseURL ? ctx.baseConfig.baseURL + '/publishers/google' : undefined
 
   return {
-    providerId: isAnthropic ? 'google-vertex-anthropic' : 'google-vertex',
+    providerId: 'google-vertex',
     endpoint: ctx.endpoint,
     providerSettings: {
       baseURL,
@@ -760,8 +756,6 @@ function mapCherryinEndpointType(epType: string | undefined): CherryInProviderSe
   if (!epType) return undefined
 
   switch (epType) {
-    case ENDPOINT_TYPE.ANTHROPIC_MESSAGES:
-      return 'anthropic'
     case ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT:
       return 'gemini'
     case ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS:
@@ -780,7 +774,6 @@ function mapCherryinEndpointType(epType: string | undefined): CherryInProviderSe
 
 function buildCherryinConfig(ctx: BuilderContext): ProviderConfig {
   const provider = ctx.actualProvider
-  const anthropicBaseURL = formatApiHost(provider.endpointConfigs?.[ENDPOINT_TYPE.ANTHROPIC_MESSAGES]?.baseUrl)
   const geminiBaseURL = formatApiHost(getBaseUrl(provider, ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT), true, 'v1beta')
 
   const cherryinEndpointType = mapCherryinEndpointType(ctx.endpointType)
@@ -791,16 +784,15 @@ function buildCherryinConfig(ctx: BuilderContext): ProviderConfig {
     providerSettings: {
       ...ctx.baseConfig,
       endpointType: cherryinEndpointType,
-      anthropicBaseURL,
       geminiBaseURL,
       headers: { ...getProviderAppHeaders(ctx.actualProvider), ...getExtraHeaders(ctx.actualProvider) }
     }
   }
 }
 
-function formatAzureBaseURL(baseURL: string, forAnthropic: boolean, includeApiVersion = false): string {
+function formatAzureBaseURL(baseURL: string, includeApiVersion = false): string {
   const normalized = baseURL.replace(/\/v1$/, '').replace(/\/openai$/, '')
-  return forAnthropic ? normalized : `${normalized}/openai${includeApiVersion ? '/v1' : ''}`
+  return `${normalized}/openai${includeApiVersion ? '/v1' : ''}`
 }
 
 function isOfficialAzureOpenAIBaseURL(baseURL: string): boolean {
@@ -812,25 +804,7 @@ function isOfficialAzureOpenAIBaseURL(baseURL: string): boolean {
   )
 }
 
-function buildAzureConfig(
-  ctx: BuilderContext
-): ProviderConfig<'azure'> | ProviderConfig<'azure-anthropic'> | ProviderConfig<'azure-responses'> {
-  const modelId = ctx.model.apiModelId ?? ctx.model.id
-  const endpointType = ctx.endpointType
-
-  // Azure + Claude model → azure-anthropic
-  if (modelId.startsWith('claude') || endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
-    return {
-      providerId: 'azure-anthropic',
-      endpoint: ctx.endpoint,
-      providerSettings: {
-        ...ctx.baseConfig,
-        baseURL: formatAzureBaseURL(ctx.baseConfig.baseURL, true),
-        headers: { ...getProviderAppHeaders(ctx.actualProvider), ...getExtraHeaders(ctx.actualProvider) }
-      }
-    }
-  }
-
+function buildAzureConfig(ctx: BuilderContext): ProviderConfig<'azure'> | ProviderConfig<'azure-responses'> {
   const apiVersion = ctx.actualProvider.settings?.apiVersion?.trim()
   const isResponsesVariant = ctx.aiSdkProviderId === 'azure-responses'
   const useDeploymentBasedUrls = Boolean(apiVersion && !isResponsesVariant)
@@ -841,7 +815,7 @@ function buildAzureConfig(
     useDeploymentBasedUrls?: boolean
   } = {
     ...ctx.baseConfig,
-    baseURL: formatAzureBaseURL(ctx.baseConfig.baseURL, false, useCustomGatewayV1),
+    baseURL: formatAzureBaseURL(ctx.baseConfig.baseURL, useCustomGatewayV1),
     headers: { ...getProviderAppHeaders(ctx.actualProvider), ...getExtraHeaders(ctx.actualProvider) }
   }
 
@@ -975,7 +949,7 @@ function buildDashScopeConfig(ctx: BuilderContext): ProviderConfig<'dashscope'> 
 
 /**
  * NewAPI multiplexes every protocol over ONE host, so the version segment belongs to the ROUTE, not
- * the host: `/v1` for chat / responses / messages (the Anthropic SDK appends `/messages` to it) and
+ * the host: `/v1` for chat and responses and
  * `/v1beta` for Gemini. Whatever version the user typed is therefore dropped and re-derived per
  * endpoint — otherwise a `/v1beta` host reaches chat as `/v1beta/chat/completions` (404) and a `/v1`
  * host reaches Gemini without its `/v1beta`. A `#`-terminated host still opts out entirely.
@@ -989,14 +963,7 @@ function formatNewApiBaseURL(baseURL: string, endpointType: EndpointType | undef
 
 function buildNewApiConfig(ctx: BuilderContext): ProviderConfig<'newapi'> {
   const endpointType = ctx.endpointType
-  let rawBaseURL: string
-
-  if (endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
-    const anthropicBaseURL = getBaseUrl(ctx.actualProvider, endpointType)
-    rawBaseURL = anthropicBaseURL || ctx.baseConfig.baseURL
-  } else {
-    rawBaseURL = ctx.baseConfig.baseURL
-  }
+  const rawBaseURL = ctx.baseConfig.baseURL
 
   const baseURL = isWithTrailingSharp(ctx.resolvedBaseUrl)
     ? ctx.baseConfig.baseURL

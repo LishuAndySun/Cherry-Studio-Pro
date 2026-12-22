@@ -191,7 +191,7 @@ describe('permanent Agent Session transcript reclaim', () => {
   it('reclaims a fresh transcript when permanently deleting an active agent and its sessions', async () => {
     dbh.db
       .insert(agentTable)
-      .values({ id: 'agent', type: 'claude-code', name: 'Agent', instructions: '', orderKey: 'a0' })
+      .values({ id: 'agent', type: 'local', name: 'Agent', instructions: '', orderKey: 'a0' })
       .run()
     seedSession('agent-session', 'agent-token', { agentId: 'agent' })
     const files = seedTranscript('agent-token')

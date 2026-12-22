@@ -4,7 +4,6 @@
  * 使用新的 Extension 系统
  */
 
-import type { AnthropicProvider, AnthropicProviderSettings } from '@ai-sdk/anthropic'
 import type { AzureOpenAIProvider, AzureOpenAIProviderSettings } from '@ai-sdk/azure'
 import type { DeepSeekProviderSettings } from '@ai-sdk/deepseek'
 import type { GoogleGenerativeAIProvider, GoogleGenerativeAIProviderSettings } from '@ai-sdk/google'
@@ -17,12 +16,7 @@ import { customProvider, type LanguageModel } from 'ai'
 
 import type { CherryInProvider, CherryInProviderSettings } from '@cherrystudio/ai-sdk-provider'
 
-import type {
-  ExtensionConfigToIdResolutionMap,
-  ExtractExtensionIds,
-  ProviderVariant,
-  UnionToIntersection
-} from '../types'
+import type { ExtensionConfigToIdResolutionMap, ExtractExtensionIds, UnionToIntersection } from '../types'
 import { extensionRegistry } from './ExtensionRegistry'
 import type { ProviderExtensionConfig } from './ProviderExtension'
 import { ProviderExtension } from './ProviderExtension'
@@ -50,23 +44,6 @@ function createLazyOpenAICompatibleRerankingModel(
     }
   }
 }
-
-const AnthropicExtension = ProviderExtension.create({
-  name: 'anthropic',
-  aliases: ['claude'] as const,
-  supportsImageGeneration: false,
-  create: async (settings) => (await import('@ai-sdk/anthropic')).createAnthropic(settings),
-  toolFactories: {
-    webSearch:
-      (provider) => (config: NonNullable<Parameters<AnthropicProvider['tools']['webSearch_20260209']>[0]>) => ({
-        tools: { webSearch: provider.tools.webSearch_20260209(config) }
-      }),
-    urlContext:
-      (provider) => (config: NonNullable<Parameters<AnthropicProvider['tools']['webFetch_20260209']>[0]>) => ({
-        tools: { urlContext: provider.tools.webFetch_20260209(config) }
-      })
-  }
-} as const satisfies ProviderExtensionConfig<AnthropicProviderSettings, AnthropicProvider, 'anthropic'>)
 
 /**
  * Azure Extension
@@ -108,33 +85,7 @@ const AzureExtension = ProviderExtension.create({
             tools: { webSearch: provider.tools.webSearchPreview(config) }
           })
       }
-    },
-    // Azure 上的 Claude 模型走 Anthropic SDK
-    // https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
-    {
-      suffix: 'anthropic',
-      name: 'Azure Anthropic',
-      transform: async (_provider, settings) =>
-        (await import('@ai-sdk/anthropic')).createAnthropic({
-          baseURL: (settings?.baseURL ?? '') + '/anthropic/v1',
-          apiKey: settings?.apiKey ?? '',
-          headers: settings?.headers,
-          // Forward the caller-injected fetch (e.g. the proxy-aware customFetch). This
-          // variant rebuilds the provider from scratch, so without this the request
-          // silently falls back to the SDK default fetch and drops the wrapper.
-          fetch: settings?.fetch
-        }),
-      toolFactories: {
-        webSearch:
-          (provider) => (config: NonNullable<Parameters<AnthropicProvider['tools']['webSearch_20260209']>[0]>) => ({
-            tools: { webSearch: provider.tools.webSearch_20260209(config) }
-          }),
-        urlContext:
-          (provider) => (config: NonNullable<Parameters<AnthropicProvider['tools']['webFetch_20260209']>[0]>) => ({
-            tools: { urlContext: provider.tools.webFetch_20260209(config) }
-          })
-      }
-    } satisfies ProviderVariant<AzureOpenAIProviderSettings, AzureOpenAIProvider, AnthropicProvider>
+    }
   ] as const
 } as const satisfies ProviderExtensionConfig<AzureOpenAIProviderSettings, AzureOpenAIProvider, 'azure'>)
 
@@ -293,7 +244,6 @@ const XaiExtension = ProviderExtension.create({
  */
 type CoreExtensions = readonly [
   typeof OpenAIExtension,
-  typeof AnthropicExtension,
   typeof AzureExtension,
   typeof GoogleExtension,
   typeof XaiExtension,
@@ -305,7 +255,6 @@ type CoreExtensions = readonly [
 
 export const coreExtensions: CoreExtensions = [
   OpenAIExtension,
-  AnthropicExtension,
   AzureExtension,
   GoogleExtension,
   XaiExtension,
@@ -355,7 +304,7 @@ export const registeredProviderIds: ProviderIdsMap = (() => {
  * 注册所有通用 extensions 到全局 registry
  * 在模块加载时自动执行
  *
- * 注意：只注册通用的 provider extensions（OpenAI, Anthropic, Google 等）
+ * 注意：只注册通用的 provider extensions（OpenAI, Google 等）
  * 项目特定的 extensions 应该在应用层单独注册
  */
 // register() is idempotent — safe to call on HMR / re-import

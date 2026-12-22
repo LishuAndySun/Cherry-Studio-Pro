@@ -151,7 +151,7 @@ function deferred<T>() {
 }
 
 const createValues = {
-  agentType: 'claude-code' as const,
+  agentType: 'local' as const,
   permissionMode: 'auto' as const,
   avatar: 'A',
   description: 'A focused helper',
@@ -510,7 +510,7 @@ describe('useResourceCatalogController', () => {
       planModel: createValues.modelId,
       skillIds: createValues.skillIds,
       smallModel: createValues.modelId,
-      type: 'claude-code'
+      type: 'local'
     })
     expect(controllerMocks.refetch).toHaveBeenCalledOnce()
     // The wizard stays open to show its result page.

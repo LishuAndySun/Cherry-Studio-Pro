@@ -1,5 +1,4 @@
 import type { LanguageModelV3Source } from '@ai-sdk/provider'
-import type { WebSearchResultBlock } from '@anthropic-ai/sdk/resources'
 import type { GroundingMetadata } from '@google/genai'
 import * as z from 'zod'
 
@@ -54,7 +53,6 @@ export type WebSearchResults =
   | GroundingMetadata
   | OpenAI.Chat.Completions.ChatCompletionMessage.Annotation.URLCitation[]
   | OpenAI.Responses.ResponseOutputText.URLCitation[]
-  | WebSearchResultBlock[]
   | AiSdkWebSearchResult[]
   | any[]
 

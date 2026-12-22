@@ -93,8 +93,7 @@ type GenFields = Pick<
 >
 
 /**
- * Helper for the common OpenAI-compatible provider: `openai-chat-completions` over `baseUrl` (and an
- * optional `anthropic-messages` mirror), defaulting chat to `openai-chat-completions`. Covers ~half the
+ * Helper for the common OpenAI-compatible provider: `openai-chat-completions` over `baseUrl`, defaulting chat to `openai-chat-completions`. Covers ~half the
  * registry; providers with a bespoke adapterFamily or extra endpoints use `defineProvider` directly.
  */
 export function openaiCompatible(
@@ -102,7 +101,6 @@ export function openaiCompatible(
     id: string
     name: string
     baseUrl: string
-    anthropic?: string
     website: ProviderWebsite
     availableInEditions: ProviderConnection['availableInEditions']
     /** Dialect deviations of this host's chat-completions implementation. */
@@ -126,7 +124,6 @@ export function openaiCompatible(
       ...(p.dialect ? { dialect: p.dialect } : {})
     }
   }
-  if (p.anthropic) endpointConfigs['anthropic-messages'] = { adapterFamily: 'anthropic', baseUrl: p.anthropic }
   return defineProvider({
     id: p.id,
     name: p.name,

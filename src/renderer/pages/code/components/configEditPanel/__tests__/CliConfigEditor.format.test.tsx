@@ -23,7 +23,7 @@ describe('CliConfigEditor format', () => {
     function Host() {
       const [files, setFiles] = useState<CliConfigFileDraft[]>([
         {
-          target: 'claude-settings',
+          target: 'codex-auth',
           label: 'settings.json',
           path: '/tmp/settings.json',
           language: 'json',

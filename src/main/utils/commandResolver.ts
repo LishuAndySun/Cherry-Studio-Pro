@@ -487,18 +487,7 @@ export function findGitBash(customPath?: string | null): string | null {
     logger.warn('Custom Git Bash path provided but invalid', { path: customPath })
   }
 
-  // 2. Check environment variable override
-  const envOverride = process.env.CLAUDE_CODE_GIT_BASH_PATH
-  if (envOverride) {
-    const validated = validateGitBashPath(envOverride)
-    if (validated) {
-      logger.debug('Using CLAUDE_CODE_GIT_BASH_PATH override for bash.exe', { path: validated })
-      return validated
-    }
-    logger.warn('CLAUDE_CODE_GIT_BASH_PATH provided but path is invalid', { path: envOverride })
-  }
-
-  // 3. Find git.exe via findExecutable (checks PATH + common Git install paths)
+  // Find git.exe via findExecutable (checks PATH + common Git install paths).
   const gitPath = findExecutable('git')
   if (gitPath) {
     // Derive bash.exe from git.exe location
@@ -559,31 +548,15 @@ export function validateGitBashPath(customPath?: string | null): string | null {
 }
 
 /**
- * Resolve the Git Bash (bash.exe) path for the Claude Code runtime on Windows.
- * Pure in-process discovery — not persisted (Git Bash has no UI/IPC surface, so
- * there is no user-configured value to store; the env var is the manual override).
- *
- * Precedence order:
- * 1. CLAUDE_CODE_GIT_BASH_PATH environment variable (runtime override)
- * 2. Auto-discovery via findGitBash
+ * Resolve the Git Bash (bash.exe) path for Windows runtimes that need it.
+ * Pure in-process discovery; user-configured paths are passed to `findGitBash`.
  */
 export function autoDiscoverGitBash(): string | null {
   if (!isWin) {
     return null
   }
 
-  // 1. Check environment variable override first (highest priority)
-  const envOverride = process.env.CLAUDE_CODE_GIT_BASH_PATH
-  if (envOverride) {
-    const validated = validateGitBashPath(envOverride)
-    if (validated) {
-      logger.debug('Using CLAUDE_CODE_GIT_BASH_PATH override', { path: validated })
-      return validated
-    }
-    logger.warn('CLAUDE_CODE_GIT_BASH_PATH provided but path is invalid', { path: envOverride })
-  }
-
-  // 2. Auto-discovery
+  // Auto-discovery.
   const discoveredPath = findGitBash()
   if (discoveredPath) {
     logger.debug('Auto-discovered Git Bash path', { path: discoveredPath })

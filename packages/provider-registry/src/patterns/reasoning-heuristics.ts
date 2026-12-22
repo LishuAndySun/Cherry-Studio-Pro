@@ -18,7 +18,6 @@ import { matchReasoningMembership } from './reasoning-membership'
 import { matchVendor, type VendorKey } from './vendor-patterns'
 
 const VENDOR_TO_CREATOR: Record<VendorKey, string> = {
-  anthropic: 'anthropic',
   gemini: 'google',
   gemma: 'google',
   grok: 'xai',

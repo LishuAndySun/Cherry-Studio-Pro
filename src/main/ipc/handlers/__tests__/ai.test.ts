@@ -828,7 +828,7 @@ describe('aiHandlers — streaming', () => {
 describe('aiHandlers — agent sessions & tasks', () => {
   it('delegates Agent creation to the owning operation', async () => {
     const request = {
-      type: 'claude-code' as const,
+      type: 'local' as const,
       name: 'Test',
       model: 'anthropic::claude-sonnet' as const
     }

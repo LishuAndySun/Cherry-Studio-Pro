@@ -83,7 +83,7 @@ const agentListItem = {
   name: 'Agent',
   description: '',
   configuration: {},
-  model: 'anthropic::claude-sonnet-4-5',
+  model: 'openai::gpt-4o',
   modelName: null,
   createdAt: '2026-04-27T00:00:00.000Z',
   updatedAt: '2026-04-27T00:00:00.000Z'

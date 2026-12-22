@@ -18,7 +18,6 @@ import type { StringKeys } from '@cherrystudio/ai-core/provider'
 import { logAiFailure } from '@main/ai/errorReporting'
 import { isAbortError } from '@main/utils/error'
 
-import { usesAnthropicMessagesSdk } from '../../messages/anthropicThinking'
 import { ALL_MEDIA, routeToolResultMedia } from '../../messages/messageCapabilities'
 import { toModelMessages } from '../../messages/messageRules'
 import type { AppProviderSettingsMap } from '../../types'
@@ -371,11 +370,7 @@ export class Agent<T extends AppProviderKey = AppProviderKey> {
         params.tools,
         params.toolResultMediaCapabilities,
         {
-          preserveSignedGeminiWhitespace: true,
-          preserveEmptyAnthropicThinking: usesAnthropicMessagesSdk(params.providerId, {
-            endpointType: params.endpointType,
-            sdkConfig: { modelId: params.modelId }
-          })
+          preserveSignedGeminiWhitespace: true
         }
       )
       let hasUsedProvidedMessageId = false

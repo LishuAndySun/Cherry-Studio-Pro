@@ -86,7 +86,7 @@ describe('pinned active permanent deletion', () => {
       .insert(agentTable)
       .values({
         id: 'agent',
-        type: 'claude-code',
+        type: 'local',
         name: 'Agent',
         instructions: '',
         orderKey: 'a0'

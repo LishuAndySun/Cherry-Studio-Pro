@@ -85,7 +85,7 @@ describe('cliConfigConnectionMatchesProvider', () => {
   it('keeps Claude matching on the raw Anthropic endpoint', () => {
     expect(
       cliConfigConnectionMatchesProvider(
-        CodeCli.CLAUDE_CODE,
+        CodeCli.OPENAI_CODEX,
         { baseUrl: 'https://api.anthropic.com/v1', apiKey: 'sk-secret' },
         anthropicProvider,
         apiKeys
@@ -93,7 +93,7 @@ describe('cliConfigConnectionMatchesProvider', () => {
     ).toBe(false)
     expect(
       cliConfigConnectionMatchesProvider(
-        CodeCli.CLAUDE_CODE,
+        CodeCli.OPENAI_CODEX,
         { baseUrl: 'https://api.anthropic.com', apiKey: 'sk-secret' },
         anthropicProvider,
         apiKeys

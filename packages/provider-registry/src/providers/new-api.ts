@@ -1,13 +1,4 @@
 import { defineProvider } from './types'
-
-const claudeWebToolModels = [
-  'claude-opus-4',
-  'claude-sonnet-4',
-  'claude-haiku-4',
-  'claude-3-5-haiku',
-  'claude-3-5-sonnet',
-  'claude-3-7-sonnet'
-]
 const geminiWebToolModels = [
   'gemini-2',
   'gemini-3',
@@ -31,9 +22,6 @@ export default defineProvider({
   // Self-hosted: only the default endpoint carries the placeholder host. A
   // baseUrl here would override the user's single host on every other endpoint.
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'newapi'
-    },
     'openai-chat-completions': {
       adapterFamily: 'newapi',
       baseUrl: 'http://localhost:3000',
@@ -60,15 +48,15 @@ export default defineProvider({
     {
       id: 'web-search',
       modelScope: 'model-dependent',
-      modelIdPrefixes: [...claudeWebToolModels, ...geminiWebToolModels, ...openAIWebSearchModels],
+      modelIdPrefixes: [...geminiWebToolModels, ...openAIWebSearchModels],
       imageModelIds: ['gemini-3-pro-image', 'gemini-3-pro-image-preview'],
-      vendors: ['anthropic', 'gemini', 'openai']
+      vendors: ['gemini', 'openai']
     },
     {
       id: 'url-context',
       modelScope: 'model-dependent',
-      modelIdPrefixes: [...claudeWebToolModels, ...geminiWebToolModels],
-      vendors: ['anthropic', 'gemini']
+      modelIdPrefixes: [...geminiWebToolModels],
+      vendors: ['gemini']
     }
   ],
   metadata: {

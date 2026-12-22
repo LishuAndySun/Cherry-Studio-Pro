@@ -32,11 +32,6 @@ const codeCliRunInputSchema = z.discriminatedUnion('mode', [
     // their own config and ignore it.
     gateway: z.boolean().optional()
   }),
-  // Claude-only `/login` flow (ClaudeCodeSettings).
-  runBaseSchema.extend({
-    mode: z.literal('login-flow'),
-    cliTool: z.literal(CodeCli.CLAUDE_CODE)
-  }),
   // Launch with no injected provider: the tool's own stored login (login-capable
   // CLIs) and providerless CLIs (qoder/copilot) both send this shape.
   runBaseSchema.extend({

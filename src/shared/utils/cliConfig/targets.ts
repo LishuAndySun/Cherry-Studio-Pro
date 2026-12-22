@@ -9,7 +9,6 @@ import { CodeCli } from '@shared/types/codeCli'
  */
 
 export const CLI_CONFIG_TARGET_IDS = [
-  'claude-settings',
   'codex-config',
   'codex-auth',
   'opencode-config',
@@ -75,7 +74,6 @@ export type CliConfigWriteFile =
   | { target: CliConfigTarget; content: string; delete?: never }
   | { target: 'codex-auth'; delete: true; content?: never }
 
-export const CLAUDE_SETTINGS_PATH = '~/.claude/settings.json'
 export const CODEX_AUTH_PATH = '~/.codex/auth.json'
 export const CODEX_CONFIG_PATH = '~/.codex/config.toml'
 export const OPENCODE_CONFIG_PATH = '~/.config/opencode/opencode.json'
@@ -195,7 +193,6 @@ export const CLI_CONFIG_FILE_SPECS: Record<
   },
   'trae-config': { label: 'Trae trae_cli.yaml', path: '~/.config/trae_cli/trae_cli.yaml', language: 'yaml' },
   'poolside-settings': { label: 'Poolside settings.yaml', path: '~/.config/poolside/settings.yaml', language: 'yaml' },
-  'claude-settings': { label: 'Claude settings.json', path: CLAUDE_SETTINGS_PATH, language: 'json' },
   'codex-config': { label: 'Codex config.toml', path: CODEX_CONFIG_PATH, language: 'toml' },
   'codex-auth': { label: 'Codex auth.json', path: CODEX_AUTH_PATH, language: 'json' },
   'openclaw-config': { label: 'OpenClaw openclaw.json', path: '~/.openclaw/openclaw.json', language: 'json' },
@@ -218,7 +215,6 @@ export const CLI_CONFIG_FILE_SPECS: Record<
 
 /** The file-based CLI tools, as a tuple so IPC schemas can `z.enum` it. */
 export const MODEL_CONFIGURED_CLI_TOOL_IDS = [
-  CodeCli.CLAUDE_CODE,
   CodeCli.OPENAI_CODEX,
   CodeCli.OPEN_CODE,
   CodeCli.QWEN_CODE,
@@ -295,7 +291,6 @@ const CLI_CONFIG_TARGETS: Record<FileConfiguredCli, readonly CliConfigTarget[]> 
   [CodeCli.ANTIGRAVITY_CLI]: ['antigravity-settings'],
   trae: ['trae-config'],
   poolside: ['poolside-settings'],
-  [CodeCli.CLAUDE_CODE]: ['claude-settings'],
   [CodeCli.OPENAI_CODEX]: ['codex-config', 'codex-auth'],
   [CodeCli.OPEN_CODE]: ['opencode-config'],
   [CodeCli.OPENCLAW]: ['openclaw-config'],

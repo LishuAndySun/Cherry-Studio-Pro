@@ -24,7 +24,7 @@ describe.each(['modern', 'legacy'] as const)('Automation MCP output (%s)', (era)
   beforeEach(async () => {
     dbh.db
       .insert(agentTable)
-      .values({ id: 'agent', type: 'claude-code', name: 'Agent', instructions: '', orderKey: 'a0' })
+      .values({ id: 'agent', type: 'local', name: 'Agent', instructions: '', orderKey: 'a0' })
       .run()
     dbh.db
       .insert(agentWorkspaceTable)

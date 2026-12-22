@@ -9,7 +9,7 @@ import { getPiTraceContext } from '@main/ai/observability'
 import type { RecoverableModelTransportFailure } from '@main/ai/runtime/aiSdk'
 import { resolveGatewayModelAddress } from '@main/features/apiGateway/utils/models'
 import { isPiCompatibleModel, mapEndpointToPiApi } from '@shared/ai/piModelCompatibility'
-import { ENDPOINT_TYPE, MODALITY, type Model, MODEL_CAPABILITY } from '@shared/data/types/model'
+import { MODALITY, type Model, MODEL_CAPABILITY } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import type { RetryPartData } from '@shared/data/types/uiParts'
 import { formatGatewayModelId } from '@shared/utils/apiGateway'
@@ -51,12 +51,7 @@ export async function createPiGatewayModelBinding(
   if (!isPiCompatibleModel(provider, model)) {
     throw new Error(`Provider "${provider.id}" cannot be routed through the internal gateway for pi agents`)
   }
-  const preferredEndpoint =
-    model.endpointTypes?.includes(ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS) &&
-    model.endpointTypes.includes(ENDPOINT_TYPE.ANTHROPIC_MESSAGES)
-      ? ENDPOINT_TYPE.ANTHROPIC_MESSAGES
-      : undefined
-  const { endpointType } = resolveEffectiveEndpoint(provider, model, preferredEndpoint)
+  const { endpointType } = resolveEffectiveEndpoint(provider, model)
   const adapterFamily = endpointType ? provider.endpointConfigs?.[endpointType]?.adapterFamily : undefined
   const api = mapEndpointToPiApi(endpointType, adapterFamily) ?? 'openai-completions'
   const gateway = application.get('ApiGatewayService')
@@ -72,8 +67,6 @@ export async function createPiGatewayModelBinding(
   const [{ InMemoryCredentialStore, createAssistantMessageEventStream }, { ModelRuntime }, streamSimple] =
     await Promise.all([loadPiAi(), loadPiSdk(), loadPiApiStreamSimple(api)])
   const compat: Record<string, unknown> = {
-    // CherryIN can omit the signature delta on thinking blocks that must be replayed.
-    ...(provider.id === 'cherryin' && api === 'anthropic-messages' ? { allowEmptySignature: true } : {}),
     // Cherry's endpoint capability overrides pi's always-true stream usage inference
     // (pi-ai `supportsUsageInStreaming !== false` sends `stream_options.include_usage`).
     // `stream_options` is chat-completions-only; Responses never carries it.
@@ -118,7 +111,7 @@ export async function createPiGatewayModelBinding(
           const target = await resolveGatewayModelAddress(model.id, true)
             .then((current) => ({
               current,
-              endpoint: resolveEffectiveEndpoint(current.provider, current.model, preferredEndpoint)
+              endpoint: resolveEffectiveEndpoint(current.provider, current.model)
             }))
             .catch(() => undefined)
           const targetRequiresPlainReasoning = target
@@ -144,8 +137,7 @@ export async function createPiGatewayModelBinding(
             return
           }
           const current = target?.current ?? (await resolveGatewayModelAddress(model.id, true))
-          const endpoint =
-            target?.endpoint ?? resolveEffectiveEndpoint(current.provider, current.model, preferredEndpoint)
+          const endpoint = target?.endpoint ?? resolveEffectiveEndpoint(current.provider, current.model)
           const routeId = await resolveReplayRouteId(current.provider, current.model, endpoint)
           if (pending && pending.cherryReplayRouteId !== routeId) throw new ToolContinuationRouteError()
           options?.signal?.throwIfAborted()

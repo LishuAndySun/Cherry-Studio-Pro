@@ -81,7 +81,7 @@ async function buildCodexDraft(configBlob: Record<string, unknown> = {}): Promis
 describe('formatCliConfigDraftFile', () => {
   it('pretty-prints JSON drafts (2-space indent, trailing newline)', () => {
     const file: CliConfigFileDraft = {
-      target: 'claude-settings',
+      target: 'codex-auth',
       label: '',
       path: '',
       language: 'json',

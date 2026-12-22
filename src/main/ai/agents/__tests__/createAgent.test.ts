@@ -33,7 +33,7 @@ const { createAgent } = await import('../createAgent')
 
 describe('createAgent', () => {
   const request = {
-    type: 'claude-code' as const,
+    type: 'local' as const,
     name: 'Test',
     model: 'anthropic::claude-sonnet' as const
   }

@@ -7,7 +7,6 @@ import type { AgentAttachmentSelection } from '@cherrystudio/remote-protocol/age
 import { AgentConfigChangePreviewSchema } from '@shared/ai/agentConfigToolOutput'
 import { agentImportSnapshotSchema, type AgentImportSnapshot } from '@shared/ai/agentImport'
 import type { AgentDelegationSnapshot } from '@shared/ai/agentSessionDelivery'
-import type { ClaudeCodeBinaryStatus } from '@shared/ai/claudeCodeBinary'
 import type { ComposerFollowupQueueItem } from '@shared/ai/composerFollowups'
 import {
   LocalAgentAccountSchema,
@@ -370,9 +369,6 @@ export const aiRequestSchemas = {
     input: z.strictObject({ sessionId: z.string(), contextId: z.string(), text: z.string().trim().min(1) }),
     output: z.void()
   }),
-  'ai.claude_code.binary.status': defineRoute({ input: z.void(), output: z.custom<ClaudeCodeBinaryStatus>() }),
-  'ai.claude_code.binary.ensure': defineRoute({ input: z.void(), output: z.custom<ClaudeCodeBinaryStatus>() }),
-  'ai.claude_code.binary.retry': defineRoute({ input: z.void(), output: z.custom<ClaudeCodeBinaryStatus>() }),
   'ai.agent.attachment_selections.list': defineRoute({
     input: z.object({ sessionId: z.string() }),
     output: z.custom<AgentAttachmentSelection[]>()
@@ -990,7 +986,6 @@ export type AiEventSchemas = {
   }
   'ai.agent.import.progress': AgentImportSnapshot
   'ai.projection.changed': { subscriptionId: string; update: ProjectionNotification }
-  'ai.claude_code.binary.changed': ClaudeCodeBinaryStatus
   'ai.agent.attachment_selections.changed': { sessionId: string }
   'ai.stream.chunk': StreamChunkPayload
   'ai.stream.done': StreamDonePayload

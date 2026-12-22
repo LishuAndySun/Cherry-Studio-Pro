@@ -5,7 +5,6 @@ export default openaiCompatible({
   name: 'StepFun',
   availableInEditions: ['global', 'cn'],
   baseUrl: 'https://api.stepfun.com',
-  anthropic: 'https://api.stepfun.com',
   website: {
     apiKey: 'https://platform.stepfun.com/interface-key',
     docs: 'https://platform.stepfun.com/docs/overview/concept',

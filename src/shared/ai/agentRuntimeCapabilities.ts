@@ -1,7 +1,5 @@
 import type { RuntimeCommand } from '@cherrystudio/agent-runtime'
-import { claudeCommandCatalog } from '@cherrystudio/agent-runtime-claude-code/commands'
 import { piBuiltinCommands } from '@cherrystudio/agent-runtime-pi-durable/commands'
-import { claudeUserFacingTools } from '@shared/ai/claudecode/toolRegistry'
 import { PI_BUILTIN_TOOLS, PI_TOOL_RECALL_TOOL_NAME } from '@shared/ai/piBuiltinTools'
 import { isPiCompatibleModel } from '@shared/ai/piModelCompatibility'
 import type { AgentPermissionMode } from '@shared/data/api/schemas/agents'
@@ -10,7 +8,7 @@ import type { AgentType } from '@shared/data/types/agent'
 import type { Model } from '@shared/data/types/model'
 import { parseUniqueModelId } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
-import { isGatewayRoutableModel, isNonChatModel } from '@shared/utils/model'
+import { isNonChatModel } from '@shared/utils/model'
 
 import type { SlashCommand } from './slashCommands'
 
@@ -27,10 +25,6 @@ export interface AgentRuntimeCapabilities {
   knowledgeBases: boolean
   mcp: boolean
   skills: boolean
-  /** Runtime's built-in tools are surfaced in the agent-tools access list (`useAgentTools`) through
-   *  the Claude tool-registry pipeline. claude-only today — pi's built-ins come from `builtinTools`
-   *  and are not access-controlled ClaudeToolDescriptors, so pi sets this false. */
-  claudeRegistryTools: boolean
   slashCommands: readonly SlashCommand[]
   createDefaults: { permissionMode: AgentPermissionMode }
   /** Extra restriction on top of the base agent-friendly filter; null = none. `provider` is
@@ -59,7 +53,6 @@ const ALL_PERMISSION_MODES = [
 
 export const AGENT_RUNTIME_BUILTIN_COMMANDS = {
   local: [],
-  'claude-code': claudeCommandCatalog.builtinCommands,
   'pi-durable': piBuiltinCommands
 } satisfies Record<AgentType, readonly RuntimeCommand[]>
 
@@ -82,44 +75,16 @@ export const AGENT_RUNTIME_CAPABILITIES = {
     knowledgeBases: false,
     mcp: false,
     skills: false,
-    claudeRegistryTools: false,
     slashCommands: [],
     createDefaults: { permissionMode: 'default' },
     isModelCompatible: () => false,
     transport: 'local-agent',
     builtinTools: () => []
   },
-  'claude-code': {
-    labelKey: 'library.config.agent.field.runtime.option.claude_code',
-    labelFallback: 'Claude Agent',
-    permissionModes: ALL_PERMISSION_MODES,
-    modelTiers: true,
-    heartbeat: true,
-    knowledgeBases: true,
-    mcp: true,
-    skills: true,
-    claudeRegistryTools: true,
-    slashCommands: toSlashCommands(claudeCommandCatalog.builtinCommands),
-    createDefaults: { permissionMode: 'auto' },
-    // Claude Code reaches non-native providers through the local API Gateway, so its picker must use
-    // the same routability rule as the gateway model catalog.
-    isModelCompatible: (_provider, model) => isGatewayRoutableModel(model),
-    transport: 'claude-agent',
-    builtinTools: () =>
-      claudeUserFacingTools().map((tool) => ({
-        id: tool.name,
-        labelKey: `agent.tools.builtin.${tool.key}.label`,
-        descriptionKey: `agent.tools.builtin.${tool.key}.description`,
-        labelFallback: tool.label,
-        descriptionFallback: tool.description,
-        category: tool.category
-      }))
-  },
   'pi-durable': {
     labelKey: 'library.config.agent.field.runtime.option.pi_durable',
     labelFallback: 'Pi Durable',
     // Pi has no plan mode. Its `auto` is Cherry's own rule-based gate in the pi approval extension,
-    // not Claude's model-side classifier — same user-facing promise, different mechanism.
     permissionModes: ALL_PERMISSION_MODES.filter((mode) => mode !== 'plan'),
     modelTiers: false,
     heartbeat: true,
@@ -127,12 +92,11 @@ export const AGENT_RUNTIME_CAPABILITIES = {
     // Native Pi MCP tools retain Cherry's approval gate.
     mcp: true,
     skills: true,
-    claudeRegistryTools: false,
     slashCommands: toSlashCommands(piBuiltinCommands),
     createDefaults: { permissionMode: 'auto' },
     // Orphan models are rejected (pre-descriptor behavior): pi needs the provider's endpoint
     // config to resolve a wire protocol, so no provider ⇒ not drivable. The managed CherryAI
-    // free-quota default is barred too — like claude, pi must not drive it directly.
+    // free-quota default is barred too.
     isModelCompatible: (provider, model) =>
       !!provider &&
       isPiCompatibleModel(provider, model) &&

@@ -23,7 +23,7 @@ vi.mock('@renderer/components/ModelSelector', () => ({
 const NOW = new Date(2026, 10, 11, 12, 0)
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute).toISOString()
 
-const agent = { id: 'agent-1', type: 'claude-code', name: 'Code Reviewer', configuration: {} } as unknown as AgentEntity
+const agent = { id: 'agent-1', type: 'local', name: 'Code Reviewer', configuration: {} } as unknown as AgentEntity
 const assistant = {
   id: 'assistant-1',
   name: 'Writing Assistant',

@@ -77,9 +77,9 @@ describe('Cherry Cloud response contracts', () => {
       cloudModelListSchema.safeParse({
         data: [
           {
-            id: 'claude-test',
-            display_name: 'Claude Test',
-            endpoint_type: ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
+            id: 'gpt-6-luna',
+            display_name: 'GPT-6 Luna',
+            endpoint_type: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
             context_window: 200_000,
             max_output_tokens: 8_192,
             capabilities: [MODEL_CAPABILITY.FUNCTION_CALL],
@@ -162,9 +162,9 @@ describe('Cherry Cloud response contracts', () => {
 
   it('preserves missing capabilities for client fallback and ignores unknown capability values', () => {
     const model = {
-      id: 'claude-test',
-      display_name: 'Claude Test',
-      endpoint_type: ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
+      id: 'gpt-6-luna',
+      display_name: 'GPT-6 Luna',
+      endpoint_type: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
       context_window: 200_000,
       max_output_tokens: 8_192,
       available_features: ['agent']
@@ -184,17 +184,42 @@ describe('Cherry Cloud response contracts', () => {
     ).toBe(false)
   })
 
+  it('filters retired protocol models from cloud catalogs', () => {
+    const result = cloudModelListSchema.parse({
+      data: [
+        {
+          id: 'claude-opus-4-7',
+          display_name: 'Retired model',
+          endpoint_type: 'anthropic-messages',
+          context_window: 200_000,
+          max_output_tokens: 8_192,
+          available_features: ['chat']
+        },
+        {
+          id: 'gpt-6-luna',
+          display_name: 'GPT-6 Luna',
+          endpoint_type: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+          context_window: 200_000,
+          max_output_tokens: 8_192,
+          available_features: ['chat']
+        }
+      ]
+    })
+
+    expect(result.data.map((model) => model.id)).toEqual(['gpt-6-luna'])
+  })
+
   it('rejects model IDs that cannot be encoded as a UniqueModelId', () => {
     const model = {
-      display_name: 'Claude Test',
-      endpoint_type: ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
+      display_name: 'Test model',
+      endpoint_type: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
       context_window: 200_000,
       max_output_tokens: 8_192,
       capabilities: [MODEL_CAPABILITY.FUNCTION_CALL],
       available_features: ['agent']
     }
 
-    expect(cloudModelListSchema.safeParse({ data: [{ ...model, id: 'claude?test' }] }).success).toBe(false)
-    expect(cloudModelListSchema.safeParse({ data: [{ ...model, id: 'claude#test' }] }).success).toBe(false)
+    expect(cloudModelListSchema.safeParse({ data: [{ ...model, id: 'test?model' }] }).success).toBe(false)
+    expect(cloudModelListSchema.safeParse({ data: [{ ...model, id: 'test#model' }] }).success).toBe(false)
   })
 })

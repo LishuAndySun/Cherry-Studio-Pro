@@ -23,7 +23,7 @@ describe('remote task queries', () => {
         .insert(agentTable)
         .values({
           id,
-          type: 'claude-code',
+          type: 'local',
           name: id,
           instructions: '',
           orderKey: id

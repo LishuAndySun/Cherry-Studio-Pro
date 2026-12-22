@@ -35,7 +35,7 @@ export const isModelsDevRoutingAlias = (provider: string, id: string): boolean =
 export const canonOf = (id: string): string => {
   if (BATCH_TWIN.test(id.toLowerCase())) return ''
   let s = base(id) // split('/').pop, lowercase, strip aggregator + bedrock-vendor prefix
-  s = stripBedrockRevision(s) // bedrock arn revision: claude-…-v1:0 / …:0 (keeps whisper-v3)
+  s = stripBedrockRevision(s) // bedrock arn revision: nova-…-v1:0 / …:0 (keeps whisper-v3)
   s = expandKnownPrefixes(s) // mm- → minimax-
   s = stripVariantQuantDateSuffixes(s) // variant/quant/date suffixes, iterated to a fixpoint
   s = normalizeVersionSeparators(s) // 4.6 → 4-6

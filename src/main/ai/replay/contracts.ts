@@ -1,8 +1,8 @@
 import type { SharedV3ProviderMetadata } from '@ai-sdk/provider'
 import type { UIMessage } from 'ai'
 
-import { hasAnthropicThinkingCredential, usesAnthropicMessagesSdk } from '@main/ai/messages/anthropicThinking'
 import { hasGeminiSignature, legacyGeminiHistory, omitGeminiSignature } from '@main/ai/messages/geminiTextSignature'
+import { hasRetiredThinkingCredential } from '@main/ai/messages/legacyThinking'
 import { ENDPOINT_TYPE, type EndpointType, type Model } from '@shared/data/types/model'
 import { isGemini3Model, isGemini4Model } from '@shared/utils/model'
 import { SystemProviderIds } from '@shared/utils/systemProviderId'
@@ -38,11 +38,7 @@ function hasOpenRouterReasoningDetails(metadata: SharedV3ProviderMetadata | unde
 }
 
 function omitBridgeState(part: Exclude<AssistantPart, { type: 'reasoning' }>, stripGemini: boolean): AssistantPart {
-  const cacheControl = part.providerOptions?.anthropic?.cacheControl
-  const retained = {
-    ...part,
-    providerOptions: cacheControl ? { anthropic: { cacheControl } } : undefined
-  }
+  const retained = { ...part, providerOptions: undefined }
   return stripGemini ? omitGeminiSignature(retained) : retained
 }
 
@@ -54,19 +50,6 @@ export function resolveReplayContract(scope: ReplayContractScope): ReplayContrac
   const { model, request, sdkConfig } = scope
   const endpoint = getReplayEndpoint(scope.endpointType, sdkConfig)
   const isOpenRouter = sdkConfig.providerId === SystemProviderIds.openrouter
-  const isAnthropic =
-    endpoint === ENDPOINT_TYPE.ANTHROPIC_MESSAGES || usesAnthropicMessagesSdk(sdkConfig.providerId, scope)
-
-  if (!bridge && isAnthropic) {
-    return {
-      endpoint,
-      hasOpaqueState: hasAnthropicThinkingCredential,
-      tracksPlainReasoning: false,
-      requiresPlainToolReasoning: false,
-      filterCurrentTurn: false
-    }
-  }
-
   if (!bridge && isOpenRouter) {
     return {
       endpoint,
@@ -111,7 +94,7 @@ export function resolveReplayContract(scope: ReplayContractScope): ReplayContrac
       }),
     hasOpaqueState: (metadata) =>
       hasGeminiSignature(metadata) ||
-      (bridge && (hasAnthropicThinkingCredential(metadata) || hasOpenRouterReasoningDetails(metadata))) ||
+      (bridge && (hasRetiredThinkingCredential(metadata) || hasOpenRouterReasoningDetails(metadata))) ||
       typeof metadata?.openaiCompatible?.reasoningEncryptedContent === 'string' ||
       (isResponses &&
         namespaces.some(

@@ -62,8 +62,6 @@ export interface AgentFormState {
   languageMode: AgentLanguageMode
   /** Draft label; only meaningful when `languageMode` is custom. */
   languageCustom: string
-  /** Pi Durable only: the Agent's own text for guidance blocks of its System Prompt. */
-  claudeCodeNativePromptEnabled: boolean
   promptOverrides: AgentPromptOverrides
 }
 
@@ -133,7 +131,6 @@ export function buildInitialAgentFormState(agent?: AgentEntity | null, skillIds:
     heartbeatInterval: clampHeartbeatIntervalMinutes(cfg.heartbeat_interval),
     heartbeatTimeoutMinutes: normalizeHeartbeatTimeoutMinutes(cfg.heartbeat_timeout_minutes),
     ...initialLanguageFields(cfg.language),
-    claudeCodeNativePromptEnabled: cfg.claude_code_native_prompt_enabled !== false,
     promptOverrides: { ...cfg.prompt_overrides }
   }
 }
@@ -264,10 +261,6 @@ export function diffAgentUpdate(baseline: AgentFormState, next: AgentFormState):
     cfgPatch.heartbeat_timeout_minutes = normalizeHeartbeatTimeoutMinutes(next.heartbeatTimeoutMinutes)
     cfgDirty = true
   }
-  if (baseline.claudeCodeNativePromptEnabled !== next.claudeCodeNativePromptEnabled) {
-    cfgPatch.claude_code_native_prompt_enabled = next.claudeCodeNativePromptEnabled
-    cfgDirty = true
-  }
 
   const overridesPatch = diffPromptOverrides(baseline.promptOverrides, next.promptOverrides)
   if (overridesPatch) {
@@ -299,8 +292,7 @@ export type AgentCreateSettings = Pick<
   | 'heartbeatInterval'
   | 'heartbeatTimeoutMinutes'
   | 'envVarsText'
-> &
-  Partial<Pick<AgentFormState, 'claudeCodeNativePromptEnabled'>>
+>
 
 /**
  * The configuration a new Agent's advanced settings produce: the keys that differ from a blank Agent,

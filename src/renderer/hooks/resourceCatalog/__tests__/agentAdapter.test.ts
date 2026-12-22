@@ -24,8 +24,8 @@ describe('useAgentMutations', () => {
   it('creates through IpcApi and then invalidates the DataApi list', async () => {
     const dto = {
       name: 'Agent',
-      model: 'anthropic::claude-3' as const,
-      type: 'claude-code' as const
+      model: 'openai::gpt-4o' as const,
+      type: 'local' as const
     }
     const created = { id: 'agent-1', ...dto }
     ipcRequestMock.mockResolvedValue(created)
@@ -44,8 +44,8 @@ describe('useAgentMutations', () => {
   it('keeps a committed IPC creation successful when list invalidation fails', async () => {
     const dto = {
       name: 'Agent',
-      model: 'anthropic::claude-3' as const,
-      type: 'claude-code' as const
+      model: 'openai::gpt-4o' as const,
+      type: 'local' as const
     }
     const created = { id: 'agent-1', ...dto }
     ipcRequestMock.mockResolvedValue(created)
@@ -63,8 +63,8 @@ describe('useAgentMutations', () => {
   it('releases the creating state and skips invalidation when IPC creation fails', async () => {
     const dto = {
       name: 'Agent',
-      model: 'anthropic::claude-3' as const,
-      type: 'claude-code' as const
+      model: 'openai::gpt-4o' as const,
+      type: 'local' as const
     }
     let rejectCreate!: (error: Error) => void
     const pendingCreate = new Promise<never>((_, reject) => {

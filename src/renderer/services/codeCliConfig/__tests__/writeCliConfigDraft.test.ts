@@ -146,7 +146,7 @@ describe('writeCliConfigDraft', () => {
 
   it('throws when the provider cannot be resolved', async () => {
     mockGet({ '/providers/ghost': () => undefined })
-    await expect(writeCliConfigDraft({ cliTool: CodeCli.CLAUDE_CODE, modelId: 'ghost::claude-4' })).rejects.toThrow(
+    await expect(writeCliConfigDraft({ cliTool: CodeCli.OPENAI_CODEX, modelId: 'ghost::claude-4' })).rejects.toThrow(
       /Provider not found/
     )
   })
@@ -409,8 +409,8 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
-        modelId: 'anthropic::claude-sonnet-4-5'
+        cliTool: CodeCli.OPENAI_CODEX,
+        modelId: 'openai::gpt-4o'
       })
 
       expect(written).not.toBeNull()
@@ -437,7 +437,7 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
+        cliTool: CodeCli.OPENAI_CODEX,
         modelId: 'cherryin::moonshotai/kimi-k3'
       })
 
@@ -456,7 +456,7 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
+        cliTool: CodeCli.OPENAI_CODEX,
         modelId: 'ollama::llama3'
       })
 
@@ -477,7 +477,7 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
+        cliTool: CodeCli.OPENAI_CODEX,
         modelId: 'omlx::qwen3-coder-30b'
       })
 
@@ -539,8 +539,8 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
-        modelId: 'anthropic::claude-sonnet-4-5',
+        cliTool: CodeCli.OPENAI_CODEX,
+        modelId: 'openai::gpt-4o',
         configBlob: {
           env: {
             ANTHROPIC_DEFAULT_FABLE_MODEL: 'claude-sonnet-4-5',
@@ -567,8 +567,8 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
-        modelId: 'anthropic::claude-sonnet-4-5',
+        cliTool: CodeCli.OPENAI_CODEX,
+        modelId: 'openai::gpt-4o',
         configBlob: { env: { CLAUDE_CODE_SUBAGENT_MODEL: 'claude-haiku-4-5' } }
       })
 
@@ -590,8 +590,8 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
-        modelId: 'anthropic::claude-sonnet-4-5'
+        cliTool: CodeCli.OPENAI_CODEX,
+        modelId: 'openai::gpt-4o'
       })
 
       const parsed = JSON.parse(written!.content)
@@ -630,8 +630,8 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
-        modelId: 'anthropic::claude-sonnet-4-5'
+        cliTool: CodeCli.OPENAI_CODEX,
+        modelId: 'openai::gpt-4o'
         // no configBlob: nothing re-asserted
       })
 
@@ -667,8 +667,8 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
-        modelId: 'anthropic::claude-sonnet-4-5',
+        cliTool: CodeCli.OPENAI_CODEX,
+        modelId: 'openai::gpt-4o',
         configBlob: { permissions: { defaultMode: 'acceptEdits', deny: ['Bash(rm -rf *)'] } }
       })
 
@@ -684,7 +684,7 @@ describe('writeCliConfigDraft', () => {
       // through as-is — no rebuild, so the resolved provider key is NOT injected and the user's
       // hand-edited managed values survive. (Guards the `args.gateway || !files?.length` branch.)
       const editedDraft = {
-        target: 'claude-settings' as const,
+        target: 'codex-auth' as const,
         label: 'Claude settings',
         path: '/resolved~/.claude/settings.json',
         language: 'json' as const,
@@ -700,8 +700,8 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
-        modelId: 'anthropic::claude-sonnet-4-5',
+        cliTool: CodeCli.OPENAI_CODEX,
+        modelId: 'openai::gpt-4o',
         files: [editedDraft]
       })
 
@@ -718,8 +718,8 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
-        modelId: 'anthropic::claude-sonnet-4-5',
+        cliTool: CodeCli.OPENAI_CODEX,
+        modelId: 'openai::gpt-4o',
         configBlob: { effortLevel: 'high' }
       })
 
@@ -1122,7 +1122,7 @@ describe('writeCliConfigDraft', () => {
 
       await writeCliConfigDraft({
         cliTool: CodeCli.OPEN_CODE,
-        modelId: 'anthropic::claude-sonnet-4-5',
+        modelId: 'openai::gpt-4o',
         configBlob: { env: { OPENCODE_REASONING: 'true' } }
       })
 
@@ -1398,7 +1398,7 @@ describe('writeCliConfigDraft', () => {
       mockGet({ '/models/': () => ({ id: 'deepseek-chat' }) })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
+        cliTool: CodeCli.OPENAI_CODEX,
         modelId: 'deepseek::deepseek-chat',
         gateway
       })
@@ -1419,7 +1419,7 @@ describe('writeCliConfigDraft', () => {
       mockGet({ '/models/': () => ({ id: 'deepseek-chat', apiModelId: 'deepseek-reasoner' }) })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
+        cliTool: CodeCli.OPENAI_CODEX,
         modelId: 'deepseek::deepseek-chat',
         gateway
       })
@@ -1568,7 +1568,7 @@ describe('writeCliConfigDraft', () => {
       mockGet({ '/models/': () => ({ id: 'qwen' }) })
 
       await expect(
-        writeCliConfigDraft({ cliTool: CodeCli.CLAUDE_CODE, modelId: 'cherryai::qwen', gateway })
+        writeCliConfigDraft({ cliTool: CodeCli.OPENAI_CODEX, modelId: 'cherryai::qwen', gateway })
       ).rejects.toThrow(/gateway/)
       expect(writes).toEqual([])
     })
@@ -1579,7 +1579,7 @@ describe('writeCliConfigDraft', () => {
       // disk (losing the edits) — it rebuilds from the supplied draft, so unmanaged edits survive and
       // the managed credential/model are re-injected fresh.
       const editedDraft = {
-        target: 'claude-settings' as const,
+        target: 'codex-auth' as const,
         label: 'Claude settings',
         path: '/resolved~/.claude/settings.json',
         language: 'json' as const,
@@ -1591,7 +1591,7 @@ describe('writeCliConfigDraft', () => {
       mockGet({ '/models/': () => ({ id: 'deepseek-chat' }) })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
+        cliTool: CodeCli.OPENAI_CODEX,
         modelId: 'deepseek::deepseek-chat',
         files: [editedDraft],
         gateway
@@ -1611,7 +1611,7 @@ describe('writeCliConfigDraft', () => {
       // A complete in-memory draft must not depend on the disk: a transient read
       // failure (EACCES/EBUSY) must not block a rebuild the draft already covers.
       const editedDraft = {
-        target: 'claude-settings' as const,
+        target: 'codex-auth' as const,
         label: 'Claude settings',
         path: '/resolved~/.claude/settings.json',
         language: 'json' as const,
@@ -1633,7 +1633,7 @@ describe('writeCliConfigDraft', () => {
       })
 
       await writeCliConfigDraft({
-        cliTool: CodeCli.CLAUDE_CODE,
+        cliTool: CodeCli.OPENAI_CODEX,
         modelId: 'deepseek::deepseek-chat',
         files: [editedDraft],
         gateway
@@ -1652,7 +1652,7 @@ describe('writeCliConfigDraft', () => {
         theme: 'dark',
         env: { ANTHROPIC_AUTH_TOKEN: 'sk-injected', KEEP: '1' }
       })
-      await clearCliConfig({ cliTool: CodeCli.CLAUDE_CODE })
+      await clearCliConfig({ cliTool: CodeCli.OPENAI_CODEX })
 
       const afterClear = JSON.parse(writes.at(-1)!.content)
       expect(afterClear.theme).toBe('dark')
@@ -1699,9 +1699,9 @@ describe('writeCliConfigDraft', () => {
         '/providers/anthropic/api-keys': () => ({ keys: [] }),
         '/models/': () => null
       })
-      await expect(
-        writeCliConfigDraft({ cliTool: CodeCli.CLAUDE_CODE, modelId: 'anthropic::claude-sonnet-4-5' })
-      ).rejects.toThrow(/missing the API key/)
+      await expect(writeCliConfigDraft({ cliTool: CodeCli.OPENAI_CODEX, modelId: 'openai::gpt-4o' })).rejects.toThrow(
+        /missing the API key/
+      )
       expect(writes).toEqual([])
     })
 
@@ -1714,11 +1714,11 @@ describe('writeCliConfigDraft', () => {
 
       await expect(
         writeCliConfigDraft({
-          cliTool: CodeCli.CLAUDE_CODE,
-          modelId: 'anthropic::claude-sonnet-4-5',
+          cliTool: CodeCli.OPENAI_CODEX,
+          modelId: 'openai::gpt-4o',
           files: [
             {
-              target: 'claude-settings',
+              target: 'codex-auth',
               label: 'Claude settings',
               path: '/resolved~/.claude/settings.json',
               language: 'json',
@@ -1797,9 +1797,9 @@ describe('writeCliConfigDraft', () => {
         '/providers/anthropic/api-keys': () => ({ keys: [enabledKey] }),
         '/models/': () => ({ id: 'claude-sonnet-4-5', name: 'Claude Sonnet 4.5' })
       })
-      await expect(
-        writeCliConfigDraft({ cliTool: CodeCli.QWEN_CODE, modelId: 'anthropic::claude-sonnet-4-5' })
-      ).rejects.toThrow(/missing the OpenAI endpoint base URL/)
+      await expect(writeCliConfigDraft({ cliTool: CodeCli.QWEN_CODE, modelId: 'openai::gpt-4o' })).rejects.toThrow(
+        /missing the OpenAI endpoint base URL/
+      )
       expect(writes).toEqual([])
     })
 
@@ -1809,9 +1809,9 @@ describe('writeCliConfigDraft', () => {
         '/providers/anthropic/api-keys': () => ({ keys: [enabledKey] }),
         '/models/': () => ({ id: 'claude-sonnet-4-5', contextWindow: 200000 })
       })
-      await expect(
-        writeCliConfigDraft({ cliTool: CodeCli.KIMI_CODE, modelId: 'anthropic::claude-sonnet-4-5' })
-      ).rejects.toThrow(/missing the OpenAI endpoint base URL/)
+      await expect(writeCliConfigDraft({ cliTool: CodeCli.KIMI_CODE, modelId: 'openai::gpt-4o' })).rejects.toThrow(
+        /missing the OpenAI endpoint base URL/
+      )
       expect(writes).toEqual([])
     })
   })
@@ -1832,9 +1832,9 @@ describe('writeCliConfigDraft', () => {
         '/models/': () => null
       })
 
-      await expect(
-        writeCliConfigDraft({ cliTool: CodeCli.CLAUDE_CODE, modelId: 'anthropic::claude-sonnet-4-5' })
-      ).rejects.toThrow(/EACCES/)
+      await expect(writeCliConfigDraft({ cliTool: CodeCli.OPENAI_CODEX, modelId: 'openai::gpt-4o' })).rejects.toThrow(
+        /EACCES/
+      )
       // Nothing was sent to the main-process writer — the real file (and its
       // unmanaged keys) is untouched. (Snapshot/rollback safety around the
       // write itself is a main-side property, pinned in configWriter tests.)

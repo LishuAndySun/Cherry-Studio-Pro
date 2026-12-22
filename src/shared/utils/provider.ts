@@ -14,7 +14,6 @@ import { ENDPOINT_TYPE, type EndpointType, type Model } from '@shared/data/types
 import type { EndpointDialect, Provider } from '@shared/data/types/provider'
 
 import { getLowerBaseModelName, getRawModelId, isFunctionCallingModel, isGeminiModel, isNonChatModel } from './model'
-import { getProviderHostTopology } from './providerTopology'
 
 // Azure/Vertex/Bedrock reuse other vendors' endpoint protocols, so authType
 // is the only reliable discriminator (seeded skeletons may lack a distinct
@@ -55,14 +54,6 @@ export function isGeminiProvider(provider: Provider): boolean {
       provider.presetProviderId === 'gemini' ||
       provider.defaultChatEndpoint === ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT) &&
     provider.authType !== 'iam-gcp'
-  )
-}
-
-export function isAnthropicProvider(provider: Provider): boolean {
-  return (
-    provider.presetProviderId === 'anthropic' ||
-    provider.id === 'anthropic' ||
-    provider.defaultChatEndpoint === ENDPOINT_TYPE.ANTHROPIC_MESSAGES
   )
 }
 
@@ -184,10 +175,6 @@ export function isAgentOnlyProvider(provider: Pick<Provider, 'authMethods'>): bo
   return isExternalCliProvider(provider)
 }
 
-export function isAnthropicSupportedProvider(provider: Provider): boolean {
-  return getProviderHostTopology(provider).hasAnthropicEndpoint
-}
-
 /** Effective Fast support belongs to the provider-model pair, not either side alone. */
 export function isSupportFastMode(
   provider: Pick<Provider, 'fastMode'>,
@@ -299,24 +286,12 @@ function isBuiltinServerToolAvailable(
   if (declarations.length === 0) return false
   if (isNonChatModel(model)) return false
 
-  if (
-    endpoint === ENDPOINT_TYPE.ANTHROPIC_MESSAGES &&
-    (matchesPreset(provider, 'dashscope') || matchesPreset(provider, 'qwencloud'))
-  ) {
-    const rawId = getRawModelId(model)
-    const canonicalId = normalizeModelId(rawId)
-    // Catalog normalization collapses dated aliases; these tools are documented only for the named SKUs.
-    if (canonicalId === 'deepseek-v4-1-flash' && rawId !== 'deepseek-v4.1-flash-1017') return false
-    if (canonicalId === 'deepseek-v4-flash' && rawId !== 'deepseek-v4-flash-0731') return false
-  }
-
   if (toolId === SERVER_TOOL.WEB_SEARCH && matchesPreset(provider, 'dashscope')) {
     const rawId = getRawModelId(model)
     const hostedModel = DASHSCOPE_HOSTED_WEB_SEARCH_MODELS.find((row) => row.canonicalId === normalizeModelId(rawId))
     if (
       hostedModel &&
-      ((endpoint !== ENDPOINT_TYPE.OPENAI_RESPONSES && endpoint !== ENDPOINT_TYPE.ANTHROPIC_MESSAGES) ||
-        !hostedModel.wireIds.some((wireId) => wireId === rawId))
+      (endpoint !== ENDPOINT_TYPE.OPENAI_RESPONSES || !hostedModel.wireIds.some((wireId) => wireId === rawId))
     ) {
       return false
     }
@@ -399,17 +374,6 @@ export function resolveWebToolRoutes(
   let webSearch = selectRoute(clientSearchAvailable, serverSearchAvailable)
   let webFetch = selectRoute(clientFetchAvailable, serverFetchAvailable)
   let coordinatedGoogleConflict = false
-
-  // Qwen's Anthropic web_fetch requires native web_search in the same request.
-  if (
-    webFetch === 'server' &&
-    provider &&
-    resolveServerToolEndpoint(model, provider, options.endpointType) === ENDPOINT_TYPE.ANTHROPIC_MESSAGES &&
-    (matchesPreset(provider, 'dashscope') || matchesPreset(provider, 'qwencloud'))
-  ) {
-    if (serverSearchAvailable) webSearch = 'server'
-    else webFetch = clientFetchAvailable ? 'client' : 'none'
-  }
 
   if (
     googleFunctionToolMixingUnsupported &&
@@ -497,28 +461,6 @@ export function isSupportEnableThinkingProvider(provider: Provider): boolean {
 
 export function hasApiKeys(provider: Provider): boolean {
   return provider.apiKeys.length > 0 && provider.apiKeys.some((k) => k.isEnabled)
-}
-
-export function getClaudeSupportedProviders<T extends Provider>(providers: T[]): T[] {
-  return providers.filter(
-    (p) =>
-      isAnthropicProvider(p) ||
-      isNewApiProvider(p) ||
-      p.id === 'aihubmix' ||
-      p.id === 'openrouter' ||
-      isAzureOpenAIProvider(p)
-  )
-}
-
-export function isSupportAnthropicPromptCacheProvider(provider: Provider): boolean {
-  return (
-    isAnthropicProvider(provider) ||
-    isNewApiProvider(provider) ||
-    isAIGatewayProvider(provider) ||
-    provider.id === 'aihubmix' ||
-    provider.id === 'openrouter' ||
-    isAzureOpenAIProvider(provider)
-  )
 }
 
 /**

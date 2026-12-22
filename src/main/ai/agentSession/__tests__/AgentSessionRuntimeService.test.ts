@@ -5650,13 +5650,13 @@ describe('AgentSessionRuntimeService', () => {
       }
       const connect = vi.fn().mockResolvedValue(connection)
       runtimeDriverRegistry.register({
-        type: 'claude-code',
+        type: 'local',
         commands: () => ({ liveCatalog: 'query' }),
         connect,
         validateSession: vi.fn()
       })
       mocks.getSessionById.mockReturnValue({ id: 'session-1', agentId: 'agent-1', workspace: { path: '/workspace' } })
-      mocks.getAgent.mockReturnValue({ id: 'agent-1', type: 'claude-code', model: baseTurnInput.modelId })
+      mocks.getAgent.mockReturnValue({ id: 'agent-1', type: 'local', model: baseTurnInput.modelId })
 
       const service = new AgentSessionRuntimeService()
       await service.refreshSessionCommands('session-1')
@@ -5687,7 +5687,7 @@ describe('AgentSessionRuntimeService', () => {
 
       const turn = service.beginTurn({
         ...baseTurnInput,
-        agentType: 'claude-code',
+        agentType: 'local',
         traceId: 'b'.repeat(32),
         userMessage: userMessage('user-1')
       })

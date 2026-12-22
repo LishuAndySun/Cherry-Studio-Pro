@@ -6,43 +6,6 @@ import {
 } from './permissionModes'
 import { asRecord } from './values'
 
-export const CLAUDE_MANAGED_TOP_LEVEL_KEYS = ['attribution', 'effortLevel'] as const
-
-export const CLAUDE_MANAGED_PERMISSION_KEYS = ['defaultMode'] as const
-
-export const CLAUDE_MANAGED_ENV_KEYS = [
-  'ANTHROPIC_BASE_URL',
-  'ANTHROPIC_MODEL',
-  // Cherry writes ANTHROPIC_AUTH_TOKEN, never ANTHROPIC_API_KEY — but the key
-  // stays managed so a stale/user-set API key gets scrubbed on apply. If both
-  // are present Claude Code prefers ANTHROPIC_API_KEY, which would silently
-  // shadow the injected token (#15089).
-  'ANTHROPIC_API_KEY',
-  'ANTHROPIC_AUTH_TOKEN',
-  'ANTHROPIC_DEFAULT_SONNET_MODEL',
-  'ANTHROPIC_DEFAULT_SONNET_MODEL_NAME',
-  'ANTHROPIC_DEFAULT_OPUS_MODEL',
-  'ANTHROPIC_DEFAULT_OPUS_MODEL_NAME',
-  'ANTHROPIC_DEFAULT_FABLE_MODEL',
-  'ANTHROPIC_DEFAULT_FABLE_MODEL_NAME',
-  'ANTHROPIC_DEFAULT_HAIKU_MODEL',
-  'ANTHROPIC_DEFAULT_HAIKU_MODEL_NAME',
-  'CLAUDE_CODE_SUBAGENT_MODEL',
-  'ENABLE_TOOL_SEARCH',
-  'CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS',
-  'CLAUDE_CODE_EFFORT_LEVEL',
-  'DISABLE_AUTOUPDATER',
-  'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC',
-  'CLAUDE_CODE_MAX_OUTPUT_TOKENS',
-  'CLAUDE_CODE_DISABLE_BUNDLED_SKILLS',
-  'DISABLE_COMPACT',
-  'CLAUDE_CODE_DISABLE_1M_CONTEXT',
-  'CLAUDE_CODE_MAX_CONTEXT_TOKENS',
-  'CLAUDE_CODE_DISABLE_TERMINAL_TITLE',
-  'DISABLE_EXTRA_USAGE_COMMAND',
-  'CLAUDE_CODE_ATTRIBUTION_HEADER'
-] as const
-
 export const OPEN_CODE_WRITABLE_TOP_LEVEL_KEYS = ['autoCompact', 'permissionMode'] as const
 
 /** Codex keys Cherry writes for its own model connection, not for the user's account. */

@@ -81,15 +81,11 @@ export type ReasoningControl = z.infer<typeof ReasoningControlSchema>
  * parameter shapes across model generations, and the older generation
  * hard-rejects the newer field:
  *  - `google-generate-content`: Gemini 3 `thinkingLevel` vs 2.x `thinkingBudget`
- *  - `anthropic-messages`: Claude 4.6+ `thinking.type=adaptive` vs <=4.5
- *    `thinking.type=enabled` + `budget_tokens`
- *
- * Opus 5.5 always uses adaptive thinking; Sonnet 5.5 also supports `between_tools`.
  * It has effect only where the format profile declares the matching alternative, so open-weight models on openai-compatible endpoints are
  * unaffected (their dialect really does follow the provider — see the rule
  * on {@link ReasoningFamilyRuleSchema}).
  */
-export const ReasoningWireDialectSchema = z.enum(['effort', 'budget', 'adaptive-always', 'adaptive-between-tools'])
+export const ReasoningWireDialectSchema = z.enum(['effort', 'budget'])
 export type ReasoningWireDialect = z.infer<typeof ReasoningWireDialectSchema>
 
 /**
@@ -396,8 +392,8 @@ export const ParameterSupportSchema = z.object({
  * Model pricing configuration.
  *
  * Pricing tiers based on actual provider billing models:
- * - input/output per-token: OpenAI, Anthropic, Google, all major LLM providers
- * - cacheRead/cacheWrite: Anthropic prompt caching, OpenAI cached tokens
+ * - input/output per-token: OpenAI, Google, all major LLM providers
+ * - cacheRead/cacheWrite: prompt caching, OpenAI cached tokens
  * - perImage: DALL-E (per-image), Midjourney (per-image)
  * - perMinute: Whisper, ElevenLabs (per-minute audio billing)
  */
@@ -520,10 +516,10 @@ export const ModelConfigSchema = z.object({
   // populate for models whose `capabilities` includes `'image-generation'`.
   imageGeneration: ImageGenerationSupportSchema.optional(),
 
-  // Model family (e.g., "GPT-4", "Claude 3")
+  // Model family (e.g., "GPT-4", "Gemini")
   family: z.string().optional(),
 
-  // Original creator of the model (e.g., "anthropic", "google", "openai")
+  // Original creator of the model (e.g., "google", "openai")
   // This is the original publisher/creator, not the aggregator that hosts the model
   ownedBy: z.string().optional(),
 

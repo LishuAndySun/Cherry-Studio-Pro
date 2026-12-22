@@ -5,7 +5,6 @@ import type { CodeCli } from '@shared/types/codeCli'
 import type { CliConfigConnection, CliConfigFileDraft, CliConfigGatewayContext } from '@shared/utils/cliConfig'
 
 export type ConfigDraftMode = 'managed' | 'foreign'
-export type ClaudeModelMode = 'common' | 'detailed'
 
 export interface ConfigDraft {
   modelId: UniqueModelId | undefined

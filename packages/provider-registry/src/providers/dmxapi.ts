@@ -63,10 +63,6 @@ export default defineProvider({
   availableInEditions: ['global', 'cn'],
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'dmxapi',
-      baseUrl: 'https://www.dmxapi.cn'
-    },
     'google-generate-content': {
       adapterFamily: 'dmxapi',
       baseUrl: 'https://www.dmxapi.cn/v1beta/'

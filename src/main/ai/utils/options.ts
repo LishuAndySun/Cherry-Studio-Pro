@@ -1,5 +1,4 @@
 import type { BedrockProviderOptions } from '@ai-sdk/amazon-bedrock'
-import { type AnthropicProviderOptions } from '@ai-sdk/anthropic'
 import type { GoogleGenerativeAIProviderOptions } from '@ai-sdk/google'
 import type { OpenAIResponsesProviderOptions } from '@ai-sdk/openai'
 import type { ProviderOptions } from '@ai-sdk/provider-utils'
@@ -17,7 +16,6 @@ import { SystemProviderIds } from '@shared/utils/systemProviderId'
 
 import type { AppProviderId } from '../types'
 import type { ProviderCapabilities } from '../types'
-import { addAnthropicHeaders } from './anthropicHeaders'
 import { buildGeminiGenerateImageParams } from './image'
 import { encodeReasoningInvocation, type ResolvedReasoningInvocation } from './reasoningSerializers'
 import { getWebSearchParams } from './websearch'
@@ -123,13 +121,6 @@ export function buildCapabilityProviderOptions(
     case 'open-responses':
       providerSpecificOptions = buildOpenResponsesProviderOptions(reasoningOptions.options)
       break
-    case 'anthropic':
-    case 'azure-anthropic':
-      providerSpecificOptions = buildAnthropicProviderOptions(reasoningOptions.options)
-      break
-    case 'google-vertex-anthropic':
-      providerSpecificOptions = buildAnthropicProviderOptions(reasoningOptions.options, providerOptionsKey)
-      break
     case 'google':
       providerSpecificOptions = buildGeminiProviderOptions(capabilities, reasoningOptions.options)
       break
@@ -141,7 +132,7 @@ export function buildCapabilityProviderOptions(
       providerSpecificOptions = buildXAIProviderOptions(reasoningOptions.options)
       break
     case 'bedrock':
-      providerSpecificOptions = buildBedrockProviderOptions(model, reasoningOptions.options)
+      providerSpecificOptions = buildBedrockProviderOptions(reasoningOptions.options)
       break
     case SystemProviderIds.ollama:
       providerSpecificOptions = buildOllamaProviderOptions(model, reasoningOptions.options)
@@ -332,14 +323,6 @@ function buildOpenResponsesProviderOptions(
   return { openai: { ...reasoningOptions } }
 }
 
-function buildAnthropicProviderOptions(
-  reasoningOptions: Record<string, unknown>,
-  providerOptionsKey = 'anthropic'
-): Record<string, AnthropicProviderOptions> {
-  const providerOptions = { ...reasoningOptions } as AnthropicProviderOptions
-  return { [providerOptionsKey]: { ...providerOptions } }
-}
-
 function buildGeminiProviderOptions(
   capabilities: Pick<ProviderCapabilities, 'enableReasoning' | 'enableWebSearch' | 'enableGenerateImage'>,
   reasoningOptions: Record<string, unknown>,
@@ -384,15 +367,9 @@ function buildXAIProviderOptions(
 }
 
 function buildBedrockProviderOptions(
-  model: Model,
   reasoningOptions: Record<string, unknown>
 ): Record<string, BedrockProviderOptions> {
-  const providerOptions = { ...reasoningOptions } as BedrockProviderOptions
-  const betaHeaders = addAnthropicHeaders(model)
-  if (betaHeaders.length > 0) {
-    providerOptions.anthropicBeta = betaHeaders
-  }
-  return { bedrock: providerOptions }
+  return { bedrock: { ...reasoningOptions } }
 }
 
 function buildOllamaProviderOptions(
@@ -435,16 +412,8 @@ function buildAIGatewayOptions(
   provider: Provider,
   endpointType: EndpointType | undefined,
   reasoning: { providerId: string; options: Record<string, unknown> }
-): Record<
-  string,
-  | OpenAIResponsesProviderOptions
-  | AnthropicProviderOptions
-  | GoogleGenerativeAIProviderOptions
-  | Record<string, unknown>
-> {
+): Record<string, OpenAIResponsesProviderOptions | GoogleGenerativeAIProviderOptions | Record<string, unknown>> {
   switch (endpointType) {
-    case ENDPOINT_TYPE.ANTHROPIC_MESSAGES:
-      return buildAnthropicProviderOptions(reasoning.options)
     case ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT:
       return buildGeminiProviderOptions(capabilities, reasoning.options)
     case ENDPOINT_TYPE.OPENAI_RESPONSES:

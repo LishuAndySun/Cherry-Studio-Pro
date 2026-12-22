@@ -470,13 +470,7 @@ class AgentSessionRuntimeTerminalListener implements StreamListener {
 @Injectable('AgentSessionRuntimeService')
 @ServicePhase(Phase.WhenReady)
 // Process and prewarm owners must outlive this runtime's shutdown barriers.
-@DependsOn([
-  'ClaudeCodeProcessManager',
-  'ClaudeCodeWarmQueryManager',
-  'AutomationReplService',
-  'LocalAgentMcpBridgeService',
-  'RuntimeActivityService'
-])
+@DependsOn(['AutomationReplService', 'LocalAgentMcpBridgeService', 'RuntimeActivityService'])
 export class AgentSessionRuntimeService extends BaseService {
   private readonly forks = new AgentSessionForkOperations()
   private readonly interactiveLocalSessions = new Map<WindowId, string>()
@@ -1946,7 +1940,6 @@ export class AgentSessionRuntimeService extends BaseService {
 
   async closeSessionForArchive(sessionId: string): Promise<void> {
     await this.closeSession(sessionId)
-    await application.get('ClaudeCodeWarmQueryManager').close(sessionId)
     for (const entry of this.secondaryRoots.values()) {
       if (entry.sessionId === sessionId) await this.closeSecondary(entry)
     }
@@ -2306,7 +2299,7 @@ export class AgentSessionRuntimeService extends BaseService {
   }
 
   /**
-   * Resolve a Claude `canUseTool` approval registered against this runtime session. Persisted
+   * Resolve a tool approval registered against this runtime session. Persisted
    * interaction messages are settled before their SDK promise; live overlays are cleared after it.
    * Only an atomically recorded, undelivered decision may be replayed as a user message.
    */
@@ -5237,12 +5230,7 @@ export class AgentSessionRuntimeService extends BaseService {
     const selection = getLocalSessionPermission(info)
     const choice = getLocalPermissionChoice(selection, mode)
     if (!selection || !choice) throw new Error(`This local agent session does not support permission mode ${mode}`)
-    if (
-      selection.currentValue === choice.value &&
-      (getLocalAgentProtocol(connection.localRuntime?.presetId) !== 'claude' ||
-        connection.effectivePermissionMode === mode)
-    )
-      return 'current'
+    if (selection.currentValue === choice.value) return 'current'
     if (
       selection.currentValue === ACP_LAUNCH_BYPASS_VALUE ||
       choice.value === ACP_LAUNCH_BYPASS_VALUE ||

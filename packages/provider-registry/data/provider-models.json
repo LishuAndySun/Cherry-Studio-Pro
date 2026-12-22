@@ -1,171 +1,6 @@
 {
   "overrides": [
     {
-      "apiModelId": "claude-fable-5",
-      "modelId": "claude-fable-5",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-fable-5-1",
-      "modelId": "claude-fable-5-1",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-haiku-4-5-20251001",
-      "modelId": "claude-haiku-4-5",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-opus-4-1-20250805",
-      "modelId": "claude-opus-4-1",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 75
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-opus-4-5-20251101",
-      "modelId": "claude-opus-4-5",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-opus-4-7-thinking",
-      "modelId": "claude-opus-4-7",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-opus-4-8",
-      "modelId": "claude-opus-4-8",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-opus-5",
-      "modelId": "claude-opus-5",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-sonnet-4-5-20250929-thinking",
-      "modelId": "claude-sonnet-4-5",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-sonnet-4-6",
-      "modelId": "claude-sonnet-4-6",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
-      "apiModelId": "claude-sonnet-5",
-      "modelId": "claude-sonnet-5",
-      "pricing": {
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        }
-      },
-      "providerId": "302ai"
-    },
-    {
       "apiModelId": "deepseek-v3.2-thinking",
       "modelId": "deepseek-v3-2",
       "pricing": {
@@ -1956,766 +1791,6 @@
       "providerId": "aihubmix"
     },
     {
-      "apiModelId": "global.anthropic.claude-fable-5",
-      "modelId": "claude-fable-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.maxReasoningEffort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "global.anthropic.claude-haiku-4-5-20251001-v1:0",
-      "modelId": "claude-haiku-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 1.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "missing": {
-                  "type": "fallback",
-                  "value": 13312
-                }
-              },
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "missing": {
-                  "type": "fallback",
-                  "value": 13312
-                }
-              },
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic.claude-opus-4-1-20250805-v1:0",
-      "modelId": "claude-opus-4-1",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 18.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 75
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "missing": {
-                  "type": "fallback",
-                  "value": 13312
-                }
-              },
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "missing": {
-                  "type": "fallback",
-                  "value": 13312
-                }
-              },
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "global.anthropic.claude-opus-4-5-20251101-v1:0",
-      "modelId": "claude-opus-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "missing": {
-                  "type": "fallback",
-                  "value": 13312
-                }
-              },
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "missing": {
-                  "type": "fallback",
-                  "value": 13312
-                }
-              },
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "global.anthropic.claude-opus-4-6-v1",
-      "modelId": "claude-opus-4-6",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.maxReasoningEffort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "global.anthropic.claude-opus-4-7",
-      "modelId": "claude-opus-4-7",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.maxReasoningEffort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "global.anthropic.claude-opus-4-8",
-      "modelId": "claude-opus-4-8",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.maxReasoningEffort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "global.anthropic.claude-opus-5-5",
-      "modelId": "claude-opus-5-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 4
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 20
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.maxReasoningEffort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "global.anthropic.claude-sonnet-4-5-20250929-v1:0",
-      "modelId": "claude-sonnet-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "missing": {
-                  "type": "fallback",
-                  "value": 13312
-                }
-              },
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "missing": {
-                  "type": "fallback",
-                  "value": 13312
-                }
-              },
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "global.anthropic.claude-sonnet-4-6",
-      "modelId": "claude-sonnet-4-6",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "aws-bedrock",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                },
-                {
-                  "target": "reasoningConfig.maxReasoningEffort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "reasoningConfig.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
       "apiModelId": "deepseek.r1-v1:0",
       "modelId": "deepseek-r1",
       "pricing": {
@@ -3496,15 +2571,6 @@
       "providerId": "cerebras"
     },
     {
-      "apiModelId": "anthropic/claude-fable-5.2",
-      "capabilities": {
-        "remove": ["structured-output"]
-      },
-      "endpointTypes": ["anthropic-messages", "openai-chat-completions"],
-      "modelId": "claude-fable-5-2",
-      "providerId": "cherryin"
-    },
-    {
       "apiModelId": "deepseek/deepseek-v3.2",
       "modelId": "deepseek-v3-2",
       "providerId": "cherryin",
@@ -3633,313 +2699,6 @@
       "name": "Qwen3.5 9B (Free)",
       "providerId": "cherryin",
       "reason": "CherryIN free endpoint accepts text and image_url parts only"
-    },
-    {
-      "modelId": "claude-fable-5",
-      "providerId": "claude-code"
-    },
-    {
-      "modelId": "claude-fable-5-1",
-      "providerId": "claude-code"
-    },
-    {
-      "modelId": "claude-haiku-4-5",
-      "providerId": "claude-code"
-    },
-    {
-      "modelId": "claude-haiku-5-5",
-      "providerId": "claude-code"
-    },
-    {
-      "modelId": "claude-opus-4-1",
-      "providerId": "claude-code"
-    },
-    {
-      "modelId": "claude-opus-4-5",
-      "providerId": "claude-code"
-    },
-    {
-      "apiModelId": "claude-opus-4-6",
-      "modelId": "claude-opus-4-6",
-      "providerId": "claude-code"
-    },
-    {
-      "apiModelId": "claude-opus-4-6[1m]",
-      "modelId": "claude-opus-4-6",
-      "name": "Claude Opus 4.6 (1M context)",
-      "providerId": "claude-code"
-    },
-    {
-      "apiModelId": "claude-opus-4-7",
-      "modelId": "claude-opus-4-7",
-      "providerId": "claude-code"
-    },
-    {
-      "apiModelId": "claude-opus-4-7[1m]",
-      "modelId": "claude-opus-4-7",
-      "name": "Claude Opus 4.7 (1M context)",
-      "providerId": "claude-code"
-    },
-    {
-      "apiModelId": "claude-opus-4-8",
-      "modelId": "claude-opus-4-8",
-      "providerId": "claude-code",
-      "supportsFastMode": true
-    },
-    {
-      "apiModelId": "claude-opus-4-8[1m]",
-      "modelId": "claude-opus-4-8",
-      "name": "Claude Opus 4.8 (1M context)",
-      "providerId": "claude-code",
-      "supportsFastMode": true
-    },
-    {
-      "apiModelId": "claude-opus-5",
-      "modelId": "claude-opus-5",
-      "providerId": "claude-code",
-      "supportsFastMode": true
-    },
-    {
-      "apiModelId": "claude-opus-5[1m]",
-      "modelId": "claude-opus-5",
-      "name": "Claude Opus 5 (1M context)",
-      "providerId": "claude-code",
-      "supportsFastMode": true
-    },
-    {
-      "modelId": "claude-opus-5-5",
-      "providerId": "claude-code",
-      "supportsFastMode": true
-    },
-    {
-      "modelId": "claude-sonnet-4-5",
-      "providerId": "claude-code"
-    },
-    {
-      "apiModelId": "claude-sonnet-4-6",
-      "modelId": "claude-sonnet-4-6",
-      "providerId": "claude-code"
-    },
-    {
-      "apiModelId": "claude-sonnet-4-6[1m]",
-      "modelId": "claude-sonnet-4-6",
-      "name": "Claude Sonnet 4.6 (1M context)",
-      "providerId": "claude-code"
-    },
-    {
-      "modelId": "claude-sonnet-5",
-      "providerId": "claude-code"
-    },
-    {
-      "modelId": "claude-sonnet-5-5",
-      "providerId": "claude-code"
-    },
-    {
-      "apiModelId": "claude-fable-5",
-      "modelId": "claude-fable-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "copilot"
-    },
-    {
-      "apiModelId": "claude-fable-5.1",
-      "modelId": "claude-fable-5-1",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.25
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "copilot"
-    },
-    {
-      "apiModelId": "claude-haiku-4.5",
-      "modelId": "claude-haiku-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 1.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        }
-      },
-      "providerId": "copilot"
-    },
-    {
-      "apiModelId": "claude-opus-4.7",
-      "modelId": "claude-opus-4-7",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "copilot"
-    },
-    {
-      "apiModelId": "claude-opus-4.8",
-      "modelId": "claude-opus-4-8",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "copilot"
-    },
-    {
-      "apiModelId": "claude-opus-5",
-      "modelId": "claude-opus-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "copilot"
-    },
-    {
-      "apiModelId": "claude-sonnet-4.6",
-      "modelId": "claude-sonnet-4-6",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "copilot"
-    },
-    {
-      "apiModelId": "claude-sonnet-5",
-      "modelId": "claude-sonnet-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        }
-      },
-      "providerId": "copilot"
-    },
-    {
-      "apiModelId": "claude-sonnet-5.5",
-      "modelId": "claude-sonnet-5-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        }
-      },
-      "providerId": "copilot"
     },
     {
       "apiModelId": "gemini-3.5-flash",
@@ -9407,7 +8166,7 @@
       "providerId": "dashscope"
     },
     {
-      "endpointTypes": ["openai-responses", "openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "deepseek-flash",
       "pricing": {
         "cacheRead": {
@@ -9687,7 +8446,7 @@
       "providerId": "deepseek"
     },
     {
-      "endpointTypes": ["openai-responses", "openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "limits": {
         "maxOutputTokens": 384000
       },
@@ -11555,7 +10314,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/deepseek-v4-flash-0731",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "deepseek-v4-flash",
       "pricing": {
         "cacheRead": {
@@ -11573,19 +10332,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "effort",
-                "values": ["high", "max"]
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -11635,7 +10381,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/deepseek-v4-pro-0813",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "deepseek-v4-pro",
       "pricing": {
         "cacheRead": {
@@ -11653,19 +10399,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "effort",
-                "values": ["high", "max"]
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -11696,7 +10429,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/routers/glm-5p1-fast",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "glm-5-1-fast",
       "name": "GLM 5.1 Fast",
       "pricing": {
@@ -11715,15 +10448,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -11746,7 +10470,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/glm-5p2",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "glm-5-2",
       "pricing": {
         "cacheRead": {
@@ -11764,19 +10488,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "effort",
-                "values": ["high", "max"]
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -11807,7 +10518,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/routers/glm-5p2-fast",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "glm-5-2-fast",
       "pricing": {
         "cacheRead": {
@@ -11825,19 +10536,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "effort",
-                "values": ["high", "max"]
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -11925,7 +10623,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/gpt-oss-120b",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "gpt-oss-120b",
       "pricing": {
         "cacheRead": {
@@ -11943,16 +10641,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "effort",
-                "values": ["low", "medium", "high"]
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -11977,7 +10665,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/gpt-oss-20b",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "gpt-oss-20b",
       "pricing": {
         "cacheRead": {
@@ -11995,16 +10683,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "effort",
-                "values": ["low", "medium", "high"]
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -12086,7 +10764,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/kimi-k2p6",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "kimi-k2-6",
       "pricing": {
         "cacheRead": {
@@ -12104,15 +10782,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -12135,7 +10804,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/routers/kimi-k2p6-fast",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "kimi-k2-6-fast",
       "name": "Kimi K2.6 Fast",
       "pricing": {
@@ -12154,15 +10823,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -12185,7 +10845,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/routers/kimi-k2p6-turbo",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "kimi-k2-6-turbo",
       "name": "Kimi K2.6 Turbo",
       "pricing": {
@@ -12204,15 +10864,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -12235,7 +10886,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/kimi-k2p7-code",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "kimi-k2-7-code",
       "pricing": {
         "cacheRead": {
@@ -12253,15 +10904,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -12284,7 +10926,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/routers/kimi-k2p7-code-fast",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "kimi-k2-7-code-fast",
       "name": "Kimi K2.7 Code Fast",
       "pricing": {
@@ -12303,15 +10945,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -12372,7 +11005,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/minimax-m2p7",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "minimax-m2-7",
       "pricing": {
         "cacheRead": {
@@ -12390,16 +11023,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "effort",
-                "values": ["low", "medium", "high"]
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -12424,7 +11047,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/minimax-m3",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "minimax-m3",
       "pricing": {
         "cacheRead": {
@@ -12442,16 +11065,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "effort",
-                "values": ["low", "medium", "high"]
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -12535,7 +11148,7 @@
     },
     {
       "apiModelId": "accounts/fireworks/models/qwen3p7-plus",
-      "endpointTypes": ["openai-responses", "anthropic-messages", "openai-chat-completions"],
+      "endpointTypes": ["openai-responses", "openai-chat-completions"],
       "modelId": "qwen3-7-plus",
       "pricing": {
         "cacheRead": {
@@ -12553,19 +11166,6 @@
       },
       "providerId": "fireworks",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "effort",
-                "values": ["low", "medium", "high"]
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -12643,420 +11243,6 @@
         "output": {
           "currency": "USD",
           "perMillionTokens": 0
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-3-haiku",
-      "modelId": "claude-3-haiku",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.03
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 0.25
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 1.25
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-fable-5",
-      "modelId": "claude-fable-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-fable-5.1",
-      "modelId": "claude-fable-5-1",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.25
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-haiku-4.5",
-      "modelId": "claude-haiku-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 1.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4",
-      "modelId": "claude-opus-4",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 18.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 75
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.5",
-      "modelId": "claude-opus-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.6",
-      "modelId": "claude-opus-4-6",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.7",
-      "modelId": "claude-opus-4-7",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.8",
-      "modelId": "claude-opus-4-8",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.8-fast",
-      "modelId": "claude-opus-4-8-fast",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-5",
-      "modelId": "claude-opus-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-5.5",
-      "modelId": "claude-opus-5-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 4
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 20
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-5-fast",
-      "modelId": "claude-opus-5-fast",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-4",
-      "modelId": "claude-sonnet-4",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-4.5",
-      "modelId": "claude-sonnet-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-4.6",
-      "modelId": "claude-sonnet-4-6",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-5",
-      "modelId": "claude-sonnet-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        }
-      },
-      "providerId": "gateway"
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-5.5",
-      "modelId": "claude-sonnet-5-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
         }
       },
       "providerId": "gateway"
@@ -19116,7 +17302,7 @@
     },
     {
       "apiModelId": "LongCat-2.0",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "longcat-2-0",
       "pricing": {
         "cacheRead": {
@@ -19136,7 +17322,7 @@
     },
     {
       "apiModelId": "LongCat-2.5",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages", "openai-responses"],
+      "endpointTypes": ["openai-chat-completions", "openai-responses"],
       "modelId": "longcat-2-5",
       "parameterSupport": {
         "temperature": {
@@ -19162,29 +17348,6 @@
       "modelId": "mimo-v2-5",
       "providerId": "mimo",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -19262,29 +17425,6 @@
       "modelId": "mimo-v2-5-pro",
       "providerId": "mimo",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -19362,14 +17502,6 @@
       "modelId": "mimo-v2-5-pro-ultraspeed",
       "providerId": "mimo",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": []
-          },
-          "wire": {
-            "disabled": true
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": []
@@ -19393,29 +17525,6 @@
       "modelId": "mimo-v2-6-flash",
       "providerId": "mimo",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -19493,29 +17602,6 @@
       "modelId": "mimo-v2-6-pro",
       "providerId": "mimo",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -19593,29 +17679,6 @@
       "modelId": "mimo-v2-6-pro-ultraspeed",
       "providerId": "mimo",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "support": {
             "controls": [
@@ -19871,35 +17934,19 @@
       "providerId": "minimax"
     },
     {
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "minimax-m3",
       "providerId": "minimax"
     },
     {
       "apiModelId": "MiniMax-M3.1-Flash",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "minimax-m3-1-flash",
-      "providerId": "minimax",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "effort": {
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "providerId": "minimax"
     },
     {
       "apiModelId": "MiniMax-M4",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "minimax-m4",
       "parameterSupport": {
         "frequencyPenalty": false,
@@ -19931,20 +17978,6 @@
       },
       "providerId": "minimax",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "effort": {
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "wire": {
             "effort": {
@@ -20144,35 +18177,19 @@
       "providerId": "minimax-global"
     },
     {
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "minimax-m3",
       "providerId": "minimax-global"
     },
     {
       "apiModelId": "MiniMax-M3.1-Flash",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "minimax-m3-1-flash",
-      "providerId": "minimax-global",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "effort": {
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
+      "providerId": "minimax-global"
     },
     {
       "apiModelId": "MiniMax-M4",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "minimax-m4",
       "parameterSupport": {
         "frequencyPenalty": false,
@@ -20204,20 +18221,6 @@
       },
       "providerId": "minimax-global",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "effort": {
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "wire": {
             "effort": {
@@ -20486,7 +18489,7 @@
     },
     {
       "apiModelId": "kimi-k3.1-pro",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "kimi-k3-1-pro",
       "pricing": {
         "cacheRead": {
@@ -20508,33 +18511,6 @@
       },
       "providerId": "moonshot",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "effortMap": {
-                "auto": "max"
-              },
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "wire": {
             "auto": {
@@ -20566,7 +18542,7 @@
     },
     {
       "apiModelId": "kimi-k3.1-pro-highspeed",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "kimi-k3-1-pro-highspeed",
       "pricing": {
         "cacheRead": {
@@ -20588,33 +18564,6 @@
       },
       "providerId": "moonshot",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "effortMap": {
-                "auto": "max"
-              },
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "wire": {
             "auto": {
@@ -20854,37 +18803,10 @@
     },
     {
       "apiModelId": "kimi-k3.1-pro",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "kimi-k3-1-pro",
       "providerId": "moonshot-global",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "effortMap": {
-                "auto": "max"
-              },
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "wire": {
             "auto": {
@@ -20916,37 +18838,10 @@
     },
     {
       "apiModelId": "kimi-k3.1-pro-highspeed",
-      "endpointTypes": ["openai-chat-completions", "anthropic-messages"],
+      "endpointTypes": ["openai-chat-completions"],
       "modelId": "kimi-k3-1-pro-highspeed",
       "providerId": "moonshot-global",
       "reasoningContracts": {
-        "anthropic-messages": {
-          "wire": {
-            "auto": {
-              "effortMap": {
-                "auto": "max"
-              },
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "operations": [
-                {
-                  "target": "effort",
-                  "value": {
-                    "source": "effort"
-                  }
-                }
-              ]
-            }
-          }
-        },
         "openai-chat-completions": {
           "wire": {
             "auto": {
@@ -24327,116 +22222,6 @@
       }
     },
     {
-      "apiModelId": "minimax-m2.5",
-      "endpointTypes": ["anthropic-messages"],
-      "modelId": "minimax-m2-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.03
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 1.2
-        }
-      },
-      "providerId": "opencode",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": []
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "minimax-m2.7",
-      "endpointTypes": ["anthropic-messages"],
-      "modelId": "minimax-m2-7",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.06
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 1.2
-        }
-      },
-      "providerId": "opencode",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": []
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "minimax-m3",
-      "endpointTypes": ["anthropic-messages"],
-      "modelId": "minimax-m3",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.06
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 1.2
-        }
-      },
-      "providerId": "opencode",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "auto": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "adaptive"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
       "apiModelId": "minimax-m3.1-flash-free",
       "endpointTypes": ["openai-chat-completions"],
       "modelId": "minimax-m3-1-flash",
@@ -24601,468 +22386,6 @@
       }
     },
     {
-      "apiModelId": "qwen3.5-plus",
-      "endpointTypes": ["anthropic-messages"],
-      "modelId": "qwen3-5-plus",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.02
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 0.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 1.2
-        }
-      },
-      "providerId": "opencode",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "budget",
-                "max": 81920,
-                "min": 1
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "min": 1024,
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "thinking.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "qwen3.6-plus",
-      "endpointTypes": ["anthropic-messages"],
-      "modelId": "qwen3-6-plus",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.05
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 0.625
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        }
-      },
-      "providerId": "opencode",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "budget",
-                "max": 81920,
-                "min": 1
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "min": 1024,
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "thinking.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "qwen3.7-max",
-      "endpointTypes": ["anthropic-messages"],
-      "modelId": "qwen3-7-max",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.125
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 7.5
-        }
-      },
-      "providerId": "opencode",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "budget",
-                "max": 262144,
-                "min": 1
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "min": 1024,
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "thinking.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "qwen3.7-plus",
-      "endpointTypes": ["anthropic-messages"],
-      "modelId": "qwen3-7-plus",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.04
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 0.4
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 1.6
-        }
-      },
-      "providerId": "opencode",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "budget",
-                "max": 262144,
-                "min": 1
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "min": 1024,
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "thinking.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "qwen3.8-flash",
-      "endpointTypes": ["anthropic-messages"],
-      "modelId": "qwen3-8-flash",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.016
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 0.15
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 0.47
-        }
-      },
-      "providerId": "opencode",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "budget",
-                "max": 262144,
-                "min": 1
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "min": 1024,
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "thinking.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "qwen3.8-max",
-      "endpointTypes": ["anthropic-messages"],
-      "modelId": "qwen3-8-max",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.25
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 6
-        }
-      },
-      "providerId": "opencode",
-      "reasoningContracts": {
-        "anthropic-messages": {
-          "support": {
-            "controls": [
-              {
-                "kind": "budget",
-                "max": 262144,
-                "min": 1
-              },
-              {
-                "kind": "toggle"
-              }
-            ]
-          },
-          "wire": {
-            "effort": {
-              "budget": {
-                "clampToMaxTokens": true,
-                "min": 1024,
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "enabled"
-                  }
-                },
-                {
-                  "target": "thinking.budgetTokens",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "off": {
-              "operations": [
-                {
-                  "target": "thinking.type",
-                  "value": {
-                    "source": "literal",
-                    "value": "disabled"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
       "apiModelId": "aion-labs/aion-2.0",
       "modelId": "aion-2-0",
       "name": "Aion-2.0",
@@ -25158,799 +22481,6 @@
         }
       },
       "providerId": "openrouter"
-    },
-    {
-      "apiModelId": "anthropic/claude-3-haiku",
-      "modelId": "claude-3-haiku",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.03
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 0.25
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 1.25
-        }
-      },
-      "providerId": "openrouter"
-    },
-    {
-      "apiModelId": "anthropic/claude-fable-5",
-      "modelId": "claude-fable-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-fable-5.1",
-      "modelId": "claude-fable-5-1",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.25
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "~anthropic/claude-fable-latest",
-      "modelId": "claude-fable-latest",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.25
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-haiku-4.5",
-      "modelId": "claude-haiku-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 1.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ],
-            "supportedEfforts": ["none", "auto"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "~anthropic/claude-haiku-latest",
-      "modelId": "claude-haiku-latest",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 1.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ],
-            "supportedEfforts": ["none", "auto"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4",
-      "modelId": "claude-opus-4",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 18.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 75
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ],
-            "supportedEfforts": ["none", "auto"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.1",
-      "modelId": "claude-opus-4-1",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 18.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 75
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ],
-            "supportedEfforts": ["none", "auto"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.5",
-      "modelId": "claude-opus-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ],
-            "supportedEfforts": ["none", "auto"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.6",
-      "modelId": "claude-opus-4-6",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "high", "medium", "low"]
-              },
-              {
-                "default": false,
-                "kind": "toggle"
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "high", "medium", "low", "none"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.7",
-      "modelId": "claude-opus-4-7",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              },
-              {
-                "default": false,
-                "kind": "toggle"
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low", "none"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-4.8",
-      "modelId": "claude-opus-4-8",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              },
-              {
-                "default": false,
-                "kind": "toggle"
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low", "none"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-5",
-      "modelId": "claude-opus-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              },
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low", "none"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-opus-5.5",
-      "modelId": "claude-opus-5-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 4
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 20
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "~anthropic/claude-opus-latest",
-      "modelId": "claude-opus-latest",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              },
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low", "none"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-4",
-      "modelId": "claude-sonnet-4",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ],
-            "supportedEfforts": ["none", "auto"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-4.5",
-      "modelId": "claude-sonnet-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "kind": "toggle"
-              }
-            ],
-            "supportedEfforts": ["none", "auto"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-4.6",
-      "modelId": "claude-sonnet-4-6",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "medium",
-                "kind": "effort",
-                "values": ["max", "high", "medium", "low"]
-              },
-              {
-                "kind": "toggle"
-              }
-            ],
-            "defaultEffort": "medium",
-            "supportedEfforts": ["max", "high", "medium", "low", "none"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-5",
-      "modelId": "claude-sonnet-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              },
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low", "none"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "anthropic/claude-sonnet-5.5",
-      "modelId": "claude-sonnet-5-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low"]
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "~anthropic/claude-sonnet-latest",
-      "modelId": "claude-sonnet-latest",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        }
-      },
-      "providerId": "openrouter",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "support": {
-            "controls": [
-              {
-                "default": "high",
-                "kind": "effort",
-                "values": ["max", "xhigh", "high", "medium", "low"]
-              },
-              {
-                "default": true,
-                "kind": "toggle"
-              }
-            ],
-            "defaultEffort": "high",
-            "supportedEfforts": ["max", "xhigh", "high", "medium", "low", "none"]
-          }
-        }
-      }
     },
     {
       "apiModelId": "mistralai/codestral-2508",
@@ -38024,300 +34554,6 @@
       "providerId": "openrouter"
     },
     {
-      "apiModelId": "claude-haiku-4.5",
-      "endpointTypes": ["anthropic-messages", "openai-chat-completions"],
-      "modelId": "claude-haiku-4-5",
-      "providerId": "poe",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "claude-opus-4.5",
-      "endpointTypes": ["anthropic-messages", "openai-chat-completions"],
-      "modelId": "claude-opus-4-5",
-      "providerId": "poe",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "Claude-Opus-4.6",
-      "endpointTypes": ["anthropic-messages", "openai-chat-completions"],
-      "modelId": "claude-opus-4-6",
-      "providerId": "poe",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "Claude-Opus-4.7",
-      "endpointTypes": ["anthropic-messages", "openai-chat-completions"],
-      "modelId": "claude-opus-4-7",
-      "providerId": "poe",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "Claude-Opus-4.8",
-      "endpointTypes": ["anthropic-messages", "openai-chat-completions"],
-      "modelId": "claude-opus-4-8",
-      "providerId": "poe",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "claude-sonnet-4.5",
-      "endpointTypes": ["anthropic-messages", "openai-chat-completions"],
-      "modelId": "claude-sonnet-4-5",
-      "providerId": "poe",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "apiModelId": "Claude-Sonnet-4.6",
-      "endpointTypes": ["anthropic-messages", "openai-chat-completions"],
-      "modelId": "claude-sonnet-4-6",
-      "providerId": "poe",
-      "reasoningContracts": {
-        "openai-chat-completions": {
-          "wire": {
-            "auto": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            },
-            "effort": {
-              "budget": {
-                "missing": {
-                  "type": "omit-mode"
-                }
-              },
-              "operations": [
-                {
-                  "target": "extra_body.thinking_budget",
-                  "value": {
-                    "source": "budget"
-                  }
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
       "apiModelId": "Gemini-3.1-Pro",
       "modelId": "gemini-3-1-pro-preview",
       "providerId": "poe",
@@ -45196,374 +41432,6 @@
       "providerId": "tokenhub"
     },
     {
-      "apiModelId": "claude-fable-5@default",
-      "modelId": "claude-fable-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-fable-5-1@default",
-      "modelId": "claude-fable-5-1",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.25
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 12.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 50
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-haiku-4-5@20251001",
-      "modelId": "claude-haiku-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.1
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 1.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 1
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-opus-4@20250514",
-      "modelId": "claude-opus-4",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 18.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 75
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-opus-4-1@20250805",
-      "modelId": "claude-opus-4-1",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 1.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 18.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 75
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-opus-4-5@20251101",
-      "modelId": "claude-opus-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-opus-4-6@default",
-      "modelId": "claude-opus-4-6",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-opus-4-7@default",
-      "modelId": "claude-opus-4-7",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-opus-4-8@default",
-      "modelId": "claude-opus-4-8",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-opus-5@default",
-      "modelId": "claude-opus-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.5
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 6.25
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 25
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-opus-5-5@default",
-      "modelId": "claude-opus-5-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 4
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 20
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-sonnet-4@20250514",
-      "modelId": "claude-sonnet-4",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-sonnet-4-5@20250929",
-      "modelId": "claude-sonnet-4-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-sonnet-4-6@default",
-      "modelId": "claude-sonnet-4-6",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.3
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 3.75
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 3
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 15
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-sonnet-5@default",
-      "modelId": "claude-sonnet-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
-      "apiModelId": "claude-sonnet-5-5@default",
-      "modelId": "claude-sonnet-5-5",
-      "pricing": {
-        "cacheRead": {
-          "currency": "USD",
-          "perMillionTokens": 0.2
-        },
-        "cacheWrite": {
-          "currency": "USD",
-          "perMillionTokens": 2.5
-        },
-        "input": {
-          "currency": "USD",
-          "perMillionTokens": 2
-        },
-        "output": {
-          "currency": "USD",
-          "perMillionTokens": 10
-        }
-      },
-      "providerId": "vertexai"
-    },
-    {
       "apiModelId": "deepseek-ai/deepseek-v3.1-maas",
       "modelId": "deepseek-v3-1-maas",
       "pricing": {
@@ -46831,5 +42699,5 @@
       "providerId": "zhipu"
     }
   ],
-  "version": "2259a4ecbb068ce3"
+  "version": "3d5d73212544e5b8"
 }

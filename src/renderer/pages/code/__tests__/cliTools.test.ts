@@ -22,7 +22,7 @@ describe('LOGIN_CAPABLE_CLI_TOOLS', () => {
   it('covers the tools that support launching with existing CLI credentials', () => {
     expect([...LOGIN_CAPABLE_CLI_TOOLS].sort()).toEqual(
       [
-        CodeCli.CLAUDE_CODE,
+        CodeCli.OPENAI_CODEX,
         CodeCli.OPENAI_CODEX,
         CodeCli.ANTIGRAVITY_CLI,
         CodeCli.QWEN_CODE,

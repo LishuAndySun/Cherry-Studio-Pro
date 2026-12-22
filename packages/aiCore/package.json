@@ -4,7 +4,6 @@
   "description": "Cherry Studio AI Core - Unified AI Provider Interface Based on Vercel AI SDK",
   "keywords": [
     "ai",
-    "anthropic",
     "cherry-studio",
     "google",
     "openai",
@@ -73,7 +72,6 @@
     "typecheck": "pnpm --workspace-root exec tsrs --noEmit -p packages/aiCore/tsconfig.json --composite false"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^3.0.103",
     "@ai-sdk/azure": "^3.0.116",
     "@ai-sdk/deepseek": "2.0.79",
     "@ai-sdk/openai-compatible": "^2.0.72",

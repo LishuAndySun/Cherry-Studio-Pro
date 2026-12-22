@@ -62,8 +62,8 @@ function restoreLegacyToolStepBoundaries(messages: UIMessage[]): UIMessage[] {
  * adjacency left when `convertToModelMessages` drops an empty turn.
  *
  * A normalization, not a validation — never throws, never merges across roles (so
- * assistant↔tool stays intact). `@ai-sdk/anthropic` merges same-role anyway (so this
- * is idempotent there); `@ai-sdk/google` does not (so this is what makes it safe).
+ * assistant↔tool stays intact). `@ai-sdk/google` does not merge same-role messages,
+ * so this keeps the request shape stable across provider adapters.
  */
 export function coalesceConsecutiveSameRole(messages: ModelMessage[]): ModelMessage[] {
   const out: ModelMessage[] = []

@@ -695,7 +695,7 @@ describe('useAgentChatRuntimeState', () => {
 
   it.each([
     { agentType: 'local', liveCommands: undefined, canCompact: false },
-    { agentType: 'claude-code', liveCommands: undefined, canCompact: true },
+    { agentType: 'local', liveCommands: undefined, canCompact: true },
     { agentType: 'pi-durable', liveCommands: undefined, canCompact: true },
     {
       agentType: 'local',
@@ -703,7 +703,7 @@ describe('useAgentChatRuntimeState', () => {
       canCompact: true
     },
     {
-      agentType: 'claude-code',
+      agentType: 'local',
       liveCommands: [{ name: 'other', description: 'Other command', argumentHint: '' }],
       canCompact: false
     }
@@ -815,7 +815,7 @@ describe('useAgentChatRuntimeState', () => {
       const { result } = renderHook(() =>
         useAgentChatRuntimeState({
           sessionId: 'session-1',
-          agentType: 'claude-code',
+          agentType: 'local',
           sessionMessagesEnabled: true,
           reservedMessages: []
         })
@@ -957,7 +957,7 @@ describe('useAgentChatRuntimeState', () => {
       const { result } = renderHook(() =>
         useAgentChatRuntimeState({
           sessionId: 'session-1',
-          agentType: 'claude-code',
+          agentType: 'local',
           sessionMessagesEnabled: true,
           reservedMessages: []
         })

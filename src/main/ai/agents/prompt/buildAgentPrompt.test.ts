@@ -11,7 +11,6 @@ import { userModelTable } from '@data/db/schemas/userModel'
 import { userProviderTable } from '@data/db/schemas/userProvider'
 import { agentService } from '@data/services/AgentService'
 import { createAgentDataDirectory } from '@main/ai/agents/agentDataDirectory'
-import { buildClaudeAgentPrompt } from '@main/ai/runtime/claudeCode/settingsBuilder'
 import { buildPiAgentPrompt } from '@main/ai/runtime/piDurable/piPrompt'
 
 import { buildAgentPrompt } from './buildAgentPrompt'
@@ -49,7 +48,7 @@ describe('Agent prompt onboarding', () => {
   it.each([undefined, ''])('discovers the role when created with instructions=%j', async (instructions) => {
     const id = randomUUID()
     const agentDataPath = await createAgentDataDirectory(root, id)
-    agentService.createAgentWithId(id, { type: 'claude-code', name: 'New Agent', model, instructions })
+    agentService.createAgentWithId(id, { type: 'pi-durable', name: 'New Agent', model, instructions })
     const agent = agentService.getAgent(id)!
 
     expect(agent.instructions).toBe('')
@@ -79,20 +78,12 @@ describe('Agent prompt onboarding', () => {
   })
 
   describe('bootstrap names the config tool through each runtime prompt entry point', () => {
-    const newAgent = async (type: 'claude-code' | 'pi-durable') => {
+    const newAgent = async (type: 'pi-durable') => {
       const id = randomUUID()
       const agentDataPath = await createAgentDataDirectory(root, id)
       agentService.createAgentWithId(id, { type, name: 'New Agent', model, instructions: undefined })
       return { agent: agentService.getAgent(id)!, agentDataPath }
     }
-
-    it('Claude Code uses the direct tool name', async () => {
-      const { agent, agentDataPath } = await newAgent('claude-code')
-      const { append } = await buildClaudeAgentPrompt({ agent, cwd: workspacePath, agentDataPath, disallowedTools: [] })
-
-      expect(append).toContain('`mcp__cherry-tools__config`')
-      expect(append).not.toContain('tools.mcp__cherry_tools__config')
-    })
 
     it('Pi Durable calls it from a codemode script', async () => {
       const { agent, agentDataPath } = await newAgent('pi-durable')
@@ -154,7 +145,7 @@ describe('Agent prompt onboarding', () => {
     await writeFile(path.join(agentDataPath, 'memory', 'FACT.md'), 'The project is called Orchard.')
     await writeFile(path.join(workspacePath, 'SOUL.md'), 'Unrelated workspace identity')
     const agent = agentService.createAgentWithId(id, {
-      type: 'claude-code',
+      type: 'pi-durable',
       name: 'Researcher',
       model,
       instructions: 'Research primary sources.'

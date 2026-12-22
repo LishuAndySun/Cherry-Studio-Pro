@@ -4,7 +4,6 @@ import type { AmazonBedrockProvider, AmazonBedrockProviderSettings } from '@ai-s
 import type { ByteDanceProviderSettings } from '@ai-sdk/bytedance'
 import type { CerebrasProviderSettings } from '@ai-sdk/cerebras'
 import type { GatewayProviderSettings } from '@ai-sdk/gateway'
-import type { GoogleVertexAnthropicProvider } from '@ai-sdk/google-vertex/anthropic/edge'
 import type { GoogleVertexProvider, GoogleVertexProviderSettings } from '@ai-sdk/google-vertex/edge'
 import type { GoogleVertexMaasProvider, GoogleVertexMaasProviderSettings } from '@ai-sdk/google-vertex/maas/edge'
 import type { GroqProviderSettings } from '@ai-sdk/groq'
@@ -64,29 +63,10 @@ export const GoogleVertexExtension = ProviderExtension.create({
   }
 } as const satisfies ProviderExtensionConfig<GoogleVertexProviderSettings, GoogleVertexProvider, 'google-vertex'>)
 
-export const GoogleVertexAnthropicExtension = ProviderExtension.create({
-  name: 'google-vertex-anthropic',
-  aliases: ['vertexai-anthropic'] as const,
-  supportsImageGeneration: true,
-  create: async (settings) => (await import('@ai-sdk/google-vertex/anthropic/edge')).createVertexAnthropic(settings),
-  toolFactories: {
-    webSearch:
-      (provider: GoogleVertexAnthropicProvider) =>
-      (config: NonNullable<Parameters<GoogleVertexAnthropicProvider['tools']['webSearch_20250305']>[0]>) => ({
-        tools: { webSearch: provider.tools.webSearch_20250305(config) }
-      })
-  }
-} as const satisfies ProviderExtensionConfig<
-  GoogleVertexProviderSettings,
-  GoogleVertexAnthropicProvider,
-  'google-vertex-anthropic'
->)
-
 /**
  * Vertex MaaS — open/partner models (Llama, DeepSeek, Qwen, GLM, Kimi, gpt-oss)
  * served over Vertex's OpenAI-compatible Chat Completions endpoint. Distinct from
- * `google-vertex` (Gemini generateContent) and `google-vertex-anthropic` (Claude
- * messages); the adapter mints the GCP bearer token itself from the same iam-gcp
+ * `google-vertex` (Gemini generateContent). The adapter mints the GCP bearer token from the same iam-gcp
  * service-account credentials.
  */
 export const GoogleVertexMaaSExtension = ProviderExtension.create({
@@ -119,21 +99,7 @@ export const BedrockExtension = ProviderExtension.create({
   name: 'bedrock',
   aliases: ['aws-bedrock'] as const,
   supportsImageGeneration: true,
-  create: async (settings) => (await import('@ai-sdk/amazon-bedrock')).createAmazonBedrock(settings),
-  // Bedrock runs Anthropic models, whose `tools` expose the same server-side
-  // web-search / web-fetch factories as the native `anthropic` extension.
-  toolFactories: {
-    webSearch:
-      (provider: AmazonBedrockProvider) =>
-      (config: NonNullable<Parameters<AmazonBedrockProvider['tools']['webSearch_20260209']>[0]>) => ({
-        tools: { webSearch: provider.tools.webSearch_20260209(config) }
-      }),
-    urlContext:
-      (provider: AmazonBedrockProvider) =>
-      (config: NonNullable<Parameters<AmazonBedrockProvider['tools']['webFetch_20260209']>[0]>) => ({
-        tools: { urlContext: provider.tools.webFetch_20260209(config) }
-      })
-  }
+  create: async (settings) => (await import('@ai-sdk/amazon-bedrock')).createAmazonBedrock(settings)
 } as const satisfies ProviderExtensionConfig<AmazonBedrockProviderSettings, AmazonBedrockProvider, 'bedrock'>)
 
 export const PerplexityExtension = ProviderExtension.create({
@@ -261,7 +227,7 @@ export const MoonshotExtension = ProviderExtension.create({
   }
 } as const satisfies ProviderExtensionConfig<MoonshotProviderSettings, MoonshotProvider, 'moonshot'>)
 
-/** AiHubMix — multi-backend gateway (claude→anthropic, gemini→google, gpt→openai-responses). */
+/** AiHubMix — multi-backend gateway. */
 export const AiHubMixExtension = ProviderExtension.create({
   name: 'aihubmix',
   supportsImageGeneration: true,
@@ -421,7 +387,6 @@ export const LocalEmbeddingExtension = ProviderExtension.create({
 
 export const extensions = [
   GoogleVertexExtension,
-  GoogleVertexAnthropicExtension,
   GoogleVertexMaaSExtension,
   GitHubCopilotExtension,
   BedrockExtension,

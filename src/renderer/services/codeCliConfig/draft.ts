@@ -39,7 +39,7 @@ const logger = loggerService.withContext('writeCliConfigDraft')
  * an anthropic-messages endpoint (see CLI_TOOL_PROVIDER_MAP), so Codex/Gemini
  * CLI/Qwen Code/Kimi CLI never offer it as a provider option.
  */
-const OLLAMA_FALLBACK_TOOLS: string[] = [CodeCli.CLAUDE_CODE, CodeCli.OPEN_CODE, CodeCli.PI, CodeCli.MINIMAX_CODE]
+const OLLAMA_FALLBACK_TOOLS: string[] = [CodeCli.OPEN_CODE, CodeCli.PI, CodeCli.MINIMAX_CODE]
 
 async function resolveContext(args: CliConfigWriteArgs): Promise<ResolvedCliConfigContext | null> {
   if (!isModelConfiguredCli(args.cliTool)) return null
@@ -179,7 +179,6 @@ export async function writeCliConfigDraft(args: {
       cliTool: args.cliTool,
       modelId: args.modelId,
       configBlob: args.configBlob,
-      writePrimaryModel: args.writePrimaryModel,
       gateway: args.gateway,
       files: args.files
     }

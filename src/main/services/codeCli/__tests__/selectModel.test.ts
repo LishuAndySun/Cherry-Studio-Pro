@@ -137,7 +137,7 @@ describe('local Agent model selection', () => {
     ['kilo', 'kilo-config', '{"model":"user/model"}'],
     ['copilot', 'copilot-settings', '{"model":"user-model"}'],
     ['mistral-vibe', 'vibe-config', 'active_model = "user"\n'],
-    ['claude', 'claude-settings', '{"env":{"ANTHROPIC_MODEL":"user"}}'],
+    ['claude', 'codex-auth', '{"env":{"ANTHROPIC_MODEL":"user"}}'],
     ['codex', 'codex-config', 'model = "user"\n']
   ] as const)(
     'stores a %s Cherry model on the Agent alone and leaves the CLI files untouched',
@@ -224,7 +224,7 @@ describe('local Agent model selection', () => {
       sourceModelViaGateway: true
     })
     const content = '{"model":"global","effortLevel":"high"}'
-    await service.writeConfigFiles({ cliTool: CodeCli.CLAUDE_CODE, files: [{ target: 'claude-settings', content }] })
+    await service.writeConfigFiles({ cliTool: CodeCli.OPENAI_CODEX, files: [{ target: 'codex-auth', content }] })
 
     expect(await readFile(path.join(home, '.claude/settings.json'), 'utf8')).toBe(content)
     const runtime = agentService.getAgent(agent.id)?.localRuntime
@@ -241,18 +241,18 @@ describe('local Agent model selection', () => {
     })
     const original = '{"env":{"ANTHROPIC_MODEL":"example"},"effortLevel":"medium"}'
     await service.writeConfigFiles({
-      cliTool: CodeCli.CLAUDE_CODE,
-      files: [{ target: 'claude-settings', content: original }]
+      cliTool: CodeCli.OPENAI_CODEX,
+      files: [{ target: 'codex-auth', content: original }]
     })
     const input = {
-      cliTool: CodeCli.CLAUDE_CODE as const,
-      files: [{ target: 'claude-settings' as const, content: original.replace('medium', 'high') }],
-      expectedFiles: [{ target: 'claude-settings' as const, content: original }]
+      cliTool: CodeCli.OPENAI_CODEX as const,
+      files: [{ target: 'codex-auth' as const, content: original.replace('medium', 'high') }],
+      expectedFiles: [{ target: 'codex-auth' as const, content: original }]
     }
     expect(await codeCliHandlers['code_cli.write_config'](input, { senderId: 'test' })).toEqual({ success: true })
     expect(agentService.getAgent(agent.id)?.localRuntime?.sourceModelId).toBe(sourceModelId)
     const result = await codeCliHandlers['code_cli.write_config'](
-      { ...input, files: [{ target: 'claude-settings', content: '{}' }] },
+      { ...input, files: [{ target: 'codex-auth', content: '{}' }] },
       { senderId: 'test' }
     )
     expect(result.success).toBe(false)

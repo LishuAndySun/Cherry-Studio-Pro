@@ -169,14 +169,14 @@ describe('core sidebar shortcut providers', () => {
   it('accepts known Code Mate CLIs and rejects unknown resource ids', () => {
     const shortcutProvider = provider('core.code-cli')
 
-    expect(shortcutProvider.validate(createSidebarShortcutTarget('core.code-cli', CodeCli.CLAUDE_CODE))).toBe(true)
+    expect(shortcutProvider.validate(createSidebarShortcutTarget('core.code-cli', CodeCli.OPENAI_CODEX))).toBe(true)
     expect(shortcutProvider.validate(createSidebarShortcutTarget('core.code-cli', 'unknown-cli'))).toBe(false)
   })
 
   it('resolves Code Mate CLIs from the static presentation catalog', async () => {
     const targets = [
       createSidebarShortcutTarget('core.code-cli', CodeCli.OPENAI_CODEX),
-      createSidebarShortcutTarget('core.code-cli', CodeCli.CLAUDE_CODE)
+      createSidebarShortcutTarget('core.code-cli', CodeCli.OPENAI_CODEX)
     ]
 
     const result = await provider('core.code-cli').resolveMany(targets)
@@ -275,7 +275,7 @@ describe('core sidebar shortcut providers', () => {
     ['core.knowledge-base', 'base-1', '/app/knowledge?baseId=base-1'],
     ['core.topic', 'topic-1', '/app/chat?topicId=topic-1'],
     ['core.agent-session', 'session-1', '/app/agents?sessionId=session-1'],
-    ['core.code-cli', CodeCli.CLAUDE_CODE, '/settings/local-agents?tool=claude-code'],
+    ['core.code-cli', CodeCli.OPENAI_CODEX, '/settings/local-agents?tool=claude-code'],
     [
       'core.file-entry',
       '018f47d2-e657-7b4c-a7c1-8b52cbb9d114',

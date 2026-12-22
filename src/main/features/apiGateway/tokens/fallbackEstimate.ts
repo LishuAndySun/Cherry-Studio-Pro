@@ -22,8 +22,8 @@ export function boundedBodyTokens(body: unknown, tokenizer: TextTokenizer): numb
 }
 
 /**
- * A data URL, or the `data` field of a known inline-media carrier: anthropic
- * `{type:'base64', media_type, data}`, gemini `inlineData` `{mimeType, data}`, AI SDK
+ * A data URL, or the `data` field of a known inline-media carrier: Gemini
+ * `inlineData` `{mimeType, data}`, AI SDK
  * `{mediaType, data}` items. The key name alone is NOT a media signal — a plain field
  * that happens to be called `data` (tool input, DNA text, encoded logs) is ordinary text
  * and must be estimated as text.

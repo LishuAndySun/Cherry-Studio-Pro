@@ -59,7 +59,7 @@ describe('useResourceAutoConfigure', () => {
     const { result } = renderHook(() => useResourceAutoConfigure('agent'))
 
     const draft = await result.current.generate({
-      agentType: 'claude-code',
+      agentType: 'local',
       purpose: 'Review PRs',
       name: '',
       signal: new AbortController().signal
@@ -89,7 +89,7 @@ describe('useResourceAutoConfigure', () => {
     const { result } = renderHook(() => useResourceAutoConfigure('assistant'))
 
     const draft = await result.current.generate({
-      agentType: 'claude-code',
+      agentType: 'local',
       purpose: 'Research the web',
       name: '',
       signal: new AbortController().signal

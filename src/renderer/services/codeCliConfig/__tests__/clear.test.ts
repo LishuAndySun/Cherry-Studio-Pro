@@ -57,7 +57,7 @@ describe('clearCliConfig', () => {
       env: { ANTHROPIC_BASE_URL: 'x', ANTHROPIC_AUTH_TOKEN: 'y', USER_ENV: 'keep' }
     })
 
-    await clearCliConfig({ cliTool: CodeCli.CLAUDE_CODE })
+    await clearCliConfig({ cliTool: CodeCli.OPENAI_CODEX })
 
     expect(JSON.parse(writes['/resolved~/.claude/settings.json'])).toEqual({
       userTop: 'keep',
@@ -431,7 +431,7 @@ describe('clearCliConfig', () => {
   describe('aborts instead of overwriting a malformed existing config file', () => {
     it('claude: rejects and writes nothing', async () => {
       existing['/resolved~/.claude/settings.json'] = '{ not valid json'
-      await expect(clearCliConfig({ cliTool: CodeCli.CLAUDE_CODE })).rejects.toThrow(/Failed to parse/)
+      await expect(clearCliConfig({ cliTool: CodeCli.OPENAI_CODEX })).rejects.toThrow(/Failed to parse/)
       expect(writes).toEqual({})
     })
 

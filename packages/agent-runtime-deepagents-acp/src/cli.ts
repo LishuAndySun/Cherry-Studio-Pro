@@ -5,7 +5,7 @@ export const deepAgentsCli = {
   permissionMode: { values: { agent: 'default', plan: 'plan' } },
   credentialScope: 'provider',
   gatewayModelEndpoint: 'openai-responses',
-  modelDependencies: ['@langchain/anthropic', '@langchain/openai'],
+  modelDependencies: ['@langchain/openai'],
   name: 'DeepAgents',
   protocol: 'acp',
   executable: 'deepagents-acp',

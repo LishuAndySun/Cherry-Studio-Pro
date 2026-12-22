@@ -201,11 +201,9 @@ export type ScopedAutoGcTarget = {
 export async function runScopedAutoGc(targets: readonly ScopedAutoGcTarget[]): Promise<string[]> {
   if (targets.length === 0 || hasPendingRestore()) return []
   const seenStores = new Set<string>()
-  const seenTranscripts = new Set<string>()
   const removed: string[] = []
 
   const piDurableDriver = runtimeDriverRegistry.getAgentSessionDriver('pi-durable')
-  const claudeDriver = runtimeDriverRegistry.getAgentSessionDriver('claude-code')
 
   for (const target of targets) {
     if (hasPendingRestore()) return removed
@@ -217,20 +215,6 @@ export async function runScopedAutoGc(targets: readonly ScopedAutoGcTarget[]): P
       } catch (error) {
         logger.warn('Scoped Durable autoGC failed — retained for periodic sweep', {
           durableStoreId: target.durableStoreId,
-          error
-        })
-      }
-    } else if (target.runtimeKind === 'claude-code' && target.nativeThreadId) {
-      const configDir = target.runtimeMeta?.configDir ?? null
-      const key = `${configDir ?? 'default'}:${target.nativeThreadId}`
-      if (seenTranscripts.has(key) || !claudeDriver?.reclaimTranscript) continue
-      seenTranscripts.add(key)
-      try {
-        removed.push(...(await claudeDriver.reclaimTranscript(target.id, target.nativeThreadId, configDir)))
-      } catch (error) {
-        logger.warn('Scoped Claude autoGC failed — retained for periodic sweep', {
-          contextId: target.id,
-          nativeThreadId: target.nativeThreadId,
           error
         })
       }

@@ -90,7 +90,7 @@ describe('useOpenClawGatewayController', () => {
       useOpenClawGatewayController({
         selectedCliTool: CodeCli.OPENCLAW,
         enabledProvider,
-        currentProviderConfig: { modelId: 'anthropic::claude-sonnet-4-5' },
+        currentProviderConfig: { modelId: 'openai::gpt-4o' },
         upsertProviderConfig: vi.fn(),
         setCurrentProvider: vi.fn()
       })
@@ -147,7 +147,7 @@ describe('useOpenClawGatewayController', () => {
       useOpenClawGatewayController({
         selectedCliTool: CodeCli.OPENCLAW,
         enabledProvider,
-        currentProviderConfig: { modelId: 'anthropic::claude-sonnet-4-5' },
+        currentProviderConfig: { modelId: 'openai::gpt-4o' },
         upsertProviderConfig: vi.fn(),
         setCurrentProvider: vi.fn()
       })
@@ -175,7 +175,7 @@ describe('useOpenClawGatewayController', () => {
       useOpenClawGatewayController({
         selectedCliTool: CodeCli.OPENCLAW,
         enabledProvider,
-        currentProviderConfig: { modelId: 'anthropic::claude-sonnet-4-5' },
+        currentProviderConfig: { modelId: 'openai::gpt-4o' },
         upsertProviderConfig: vi.fn(),
         setCurrentProvider: vi.fn()
       })
@@ -186,7 +186,7 @@ describe('useOpenClawGatewayController', () => {
     })
 
     expect(mocks.requestMock).toHaveBeenCalledWith('openclaw.sync_config', {
-      uniqueModelId: 'anthropic::claude-sonnet-4-5',
+      uniqueModelId: 'openai::gpt-4o',
       port: 18888
     })
   })
@@ -196,7 +196,7 @@ describe('useOpenClawGatewayController', () => {
       useOpenClawGatewayController({
         selectedCliTool: CodeCli.OPENCLAW,
         enabledProvider,
-        currentProviderConfig: { modelId: 'anthropic::claude-sonnet-4-5' },
+        currentProviderConfig: { modelId: 'openai::gpt-4o' },
         upsertProviderConfig: vi.fn(),
         setCurrentProvider: vi.fn()
       })
@@ -221,7 +221,7 @@ describe('useOpenClawGatewayController', () => {
       useOpenClawGatewayController({
         selectedCliTool: CodeCli.OPENCLAW,
         enabledProvider,
-        currentProviderConfig: { modelId: 'anthropic::claude-sonnet-4-5' },
+        currentProviderConfig: { modelId: 'openai::gpt-4o' },
         upsertProviderConfig: vi.fn(),
         setCurrentProvider: vi.fn()
       })

@@ -138,7 +138,7 @@ function resolvePermissionMode(mode: AgentPermissionMode, agentType: AgentType):
     )
   }
   const allowed = AGENT_RUNTIME_CAPABILITIES[agentType].permissionModes.filter((m) => m !== 'bypassPermissions')
-  if (!allowed.includes(mode)) {
+  if (!allowed.includes(mode as (typeof allowed)[number])) {
     throw new Error(
       `Permission mode '${mode}' is not available for ${agentType} Agents. Use one of: ${allowed.join(', ')}.`
     )

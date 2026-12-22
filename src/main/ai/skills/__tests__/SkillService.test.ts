@@ -134,7 +134,7 @@ describe('SkillService', () => {
   async function seedAgent() {
     await dbh.db.insert(agentTable).values({
       id: AGENT_ID,
-      type: 'claude-code',
+      type: 'local',
       name: 'Test Agent',
       instructions: 'You are a helpful assistant.',
       model: null,

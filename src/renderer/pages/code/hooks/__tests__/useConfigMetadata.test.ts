@@ -88,7 +88,7 @@ describe('useConfigMetadata.gatewayModelsById', () => {
     modelRecords.push(routableModel, nonChatModel, disabledProviderModel, externalProviderModel)
 
     const { result } = renderHook(() =>
-      useConfigMetadata(CodeCli.CLAUDE_CODE, [apiKeyProvider, disabledProvider, oauthProvider])
+      useConfigMetadata(CodeCli.OPENAI_CODEX, [apiKeyProvider, disabledProvider, oauthProvider])
     )
 
     expect([...result.current.gatewayModelsById.keys()]).toEqual([routableModel.id])
@@ -99,7 +99,7 @@ describe('useConfigMetadata.gatewayModelsById', () => {
     modelRecords.push(routableModel)
     MockUsePreferenceUtils.setPreferenceValue('chat.default_model_id', routableModel.id)
 
-    const { result, rerender } = renderHook(() => useConfigMetadata(CodeCli.CLAUDE_CODE, [apiKeyProvider]))
+    const { result, rerender } = renderHook(() => useConfigMetadata(CodeCli.OPENAI_CODEX, [apiKeyProvider]))
 
     expect(result.current.defaultGatewayModelId).toBe(routableModel.id)
 
@@ -112,7 +112,7 @@ describe('useConfigMetadata.gatewayModelsById', () => {
 
 describe('useConfigMetadata.filterProviders', () => {
   it('drops login-based (OAuth/external-cli) providers while keeping api-key providers', () => {
-    const { result } = renderHook(() => useConfigMetadata(CodeCli.CLAUDE_CODE, []))
+    const { result } = renderHook(() => useConfigMetadata(CodeCli.OPENAI_CODEX, []))
 
     const filtered = result.current.filterProviders([oauthProvider, apiKeyProvider])
 
@@ -121,7 +121,7 @@ describe('useConfigMetadata.filterProviders', () => {
 
   it('filters providers for the tool supplied by the current owner', () => {
     const { result, rerender } = renderHook(({ tool }: { tool: CodeCli }) => useConfigMetadata(tool, []), {
-      initialProps: { tool: CodeCli.CLAUDE_CODE }
+      initialProps: { tool: CodeCli.OPENAI_CODEX }
     })
 
     expect(result.current.filterProviders([apiKeyProvider])).toEqual([apiKeyProvider])
@@ -138,7 +138,7 @@ describe('useConfigMetadata.makeModelFilter (gateway)', () => {
     // Claude Code tool, but a non-Anthropic (OpenAI-style) model must still pass:
     // the gateway does dialect conversion, so the per-tool/provider scope is dropped.
     const { result } = renderHook(() =>
-      useConfigMetadata(CodeCli.CLAUDE_CODE, [enabledProvider('deepseek'), enabledProvider('openai')])
+      useConfigMetadata(CodeCli.OPENAI_CODEX, [enabledProvider('deepseek'), enabledProvider('openai')])
     )
     const filter = result.current.makeModelFilter(CLI_API_GATEWAY_PROVIDER_ID)
 
@@ -148,7 +148,7 @@ describe('useConfigMetadata.makeModelFilter (gateway)', () => {
 
   it('excludes embedding / rerank / image-generation models (the gateway cannot chat-route them)', () => {
     const { result } = renderHook(() =>
-      useConfigMetadata(CodeCli.CLAUDE_CODE, [enabledProvider('openai'), enabledProvider('jina')])
+      useConfigMetadata(CodeCli.OPENAI_CODEX, [enabledProvider('openai'), enabledProvider('jina')])
     )
     const filter = result.current.makeModelFilter(CLI_API_GATEWAY_PROVIDER_ID)
 
@@ -158,7 +158,9 @@ describe('useConfigMetadata.makeModelFilter (gateway)', () => {
   })
 
   it('excludes the CherryAI managed default model (not routable through the gateway)', () => {
-    const { result } = renderHook(() => useConfigMetadata(CodeCli.CLAUDE_CODE, [enabledProvider(CHERRYAI_PROVIDER_ID)]))
+    const { result } = renderHook(() =>
+      useConfigMetadata(CodeCli.OPENAI_CODEX, [enabledProvider(CHERRYAI_PROVIDER_ID)])
+    )
     const filter = result.current.makeModelFilter(CLI_API_GATEWAY_PROVIDER_ID)
 
     expect(filter(model(CHERRYAI_PROVIDER_ID, CHERRYAI_DEFAULT_MODEL_ID))).toBe(false)
@@ -184,7 +186,7 @@ describe('useConfigMetadata.makeModelFilter (gateway)', () => {
   // and transcription models would reach the chat runtime and fail).
   it('excludes non-chat audio/video generation and transcription models', () => {
     const { result } = renderHook(() =>
-      useConfigMetadata(CodeCli.CLAUDE_CODE, [
+      useConfigMetadata(CodeCli.OPENAI_CODEX, [
         enabledProvider('elevenlabs'),
         enabledProvider('openai'),
         enabledProvider('kling')
@@ -198,7 +200,7 @@ describe('useConfigMetadata.makeModelFilter (gateway)', () => {
   })
 
   it('excludes models of a provider id containing ":" (cannot round-trip the gateway address)', () => {
-    const { result } = renderHook(() => useConfigMetadata(CodeCli.CLAUDE_CODE, [enabledProvider('corp:west')]))
+    const { result } = renderHook(() => useConfigMetadata(CodeCli.OPENAI_CODEX, [enabledProvider('corp:west')]))
     const filter = result.current.makeModelFilter(CLI_API_GATEWAY_PROVIDER_ID)
 
     expect(filter(model('corp:west', 'gpt-4o'))).toBe(false)

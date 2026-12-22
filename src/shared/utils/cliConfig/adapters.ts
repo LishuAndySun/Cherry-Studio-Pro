@@ -6,7 +6,6 @@ import { CodeCli, normalizeDeepSeekHarnessSettings } from '@shared/types/codeCli
 import { formatApiHost } from '@shared/utils/api'
 
 import {
-  buildClaudeConfig,
   buildCodexAuthConfig,
   buildCodexConfig,
   buildHermesEnvConfig,
@@ -59,20 +58,11 @@ import {
 import {
   applyManagedJsonSettings,
   applyManagedTomlSettings,
-  CLAUDE_MANAGED_ENV_KEYS,
-  CLAUDE_MANAGED_PERMISSION_KEYS,
-  CLAUDE_MANAGED_TOP_LEVEL_KEYS,
   CODEX_CHERRY_MODEL_KEYS,
   QWEN_MANAGED_SETTINGS_KEYS
 } from './managedKeys'
 import { buildCodexOwnLoginConfig, buildKimiOwnLoginConfig, buildQwenOwnLoginConfig } from './ownLogin'
-import {
-  codexConfigToPermissionMode,
-  isClaudePermissionMode,
-  isClaudeReasoningEffort,
-  isCodexReasoningEffort,
-  isOpenCodePermissionMode
-} from './permissionModes'
+import { codexConfigToPermissionMode, isCodexReasoningEffort, isOpenCodePermissionMode } from './permissionModes'
 import { poolsideAdapter } from './poolside'
 import {
   HERMES_API_MODES,
@@ -80,7 +70,6 @@ import {
   type MinimaxApi,
   modelSupportsReasoningEffort,
   openCodeNpmInfoFromNpmPackage,
-  resolveClaudeBaseUrl,
   resolveCodexBaseUrl,
   resolveHermesProviderInfo,
   resolveMinimaxProviderInfo,
@@ -89,7 +78,6 @@ import {
   resolvePiProviderInfo
 } from './resolvers'
 import {
-  sanitizeClaudeConfigBlob,
   sanitizeCodexConfigBlob,
   sanitizeKimiConfigBlob,
   sanitizeOpenCodeConfigBlob,
@@ -239,7 +227,7 @@ function minimaxManagedProviderKey(document: Document): string | undefined {
 
 function minimaxManagedApi(document: Document, providerKey: string): MinimaxApi {
   const api = document.getIn(['custom_provider', providerKey, 'api'])
-  return api === 'openai-completions' || api === 'openai-responses' ? api : 'anthropic-messages'
+  return api === 'openai-responses' ? api : 'openai-completions'
 }
 
 /** Delete every Cherry-managed `custom_provider` entry; returns the deleted keys. */
@@ -289,113 +277,6 @@ function clearMinimaxConfig(content: string): string | null {
     document.delete('defaultModel')
   }
   return document.toString()
-}
-
-const claudeAdapter: CliConfigAdapter = {
-  targets: getCliConfigTargets(CodeCli.CLAUDE_CODE),
-  providerBaseUrls: (provider) => [normalizeUrl(resolveClaudeBaseUrl(provider))].filter(Boolean),
-  sanitize: sanitizeClaudeConfigBlob,
-  async buildDraft(args, context, reader) {
-    const { provider, apiKey, model, configBlob } = context
-    const read = await readConfigFilesForDraft(reader, this.targets, args.files)
-    const existing = readAndParseDraftFile('claude-settings', parseJsonOrThrow, args.files, read)
-    const baseUrl = resolveClaudeBaseUrl(provider)
-    return [
-      makeDraftFile(
-        'claude-settings',
-        renderJsonFile(
-          buildClaudeConfig(existing, configBlob, {
-            apiKey,
-            baseUrl,
-            model,
-            writePrimaryModel: args.writePrimaryModel
-          })
-        ),
-        read
-      )
-    ]
-  },
-  assertCredentials(context) {
-    if (!context.apiKey) throw new Error('Claude Code config is missing the API key')
-  },
-  async buildOwnLoginDraft(configBlob, reader) {
-    const read = await reader(['claude-settings'])
-    const existing = readAndParseDraftFile('claude-settings', parseJsonOrThrow, undefined, read)
-    return [
-      makeDraftFile(
-        'claude-settings',
-        renderJsonFile(
-          buildClaudeConfig(existing, configBlob, { apiKey: '', baseUrl: '', model: '', writePrimaryModel: false })
-        ),
-        read
-      )
-    ]
-  },
-  updateDraftConfig(files, connection, configBlob) {
-    const settings = parseJsonOrThrow(getDraftFile(files, 'claude-settings')?.content ?? '')
-    return replaceDraftContent(
-      files,
-      'claude-settings',
-      renderJsonFile(
-        buildClaudeConfig(settings, configBlob, {
-          apiKey: connection.apiKey ?? '',
-          baseUrl: connection.baseUrl ?? '',
-          model: connection.model ?? ''
-        })
-      )
-    )
-  },
-  async buildClearFiles(reader) {
-    const read = await reader(this.targets)
-    const existing = readValidatedJsonOrNull('claude-settings', read, 'Claude Code settings')
-    if (!existing) return []
-    const next: Record<string, any> = { ...existing }
-    for (const key of CLAUDE_MANAGED_TOP_LEVEL_KEYS) delete next[key]
-    if (next.permissions && typeof next.permissions === 'object') {
-      const permissions = { ...(next.permissions as Record<string, any>) }
-      for (const key of CLAUDE_MANAGED_PERMISSION_KEYS) delete permissions[key]
-      if (Object.keys(permissions).length > 0) next.permissions = permissions
-      else delete next.permissions
-    }
-    if (next.env && typeof next.env === 'object') {
-      const env = { ...(next.env as Record<string, any>) }
-      for (const key of CLAUDE_MANAGED_ENV_KEYS) delete env[key]
-      next.env = env
-    }
-    return [{ target: 'claude-settings', content: renderJsonFile(next) }]
-  },
-  extractConnection(files) {
-    const settings = parseJsonOrThrow(getDraftFile(files, 'claude-settings')?.content ?? '')
-    const env = asRecord(settings.env)
-    return {
-      baseUrl: stringValue(env.ANTHROPIC_BASE_URL),
-      apiKey: stringValue(env.ANTHROPIC_AUTH_TOKEN) ?? stringValue(env.ANTHROPIC_API_KEY),
-      model: stringValue(env.ANTHROPIC_MODEL)
-    }
-  },
-  extractConfig(files) {
-    const settings = parseJsonOrThrow(getDraftFile(files, 'claude-settings')?.content ?? '')
-    const out: Record<string, any> = {}
-    for (const key of CLAUDE_MANAGED_TOP_LEVEL_KEYS) {
-      if (key === 'effortLevel') {
-        if (isClaudeReasoningEffort(settings[key])) out[key] = settings[key]
-      } else if (settings[key] !== undefined) out[key] = settings[key]
-    }
-    const permissions = asRecord(settings.permissions)
-    for (const key of CLAUDE_MANAGED_PERMISSION_KEYS) {
-      if (key === 'defaultMode' && isClaudePermissionMode(permissions[key])) {
-        out.permissions = { ...asRecord(out.permissions), [key]: permissions[key] }
-      }
-    }
-    const env = { ...asRecord(settings.env) }
-    for (const key of ['ANTHROPIC_BASE_URL', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL']) {
-      delete env[key]
-    }
-    for (const key of CLAUDE_MANAGED_ENV_KEYS) {
-      if (env[key] !== undefined) out.env = { ...asRecord(out.env), [key]: env[key] }
-    }
-    return out
-  }
 }
 
 const codexAdapter: CliConfigAdapter = {
@@ -523,10 +404,6 @@ function createOpenCodeAdapter(tool: CodeCli.OPEN_CODE | 'kilo'): CliConfigAdapt
     async buildDraft(args, context, reader) {
       const { provider, apiKey, model, modelLabel, modelRecord, configBlob } = context
       const npmInfo = resolveOpenCodeNpmInfo(provider, modelRecord?.endpointTypes)
-      // formatApiHost appends /v1 even for anthropic-messages — unlike Claude Code's
-      // bare ANTHROPIC_BASE_URL (the Claude binary adds /v1/messages itself), the
-      // @ai-sdk/anthropic package OpenCode loads expects the /v1 in baseURL and only
-      // appends /messages.
       const baseUrl = formatApiHost(provider.endpointConfigs?.[npmInfo.endpointType]?.baseUrl ?? '')
       const read = await readConfigFilesForDraft(reader, this.targets, args.files)
       const existing = readAndParseDraftFile(target, parseJsonOrThrow, args.files, read)
@@ -1090,7 +967,6 @@ const minimaxAdapter: CliConfigAdapter = {
  */
 export const CLI_CONFIG_ADAPTERS: Record<ModelConfiguredCli, CliConfigAdapter> = {
   poolside: poolsideAdapter,
-  [CodeCli.CLAUDE_CODE]: claudeAdapter,
   [CodeCli.OPENAI_CODEX]: codexAdapter,
   [CodeCli.OPEN_CODE]: createOpenCodeAdapter(CodeCli.OPEN_CODE),
   kilo: createOpenCodeAdapter('kilo'),

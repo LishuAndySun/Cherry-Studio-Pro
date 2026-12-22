@@ -243,7 +243,7 @@ describe('writeCliConfigFiles', () => {
     const original = '{"model":"previous","env":{"ANTHROPIC_AUTH_TOKEN":"keep"}}'
     await writeFile(claudeSettings(), original)
     await expect(
-      writeCliConfigFiles(CodeCli.CLAUDE_CODE, [{ target: 'claude-settings', content: '{"model":"next"}' }], () => {
+      writeCliConfigFiles(CodeCli.OPENAI_CODEX, [{ target: 'codex-auth', content: '{"model":"next"}' }], () => {
         throw new Error('Database write failed')
       })
     ).rejects.toThrow('Database write failed')
@@ -324,7 +324,7 @@ describe('writeCliConfigFiles', () => {
   })
 
   it('rejects a target that is not a config file of the tool, writing nothing', async () => {
-    await expect(writeCliConfigFiles(CodeCli.CLAUDE_CODE, [{ target: 'codex-auth', content: '{}' }])).rejects.toThrow(
+    await expect(writeCliConfigFiles(CodeCli.OPENAI_CODEX, [{ target: 'codex-auth', content: '{}' }])).rejects.toThrow(
       'codex-auth is not a config file of claude-code'
     )
     expect(atomicWriteFile).not.toHaveBeenCalled()
@@ -332,9 +332,9 @@ describe('writeCliConfigFiles', () => {
 
   it('rejects a duplicate target in one batch, writing nothing', async () => {
     await expect(
-      writeCliConfigFiles(CodeCli.CLAUDE_CODE, [
-        { target: 'claude-settings', content: '{}' },
-        { target: 'claude-settings', content: '{"a":1}' }
+      writeCliConfigFiles(CodeCli.OPENAI_CODEX, [
+        { target: 'codex-auth', content: '{}' },
+        { target: 'codex-auth', content: '{"a":1}' }
       ])
     ).rejects.toThrow('Duplicate config target: claude-settings')
     expect(atomicWriteFile).not.toHaveBeenCalled()
@@ -378,9 +378,7 @@ describe('writeCliConfigFiles', () => {
     // "file missing" (which would delete it during a later rollback).
     await mkdir(claudeSettings(), { recursive: true })
 
-    await expect(
-      writeCliConfigFiles(CodeCli.CLAUDE_CODE, [{ target: 'claude-settings', content: '{}' }])
-    ).rejects.toThrow()
+    await expect(writeCliConfigFiles(CodeCli.OPENAI_CODEX, [{ target: 'codex-auth', content: '{}' }])).rejects.toThrow()
     expect(atomicWriteFile).not.toHaveBeenCalled()
     expect(remove).not.toHaveBeenCalled()
     expect((await stat(claudeSettings())).isDirectory()).toBe(true)
@@ -474,8 +472,8 @@ describe('readCliConfigFiles', () => {
     await mkdir(path.dirname(claudeSettings()), { recursive: true })
     await writeFile(claudeSettings(), '{"env":{}}\n')
 
-    await expect(readCliConfigFiles(['claude-settings'])).resolves.toEqual([
-      { target: 'claude-settings', path: claudeSettings(), content: '{"env":{}}\n' }
+    await expect(readCliConfigFiles(['codex-auth'])).resolves.toEqual([
+      { target: 'codex-auth', path: claudeSettings(), content: '{"env":{}}\n' }
     ])
   })
 
@@ -490,14 +488,14 @@ describe('readCliConfigFiles', () => {
   })
 
   it('maps a missing file to content null while still resolving its path', async () => {
-    await expect(readCliConfigFiles(['claude-settings'])).resolves.toEqual([
-      { target: 'claude-settings', path: claudeSettings(), content: null }
+    await expect(readCliConfigFiles(['codex-auth'])).resolves.toEqual([
+      { target: 'codex-auth', path: claudeSettings(), content: null }
     ])
   })
 
   it('rejects on a non-ENOENT read error (EISDIR) instead of treating it as missing', async () => {
     await mkdir(claudeSettings(), { recursive: true })
 
-    await expect(readCliConfigFiles(['claude-settings'])).rejects.toThrow()
+    await expect(readCliConfigFiles(['codex-auth'])).rejects.toThrow()
   })
 })

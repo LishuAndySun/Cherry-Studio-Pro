@@ -31,7 +31,7 @@ export type ProviderEdition = z.infer<typeof ProviderEditionSchema>
  * Ark's `fast`), so a new vendor never has to expand this enum: enum expansion
  * is a breaking wire change, an optional field is not.
  */
-export const FastModeTransportSchema = z.enum(['openai-priority', 'claude-code'])
+export const FastModeTransportSchema = z.enum(['openai-priority'])
 
 export const ServiceTierSelectionSchema = z.enum(['standard', 'auto', 'fast', 'flex'])
 
@@ -86,8 +86,7 @@ export const ServerToolConfigSchema = z.object({
   endpointTypes: looseArray(EndpointTypeSchema).optional(),
   /**
    * Vendor families the host actually serves the tool for, when narrower than
-   * the tool's model eligibility (e.g. Vertex url-context is Gemini-only: the
-   * vertex-anthropic SDK exposes no webFetch tool). Absent ⇒ no narrowing.
+   * the tool's model eligibility (e.g. Vertex url-context is Gemini-only). Absent ⇒ no narrowing.
    */
   vendors: looseArray(z.enum(Object.keys(VENDOR_PATTERNS) as [VendorKey, ...VendorKey[]])).optional()
 })
@@ -113,7 +112,6 @@ const reasoningFormat = <T extends string>(type: T) =>
 export const ProviderReasoningFormatSchema = z.discriminatedUnion('type', [
   reasoningFormat('openai-chat'),
   reasoningFormat('openai-responses'),
-  reasoningFormat('anthropic'),
   reasoningFormat('gemini'),
   reasoningFormat('ollama'),
   reasoningFormat('none')
@@ -246,7 +244,7 @@ export const ProviderConfigSchema = z
      * - `'api-key'` — user-entered key (the api-key/host inputs).
      * - `'oauth'` — app-managed OAuth session the app holds and refreshes.
      * - `'external-cli'` — credential lives in an external CLI's store and only
-     *   works through that CLI's runtime (e.g. `claude-code`); drives env
+     *   works through that CLI's runtime; drives env
      *   stripping and chat-picker hiding.
      *
      * Absent ⇒ the default `['api-key']`. "Login-based" (suppress the api-key

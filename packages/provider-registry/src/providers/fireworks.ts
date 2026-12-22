@@ -1,33 +1,9 @@
 import type { ReasoningEffort } from '../schemas/enums'
 import type { ReasoningSupport } from '../schemas/model'
 import type { ProviderModelOverride } from '../schemas/provider-models'
-import type { ReasoningWireProfile } from '../schemas/reasoningWire'
 import { defineProvider, type ProviderModelTemplate } from './types'
 
-const FIREWORKS_ENDPOINTS = ['openai-responses', 'anthropic-messages', 'openai-chat-completions'] as const
-
-// Fireworks does not support Anthropic adaptive thinking. Enabled thinking
-// requires a budget of at least 1024 tokens; output_config.effort controls the
-// actual effort tier, with max normalized to high by Fireworks.
-const anthropicWire: ReasoningWireProfile = {
-  off: {
-    operations: [{ target: 'thinking.type', value: { source: 'literal', value: 'disabled' } }]
-  },
-  auto: {
-    operations: [
-      { target: 'thinking.type', value: { source: 'literal', value: 'enabled' } },
-      { target: 'thinking.budgetTokens', value: { source: 'literal', value: 1024 } }
-    ]
-  },
-  effort: {
-    operations: [
-      { target: 'thinking.type', value: { source: 'literal', value: 'enabled' } },
-      { target: 'thinking.budgetTokens', value: { source: 'literal', value: 1024 } },
-      { target: 'effort', value: { source: 'effort' } }
-    ],
-    effortMap: { max: 'high' }
-  }
-}
+const FIREWORKS_ENDPOINTS = ['openai-responses', 'openai-chat-completions'] as const
 
 const toggleSupport: ReasoningSupport = {
   controls: [{ kind: 'toggle' }]
@@ -42,7 +18,6 @@ const adjustableSupport = (values: ReasoningEffort[]): ReasoningSupport => ({
 })
 
 const reasoningContracts = (support: ReasoningSupport): ProviderModelOverride['reasoningContracts'] => ({
-  'anthropic-messages': { support },
   'openai-chat-completions': { support },
   'openai-responses': { support }
 })
@@ -112,11 +87,6 @@ export default defineProvider({
   availableInEditions: ['global'],
   defaultChatEndpoint: 'openai-responses',
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'anthropic',
-      baseUrl: 'https://api.fireworks.ai/inference',
-      reasoningFormat: { type: 'anthropic', wire: anthropicWire }
-    },
     'openai-chat-completions': {
       adapterFamily: 'openai-compatible',
       baseUrl: 'https://api.fireworks.ai/inference',

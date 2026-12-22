@@ -184,12 +184,7 @@ export class AgentSessionForkOperations {
           JSON.stringify(bindings)
         )
           throw new AgentSessionEditError('history_changed')
-        // The first Claude binding can be anchored to the reply being deleted below.
-        const sourceHead = agent?.type === 'claude-code' && prefix.length === 0 && getAgentSessionHead(tx, sessionId)
-        const sourceBackendId = sourceHead
-          ? agentSessionContextService.resolveBranchContextTx(tx, sessionId, sourceHead, 'claude-code').branchContext
-              ?.row.id
-          : undefined
+        const sourceBackendId = undefined
         orphanedContexts = agentSessionMessageService.replaceEditBranchTx(tx, sessionId, source.plan)
         const result = persist(tx, nativeSessionId, nativeContextId, sourceBackendId)
         if (resources) {

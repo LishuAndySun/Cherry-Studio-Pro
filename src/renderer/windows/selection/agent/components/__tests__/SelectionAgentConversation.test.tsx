@@ -89,7 +89,7 @@ function renderConversation(firstMessage: ComposerSerializedDraft = QUOTE_DRAFT)
 describe('SelectionAgentConversation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.agent = { id: 'agent-1', name: 'Dev', type: 'claude-code', model: 'openai::gpt-5', modelName: 'GPT-5' }
+    mocks.agent = { id: 'agent-1', name: 'Dev', type: 'local', model: 'openai::gpt-5', modelName: 'GPT-5' }
     mocks.sessionModel = undefined
     mocks.model = { id: 'openai::gpt-5' }
     mocks.status = undefined
@@ -144,7 +144,7 @@ describe('SelectionAgentConversation', () => {
   })
 
   it('holds the first message while the agent has no model, then sends it once one is set', () => {
-    mocks.agent = { id: 'agent-1', name: 'Cherry Assistant', type: 'claude-code', model: null, modelName: null }
+    mocks.agent = { id: 'agent-1', name: 'Cherry Assistant', type: 'local', model: null, modelName: null }
     mocks.model = undefined
     const { rerender } = renderConversation({ text: 'Summarize this', tokens: [] })
 

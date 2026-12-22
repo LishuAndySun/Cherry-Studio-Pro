@@ -13,6 +13,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const ENDPOINT_TYPE = {
+  /** Persisted endpoint key retained for importing legacy provider settings. */
   ANTHROPIC_MESSAGES: 'anthropic-messages',
   GOOGLE_GENERATE_CONTENT: 'google-generate-content',
   JINA_RERANK: 'jina-rerank',

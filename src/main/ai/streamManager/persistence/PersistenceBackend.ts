@@ -8,7 +8,7 @@
  * never synthesise UIMessages or repeat projection logic.
  */
 
-import { hasAnthropicThinkingCredential } from '@main/ai/messages/anthropicThinking'
+import { hasRetiredThinkingCredential } from '@main/ai/messages/legacyThinking'
 import type { CherryMessagePart, CherryUIMessage, MessageRuntimeStatsInput } from '@shared/data/types/message'
 import type { UniqueModelId } from '@shared/data/types/model'
 import {
@@ -120,7 +120,7 @@ export function dropEmptyContentParts(parts: CherryMessagePart[]): CherryMessage
     const reasoningDetails = part.providerMetadata?.openrouter?.reasoning_details
     if (
       part.type === 'reasoning' &&
-      (hasAnthropicThinkingCredential(part.providerMetadata) ||
+      (hasRetiredThinkingCredential(part.providerMetadata) ||
         (Array.isArray(reasoningDetails) && reasoningDetails.length > 0) ||
         Object.values(part.providerMetadata ?? {}).some(
           ({ reasoningEncryptedContent }) =>

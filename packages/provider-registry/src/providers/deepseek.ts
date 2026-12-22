@@ -61,10 +61,6 @@ export default defineProvider({
   availableInEditions: ['global', 'cn'],
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'anthropic',
-      baseUrl: 'https://api.deepseek.com/anthropic'
-    },
     'openai-chat-completions': {
       adapterFamily: 'deepseek',
       baseUrl: 'https://api.deepseek.com',
@@ -103,7 +99,7 @@ export default defineProvider({
   overrides: [
     {
       apiModelId: 'deepseek-flash',
-      endpointTypes: ['openai-responses', 'openai-chat-completions', 'anthropic-messages'],
+      endpointTypes: ['openai-responses', 'openai-chat-completions'],
       pricing: v4FlashPeakPricing,
       reasoningContracts: {
         'openai-chat-completions': { wire: v4ChatEffortWire },
@@ -125,7 +121,7 @@ export default defineProvider({
     },
     {
       apiModelId: 'deepseek-v4-pro',
-      endpointTypes: ['openai-responses', 'openai-chat-completions', 'anthropic-messages'],
+      endpointTypes: ['openai-responses', 'openai-chat-completions'],
       limits: { maxOutputTokens: 384000 },
       pricing: v4ProPeakPricing,
       reasoningContracts: {

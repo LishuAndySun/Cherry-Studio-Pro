@@ -21,7 +21,6 @@ import type {
   AgentSystemPromptPreview
 } from '@shared/ipc/schemas/agent'
 
-import { buildClaudeAgentPrompt } from './claudeCode'
 import { buildDurablePrompt } from './piDurable/durablePrompt'
 import { loadPiSdk } from './piDurable/piSdk'
 
@@ -78,8 +77,6 @@ export async function previewAgentSystemPrompt(draft: AgentSystemPromptDraft): P
     configuration: {
       ...stored?.configuration,
       language: draft.language,
-      claude_code_native_prompt_enabled:
-        draft.claudeCodeNativePromptEnabled ?? stored?.configuration?.claude_code_native_prompt_enabled,
       prompt_overrides: undefined
     }
   }
@@ -93,16 +90,6 @@ export async function previewAgentSystemPrompt(draft: AgentSystemPromptDraft): P
     effectiveLanguage: getEffectiveAgentLanguage(agent),
     instructionsSlot: AGENT_INSTRUCTIONS_SLOT
   }
-  if (agent.type === 'claude-code') {
-    const { blocks } = await buildClaudeAgentPrompt({ ...options, cwd })
-    return {
-      blocks: blocks.some((block) => block.key === 'cwd')
-        ? blocks
-        : [{ key: 'cwd', kind: 'live', text: cwd }, ...blocks],
-      builtinInstructions
-    }
-  }
-
   const piOptions = {
     ...options,
     channelLinked: false,

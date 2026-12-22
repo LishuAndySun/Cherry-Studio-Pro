@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.mocked(ipcApi.request).mockImplementation(
     async (route) =>
       (route === 'code_cli.read_config'
-        ? { files: [{ target: 'claude-settings', path: '/test/settings.json', content }] }
+        ? { files: [{ target: 'codex-auth', path: '/test/settings.json', content }] }
         : { success: true }) as never
   )
 })
@@ -49,7 +49,7 @@ afterEach(async () => {
 })
 
 it('reads the actual file and saves parameter edits without replacing the selected provider', async () => {
-  render(<LocalAgentCliConfig tool={CodeCli.CLAUDE_CODE} />)
+  render(<LocalAgentCliConfig tool={CodeCli.OPENAI_CODEX} />)
   await userEvent.click(screen.getByRole('button', { name: 'CLI 配置文件' }))
   expect(await screen.findByRole('textbox', { name: 'config' })).toHaveValue(content)
   expect(screen.getByText('推理强度')).toBeVisible()
@@ -59,14 +59,14 @@ it('reads the actual file and saves parameter edits without replacing the select
   await userEvent.click(screen.getByRole('button', { name: '保存' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(ipcApi.request).toHaveBeenLastCalledWith('code_cli.write_config', {
-    cliTool: CodeCli.CLAUDE_CODE,
-    files: [{ target: 'claude-settings', content: next }],
-    expectedFiles: [{ target: 'claude-settings', path: '/test/settings.json', content }]
+    cliTool: CodeCli.OPENAI_CODEX,
+    files: [{ target: 'codex-auth', content: next }],
+    expectedFiles: [{ target: 'codex-auth', path: '/test/settings.json', content }]
   })
 })
 
 it('blocks invalid JSON and requires confirmation before discarding edits', async () => {
-  render(<LocalAgentCliConfig tool={CodeCli.CLAUDE_CODE} />)
+  render(<LocalAgentCliConfig tool={CodeCli.OPENAI_CODEX} />)
   await userEvent.click(screen.getByRole('button', { name: 'CLI 配置文件' }))
   fireEvent.change(await screen.findByRole('textbox', { name: 'config' }), { target: { value: '{invalid' } })
   expect(screen.getByRole('button', { name: '保存' })).toBeDisabled()

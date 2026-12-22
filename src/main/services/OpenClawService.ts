@@ -36,7 +36,7 @@ import { isGatewayRoutableModel, isNonChatModel } from '@shared/utils/model'
 import { isAgentOnlyProvider } from '@shared/utils/provider'
 import { redactSecretText } from '@shared/utils/redaction'
 
-import type { Model, Provider, ProviderType, VertexProvider } from './openClawProviderTypes'
+import type { Model, Provider, VertexProvider } from './openClawProviderTypes'
 import { vertexAiService } from './VertexAiService'
 
 const logger = loggerService.withContext('OpenClawService')
@@ -375,11 +375,9 @@ type OpenClawSyncProvider = Provider & { headers?: Record<string, string> }
 /**
  * OpenClaw API types
  * - 'openai-completions': For OpenAI-compatible chat completions API
- * - 'anthropic-messages': For Anthropic Messages API format
  */
 const OPENCLAW_API_TYPES = {
   OPENAI: 'openai-completions',
-  ANTHROPIC: 'anthropic-messages',
   OPENAI_RESPOSNE: 'openai-responses'
 } as const
 
@@ -397,23 +395,7 @@ const NO_KEY_PLACEHOLDERS: Record<string, string> = {
 /**
  * Providers that always use Anthropic API format
  */
-const ANTHROPIC_ONLY_PROVIDERS: ProviderType[] = ['anthropic', 'vertex-anthropic']
-
-const UNSUPPORTED_SYNC_PROVIDER_IDS = new Set(['azure-openai', 'aws-bedrock', 'vertexai', 'vertex-anthropic'])
-
-/**
- * Endpoint types that use Anthropic API format
- * These are values from model.endpoint_type field
- */
-const ANTHROPIC_ENDPOINT_TYPES = ['anthropic']
-
-/**
- * Check if a model should use Anthropic API based on endpoint_type
- */
-function isAnthropicEndpointType(model: Model): boolean {
-  const endpointType = model.endpoint_type
-  return endpointType ? ANTHROPIC_ENDPOINT_TYPES.includes(endpointType) : false
-}
+const UNSUPPORTED_SYNC_PROVIDER_IDS = new Set(['azure-openai', 'aws-bedrock', 'vertexai'])
 
 interface GatewayLaunch {
   configPath: AbsoluteFilePath
@@ -1638,10 +1620,6 @@ export class OpenClawService extends BaseService {
         name: provider.name,
         apiKey,
         apiHost,
-        anthropicApiHost:
-          endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES
-            ? provider.endpointConfigs?.[ENDPOINT_TYPE.ANTHROPIC_MESSAGES]?.baseUrl
-            : undefined,
         models: models
           .filter(
             (model) =>
@@ -1686,9 +1664,6 @@ export class OpenClawService extends BaseService {
   private toOpenClawProviderType(providerType: string, endpointType: EndpointType): Provider['type'] {
     if (endpointType === ENDPOINT_TYPE.OPENAI_RESPONSES) {
       return 'openai-response'
-    }
-    if (endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
-      return 'anthropic'
     }
     if (endpointType === ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT) {
       return 'gemini'
@@ -1775,9 +1750,6 @@ export class OpenClawService extends BaseService {
   }
 
   private toOpenClawEndpointType(endpointType?: EndpointType): Model['endpoint_type'] {
-    if (endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
-      return 'anthropic'
-    }
     if (endpointType === ENDPOINT_TYPE.OPENAI_RESPONSES) {
       return 'openai-response'
     }
@@ -1837,7 +1809,7 @@ export class OpenClawService extends BaseService {
     // Determine the API type based on model, not provider type
     // Mixed providers (cherryin, aihubmix, etc.) can have both OpenAI and Anthropic endpoints
     const apiType = this.determineApiType(provider, primaryModel)
-    const baseUrl = this.getBaseUrlForApiType(provider, apiType)
+    const baseUrl = this.getBaseUrlForApiType(provider)
 
     // Get API key - for vertexai, get access token from VertexAiService
     // If multiple API keys are configured (comma-separated), use the first one
@@ -1987,32 +1959,11 @@ export class OpenClawService extends BaseService {
   }
 
   /**
-   * Determine the API type based on model and provider
-   * This supports mixed providers (cherryin, aihubmix, new-api, etc.) that have both OpenAI and Anthropic endpoints
-   *
-   * Priority order:
-   * 1. Provider type (anthropic, vertex-anthropic always use Anthropic API)
-   * 2. Model endpoint_type (explicit endpoint configuration)
-   * 3. Provider has anthropicApiHost configured
-   * 4. Default to OpenAI-compatible
+   * Determine the API type from the selected model and provider.
    */
   private determineApiType(provider: Provider, model: Model): string {
-    // 1. Check if provider type is always Anthropic
-    if (ANTHROPIC_ONLY_PROVIDERS.includes(provider.type)) {
-      return OPENCLAW_API_TYPES.ANTHROPIC
-    }
-
-    // 2. Check model's endpoint_type (used by new-api and other mixed providers)
-    if (isAnthropicEndpointType(model)) {
-      return OPENCLAW_API_TYPES.ANTHROPIC
-    }
     if (model.endpoint_type === 'openai-response') {
       return OPENCLAW_API_TYPES.OPENAI_RESPOSNE
-    }
-
-    // 3. Check if provider has anthropicApiHost configured
-    if (provider.anthropicApiHost) {
-      return OPENCLAW_API_TYPES.ANTHROPIC
     }
 
     if (provider.type === 'openai-response') {
@@ -2024,16 +1975,9 @@ export class OpenClawService extends BaseService {
   }
 
   /**
-   * Get the appropriate base URL for the given API type
-   * For anthropic-messages, prefer anthropicApiHost if available
-   * For openai-completions, use apiHost with proper formatting
+   * Get the OpenAI compatible base URL.
    */
-  private getBaseUrlForApiType(provider: Provider, apiType: string): string {
-    if (apiType === OPENCLAW_API_TYPES.ANTHROPIC) {
-      // For Anthropic API type, prefer anthropicApiHost if available
-      const host = provider.anthropicApiHost || provider.apiHost
-      return this.formatAnthropicUrl(host)
-    }
+  private getBaseUrlForApiType(provider: Provider): string {
     // For OpenAI-compatible API type
     return this.formatOpenAIUrl(provider)
   }
@@ -2082,12 +2026,5 @@ export class OpenClawService extends BaseService {
     }
 
     return `${url}/v1`
-  }
-
-  /**
-   * Format URL for Anthropic-compatible APIs (no version suffix needed)
-   */
-  private formatAnthropicUrl(apiHost: string): string {
-    return withoutTrailingSlash(apiHost)
   }
 }

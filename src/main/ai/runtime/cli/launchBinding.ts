@@ -27,28 +27,10 @@ import {
 import { isGatewayRoutableModel } from '@shared/utils/model'
 import { isAgentOnlyProvider } from '@shared/utils/provider'
 
-const GATEWAY_PATHS = ['/v1/chat/completions', '/v1/responses', '/v1/messages']
+const GATEWAY_PATHS = ['/v1/chat/completions', '/v1/responses']
 const GROK_SUMMARY_PATH = `/v1${GROK_SESSION_SUMMARY_PATH}/chat/completions`
 const CODEX_PROVIDER = 'cherry-studio'
 const CODEX_KEY_VARIABLE = 'CHERRY_STUDIO_API_KEY'
-// Blanked so the user's own settings cannot route a bound launch to another provider or add its headers.
-const CLAUDE_PROVIDER_RESETS = [
-  'ANTHROPIC_CUSTOM_HEADERS',
-  'CLAUDE_CODE_USE_BEDROCK',
-  'CLAUDE_CODE_USE_VERTEX',
-  'CLAUDE_CODE_USE_FOUNDRY'
-]
-const CLAUDE_MODEL_ROLES = [
-  'ANTHROPIC_MODEL',
-  'ANTHROPIC_DEFAULT_FABLE_MODEL',
-  'ANTHROPIC_DEFAULT_OPUS_MODEL',
-  'ANTHROPIC_DEFAULT_SONNET_MODEL',
-  'ANTHROPIC_DEFAULT_HAIKU_MODEL',
-  'CLAUDE_CODE_SUBAGENT_MODEL',
-  'CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL',
-  'CLAUDE_CODE_AUTO_MODE_MODEL'
-]
-
 /** A Cherry model bound to one launch: what to add to the process, and how to release it. */
 export interface LaunchModelBinding {
   model: string
@@ -146,11 +128,7 @@ async function renderDrafts(
   }
   try {
     adapter.assertCredentials(context)
-    const drafts = await adapter.buildDraft(
-      { cliTool: tool, modelId: sourceModelId, writePrimaryModel: true },
-      context,
-      reader
-    )
+    const drafts = await adapter.buildDraft({ cliTool: tool, modelId: sourceModelId }, context, reader)
     validateCliConfigDraftForWrite(drafts)
     return drafts
   } catch (error) {
@@ -205,25 +183,6 @@ async function applyBinding(
 ): Promise<Omit<LaunchModelBinding, 'model' | 'contextWindow'>> {
   const { config, sourceModelId, credential, address, model, env } = input
   const noop = async () => {}
-  if (binding.kind === 'claude-settings') {
-    const settingsEnv: Record<string, string> = {
-      ANTHROPIC_BASE_URL: credential.baseUrl,
-      ANTHROPIC_AUTH_TOKEN: credential.apiKey,
-      ANTHROPIC_API_KEY: '',
-      ...Object.fromEntries(CLAUDE_PROVIDER_RESETS.map((key) => [key, ''])),
-      ...Object.fromEntries(CLAUDE_MODEL_ROLES.map((key) => [key, address]))
-    }
-    if (!input.terminal) return { env: {}, args: [], files: {}, settingsEnv, dispose: noop }
-    const settings = await application
-      .get('LocalAgentOverlayService')
-      .create(undefined, [{ relativePath: 'settings.json', content: JSON.stringify({ env: settingsEnv }) }])
-    return {
-      env: {},
-      args: ['--settings', path.join(settings.home, 'settings.json')],
-      files: {},
-      dispose: settings.dispose
-    }
-  }
   if (binding.kind === 'codex-overrides') {
     const provider = `model_providers.${CODEX_PROVIDER}`
     const overrides = [

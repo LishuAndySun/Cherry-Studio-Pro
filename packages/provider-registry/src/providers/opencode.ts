@@ -1,9 +1,8 @@
 import type { ReasoningEffort } from '../schemas/enums'
 import type { ReasoningSupport } from '../schemas/model'
 import type { ProviderModelOverride } from '../schemas/provider-models'
-import type { ReasoningWireProfile } from '../schemas/reasoningWire'
 import { defineProvider, type ProviderModelTemplate } from './types'
-import { modeWire, openaiResponsesSummaryWire } from './wires'
+import { openaiResponsesSummaryWire } from './wires'
 
 const fixedSupport: ReasoningSupport = { controls: [] }
 
@@ -11,19 +10,6 @@ const effortSupport = (values: ReasoningEffort[], defaultEffort?: ReasoningEffor
   controls: [{ kind: 'effort', values, ...(defaultEffort ? { default: defaultEffort } : {}) }],
   ...(defaultEffort ? { defaultEffort } : {})
 })
-
-const minimaxM3Wire: ReasoningWireProfile = modeWire('thinking.type', { off: 'disabled', auto: 'adaptive' })
-
-const qwenBudgetWire: ReasoningWireProfile = {
-  off: { operations: [{ target: 'thinking.type', value: { source: 'literal', value: 'disabled' } }] },
-  effort: {
-    operations: [
-      { target: 'thinking.type', value: { source: 'literal', value: 'enabled' } },
-      { target: 'thinking.budgetTokens', value: { source: 'budget' } }
-    ],
-    budget: { min: 1024, clampToMaxTokens: true, missing: { type: 'omit-mode' } }
-  }
-}
 
 const chatFixedModels = [
   'glm-5',
@@ -74,17 +60,6 @@ const chatEffortModels: Array<{
   { modelId: 'ox-alpha', values: ['low', 'high', 'max'] },
   // Same shape as ox-alpha: unclassified stealth SKU, chat/completions with a printed ladder.
   { modelId: 'omen-alpha', values: ['low', 'high'] }
-]
-
-const anthropicFixedModels = ['minimax-m2-5', 'minimax-m2-7']
-
-const qwenBudgetModels = [
-  { max: 81_920, modelId: 'qwen3-5-plus' },
-  { max: 81_920, modelId: 'qwen3-6-plus' },
-  { max: 262_144, modelId: 'qwen3-7-max' },
-  { max: 262_144, modelId: 'qwen3-7-plus' },
-  { max: 262_144, modelId: 'qwen3-8-flash' },
-  { max: 262_144, modelId: 'qwen3-8-max' }
 ]
 
 const endpointOverrides: ProviderModelTemplate[] = [
@@ -149,34 +124,7 @@ const endpointOverrides: ProviderModelTemplate[] = [
     reasoningContracts: {
       'openai-responses': { support: effortSupport(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']) }
     }
-  },
-  ...anthropicFixedModels.map((modelId) => ({
-    modelId,
-    endpointTypes: ['anthropic-messages' as const],
-    reasoningContracts: {
-      'anthropic-messages': { support: fixedSupport }
-    }
-  })),
-  {
-    modelId: 'minimax-m3',
-    endpointTypes: ['anthropic-messages'],
-    reasoningContracts: {
-      'anthropic-messages': {
-        support: { controls: [{ kind: 'toggle', default: true }] },
-        wire: minimaxM3Wire
-      }
-    }
-  },
-  ...qwenBudgetModels.map(({ max, modelId }) => ({
-    modelId,
-    endpointTypes: ['anthropic-messages' as const],
-    reasoningContracts: {
-      'anthropic-messages': {
-        support: { controls: [{ kind: 'budget' as const, min: 1, max }, { kind: 'toggle' as const }] },
-        wire: qwenBudgetWire
-      }
-    }
-  }))
+  }
 ]
 
 export default defineProvider({
@@ -185,11 +133,6 @@ export default defineProvider({
   availableInEditions: ['global'],
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'anthropic',
-      baseUrl: 'https://opencode.ai/zen/go/v1',
-      reasoningFormat: { type: 'anthropic' }
-    },
     'openai-chat-completions': {
       adapterFamily: 'openai-compatible',
       baseUrl: 'https://opencode.ai/zen/go/v1',

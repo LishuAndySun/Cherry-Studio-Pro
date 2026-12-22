@@ -23,7 +23,7 @@ const provider = { id: 'anthropic', name: 'Anthropic' } as Provider
 function makeArgs(overrides: Partial<ResolveLaunchModelIdArgs> = {}): ResolveLaunchModelIdArgs {
   return {
     enabledProvider: provider,
-    currentProviderConfig: { modelId: 'anthropic::claude-sonnet-4-5' },
+    currentProviderConfig: { modelId: 'openai::gpt-4o' },
     upsertProviderConfig: vi.fn(),
     setCurrentProvider: vi.fn(),
     errorToastKey: 'code.select_provider_model',
@@ -41,7 +41,7 @@ describe('resolveLaunchModelId', () => {
     const args = makeArgs()
 
     await expect(resolveLaunchModelId(args)).resolves.toEqual({
-      uniqueModelId: 'anthropic::claude-sonnet-4-5',
+      uniqueModelId: 'openai::gpt-4o',
       providerId: 'anthropic',
       modelId: 'claude-sonnet-4-5'
     })

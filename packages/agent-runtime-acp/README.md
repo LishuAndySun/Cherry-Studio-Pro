@@ -68,12 +68,11 @@ pnpm test:agent-runtime-acp packages/agent-runtime-acp/tests/runtime.test.ts pac
 The protocol tests use the actual SDK over NDJSON streams and an owned child process. Native acceptance is opt-in and checks the executable package versions. Install the test harnesses outside this workspace so they do not become adapter dependencies:
 
 ```sh
-npm install --prefix /tmp/cherry-acp-native --ignore-scripts @agentclientprotocol/claude-agent-acp@0.101.0 @anthropic-ai/claude-agent-sdk@0.3.318 @google/gemini-cli@0.67.0
-ACP_CLAUDE_BIN=/tmp/cherry-acp-native/node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js \
+npm install --prefix /tmp/cherry-acp-native --ignore-scripts @google/gemini-cli@0.67.0
 ACP_GEMINI_BIN=/tmp/cherry-acp-native/node_modules/@google/gemini-cli/bundle/gemini.js \
 pnpm test:agent-runtime-acp packages/agent-runtime-acp/tests/native.test.ts
 ```
 
-These tests use isolated homes, local model endpoints, synthetic credentials and real native file tools. Each harness must complete a conversation, request tool permission, cancel an in-flight model response, and reload its native history in a fresh process. Claude uses its advertised `default` permission mode; the fixture separately answers native title-generation requests. Gemini 0.67.0 returns `session/load` before finishing replay, so acceptance awaits observed history rather than treating the load response as a complete archive snapshot. This differs from the newer Gemini source pinned in the research note.
+These tests use isolated homes, local model endpoints, synthetic credentials and real native file tools. The harness must complete a conversation, request tool permission, cancel an in-flight model response, and reload its native history in a fresh process. Gemini 0.67.0 returns `session/load` before finishing replay, so acceptance awaits observed history rather than treating the load response as a complete archive snapshot. This differs from the newer Gemini source pinned in the research note.
 
 Native acceptance was run on macOS with Node 24.21.0. It is skipped without the executable variables and on Windows; a skip is not acceptance. These tests do not establish Electron integration, provider installation, account UI, real-provider billing, or Windows packaging.

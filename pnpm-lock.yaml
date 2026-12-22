@@ -186,6 +186,9 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  '@ai-sdk/amazon-bedrock>@ai-sdk/anthropic': '-'
+  '@ai-sdk/google-vertex>@ai-sdk/anthropic': '-'
+  '@earendil-works/pi-ai>@anthropic-ai/sdk': '-'
   '@aiany/sqlite-vec-linux-x64': npm:sqlite-vec-linux-x64@0.1.9
   picomatch: 4.0.4
   concurrently>shell-quote: 1.12.0
@@ -244,23 +247,20 @@ overrides:
   '@ai-sdk/provider-utils': 4.0.64
   '@ai-sdk/google': 3.0.146
   '@ai-sdk/openai': 3.0.137
-  '@ai-sdk/anthropic': 3.0.125
   ai: 6.0.185
 
 packageExtensionsChecksum: sha256-ITv62IW2wnif8KP1r902sedCe3h1V+9KZiGKzHjv5pc=
 
 patchedDependencies:
-  '@ai-sdk/amazon-bedrock@4.0.96': 7f2fa5c38067d9e6a9f575a279b30ca54ee5bfc4984d97ad2f13a7c2662d85ee
-  '@ai-sdk/anthropic': cc908f295d7011f21ee5a0781ace85c81fb9e11041ceb406b26152bfa495118c
+  '@ai-sdk/amazon-bedrock@4.0.96': cbe6831aff4dbca2d02c0eb9cb21423024c65956ca98952066b175e0c392fb85
   '@ai-sdk/google@3.0.146': 73b7a033087691b4e830869748477ddf483a4a316d49b624b614a03e9ea9fa06
   '@ai-sdk/mistral@3.0.30': 3710fecbbc04d615926d406e0c6beb4fc855a1491e8014d2ada2c1ee7f86a452
   '@ai-sdk/open-responses@1.0.34': 65ba6f6ecfda3207c661980ab6f4fa4b7a7bc5ba163ff6048186db6947e2e8b9
   '@ai-sdk/openai-compatible@2.0.72': e002bd864a6bb18a6160fc6b6e25821caa7d9fc64f9fd2a02f2f0eae22b4cb4e
   '@ai-sdk/openai@3.0.137': 0f3bad81654d6c1ec53ab1a90f50e11231af851cb7386608126f611f34cb5754
   '@aiden0z/pptx-renderer@1.2.2': cef8fdac29413f0b6e59df97fe5c874f536c1bc064d77aa88f7d5028f78a6329
-  '@anthropic-ai/claude-agent-sdk@0.3.311': b89b3f4bbaf29e79be6f1de79f027ab65862b7656ce3d1c3ae7481f016093abe
   '@earendil-works/pi-agent-core@1.7.0': a1a59f3fc259d9f2b2a3b92033339d1196661a644a617d1d4442a83f95e47d1e
-  '@earendil-works/pi-ai@1.7.0': 61f4c772f2594ddd1416b724b8adb59a2078065609fda8faf634b1de8760c3d6
+  '@earendil-works/pi-ai@1.7.0': 5f526e143e206731f615665aaa9dee9b6043a5695f5d18f02db68897023cee6a
   '@earendil-works/pi-coding-agent@1.7.0': 086be50f8961ae08f5a9a4cf6831bafe9c779ebea0261a75e583dafd28c7b0b4
   '@earendil-works/pi-durable@1.7.0': 85c4a2398af0dbf99b19ca6f898ed20b27d0b60de98aaf3e74a16ff88c127641
   '@elysia/node@1.4.6': ceae4c188748b0ccfb825739bdbbe02486930f53b0fb1068e21de26527488ad2
@@ -301,18 +301,9 @@ importers:
 
   .:
     dependencies:
-      '@anthropic-ai/claude-agent-sdk':
-        specifier: 0.3.311
-        version: 0.3.311(patch_hash=b89b3f4bbaf29e79be6f1de79f027ab65862b7656ce3d1c3ae7481f016093abe)(@anthropic-ai/sdk@0.129.0(zod@4.6.6))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(zod@4.6.6)
-      '@anthropic-ai/sdk':
-        specifier: 0.129.0
-        version: 0.129.0(zod@4.6.6)
       '@cherrystudio/agent-behavior':
         specifier: workspace:*
         version: link:packages/agent-behavior
-      '@cherrystudio/agent-runtime-claude-code':
-        specifier: workspace:*
-        version: link:packages/agent-runtime-claude-code
       '@cherrystudio/agent-runtime-pi-durable':
         specifier: workspace:*
         version: link:packages/agent-runtime-pi-durable
@@ -333,7 +324,7 @@ importers:
         version: 1.7.0(esbuild@0.25.12)(react@19.3.1)(ws@8.23.1)
       '@earendil-works/pi-ai':
         specifier: 1.7.0
-        version: 1.7.0(patch_hash=61f4c772f2594ddd1416b724b8adb59a2078065609fda8faf634b1de8760c3d6)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)
+        version: 1.7.0(patch_hash=5f526e143e206731f615665aaa9dee9b6043a5695f5d18f02db68897023cee6a)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)
       '@earendil-works/pi-codemode':
         specifier: 1.7.0
         version: 1.7.0
@@ -448,10 +439,7 @@ importers:
     devDependencies:
       '@ai-sdk/amazon-bedrock':
         specifier: ^4.0.96
-        version: 4.0.96(patch_hash=7f2fa5c38067d9e6a9f575a279b30ca54ee5bfc4984d97ad2f13a7c2662d85ee)(zod@4.6.6)
-      '@ai-sdk/anthropic':
-        specifier: 3.0.125
-        version: 3.0.125(patch_hash=cc908f295d7011f21ee5a0781ace85c81fb9e11041ceb406b26152bfa495118c)(zod@4.6.6)
+        version: 4.0.96(patch_hash=cbe6831aff4dbca2d02c0eb9cb21423024c65956ca98952066b175e0c392fb85)(zod@4.6.6)
       '@ai-sdk/azure':
         specifier: ^3.0.116
         version: 3.0.116(zod@4.6.6)
@@ -1791,7 +1779,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -1813,7 +1801,7 @@ importers:
         version: typescript@7.1.1-rc
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -1832,7 +1820,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -1860,7 +1848,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -1882,7 +1870,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -1901,38 +1889,10 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
-
-  packages/agent-runtime-claude-code:
-    dependencies:
-      '@ai-sdk/provider':
-        specifier: 3.0.19
-        version: 3.0.19
-      '@anthropic-ai/claude-agent-sdk':
-        specifier: 0.3.311
-        version: 0.3.311(patch_hash=b89b3f4bbaf29e79be6f1de79f027ab65862b7656ce3d1c3ae7481f016093abe)(@anthropic-ai/sdk@0.129.0(zod@4.6.6))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(zod@4.6.6)
-      '@cherrystudio/agent-runtime':
-        specifier: workspace:*
-        version: link:../agent-runtime
-      ai:
-        specifier: 6.0.185
-        version: 6.0.185(patch_hash=b3aaaf464218099ceb86209aa99ff6811275c3f67adb0f3d5c35c5522e183f4c)(zod@4.6.6)
-    devDependencies:
-      '@types/node':
-        specifier: ^24.10.4
-        version: 24.10.4
-      tsdown:
-        specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
-      typescript:
-        specifier: 7.1.1-rc
-        version: 7.1.1-rc
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.10.4)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@26.1.0(supports-color@10.2.2))(msw@2.12.7(@types/node@24.10.4)(typescript@7.1.1-rc))(vite@8.4.1(@types/node@24.10.4)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.8.2))
 
   packages/agent-runtime-cline-acp:
     dependencies:
@@ -1945,7 +1905,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -1961,7 +1921,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -1986,7 +1946,7 @@ importers:
         version: typescript@7.1.1-rc
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2011,7 +1971,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2033,7 +1993,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2046,7 +2006,7 @@ importers:
     devDependencies:
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2062,7 +2022,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2074,7 +2034,7 @@ importers:
         version: link:../agent-runtime-acp
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2096,7 +2056,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2115,7 +2075,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2134,7 +2094,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2156,7 +2116,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2175,7 +2135,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2191,7 +2151,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2207,7 +2167,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2229,7 +2189,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2251,7 +2211,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2273,7 +2233,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2289,7 +2249,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2305,7 +2265,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2327,7 +2287,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2355,7 +2315,7 @@ importers:
         version: 0.0.34(patch_hash=a1ceb1038c5a3d651f092651036884fea7b34401e390598b116bca48980e760b)
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2377,7 +2337,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 1.7.0
-        version: 1.7.0(patch_hash=61f4c772f2594ddd1416b724b8adb59a2078065609fda8faf634b1de8760c3d6)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(supports-color@10.2.2)(ws@8.21.3)(zod@4.6.6)
+        version: 1.7.0(patch_hash=5f526e143e206731f615665aaa9dee9b6043a5695f5d18f02db68897023cee6a)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(supports-color@10.2.2)(ws@8.21.3)(zod@4.6.6)
       '@earendil-works/pi-durable':
         specifier: 1.7.0
         version: 1.7.0(patch_hash=85c4a2398af0dbf99b19ca6f898ed20b27d0b60de98aaf3e74a16ff88c127641)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(esbuild@0.25.12)(react@19.3.1)(supports-color@10.2.2)(ws@8.21.3)(zod@4.6.6)
@@ -2389,7 +2349,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2411,7 +2371,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2436,7 +2396,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2452,7 +2412,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2468,7 +2428,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2483,7 +2443,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2499,7 +2459,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2515,16 +2475,13 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
 
   packages/ai-sdk-provider:
     dependencies:
-      '@ai-sdk/anthropic':
-        specifier: 3.0.125
-        version: 3.0.125(patch_hash=cc908f295d7011f21ee5a0781ace85c81fb9e11041ceb406b26152bfa495118c)(zod@4.6.6)
       '@ai-sdk/google':
         specifier: 3.0.146
         version: 3.0.146(patch_hash=73b7a033087691b4e830869748477ddf483a4a316d49b624b614a03e9ea9fa06)(zod@4.6.6)
@@ -2543,7 +2500,7 @@ importers:
     devDependencies:
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2553,9 +2510,6 @@ importers:
 
   packages/aiCore:
     dependencies:
-      '@ai-sdk/anthropic':
-        specifier: 3.0.125
-        version: 3.0.125(patch_hash=cc908f295d7011f21ee5a0781ace85c81fb9e11041ceb406b26152bfa495118c)(zod@4.6.6)
       '@ai-sdk/azure':
         specifier: ^3.0.116
         version: 3.0.116(zod@4.6.6)
@@ -2601,7 +2555,7 @@ importers:
         version: 1.76.0(oxlint-tsgolint@7.0.2007)
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2619,7 +2573,7 @@ importers:
         version: 3.26.1
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2735,7 +2689,7 @@ importers:
         version: typescript@7.1.1-rc
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2757,7 +2711,7 @@ importers:
         version: typescript@7.1.1-rc
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2800,7 +2754,7 @@ importers:
         version: 8.18.1
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -2837,7 +2791,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -3145,7 +3099,7 @@ importers:
         version: 24.10.4
       tsdown:
         specifier: 0.23.8
-        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3))
+        version: 0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2))
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -3174,12 +3128,6 @@ packages:
 
   '@ai-sdk/amazon-bedrock@4.0.96':
     resolution: {integrity: sha512-Mc4Ias2jRMD1jOB6xWtKNPdhECeuCZyIlbr9EAGfBnyBt++sS13ziZh9qv9TdyMCAZJ7xoQcpbchoRJcKwPdpA==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      zod: ^3.25.76 || ^4.1.8
-
-  '@ai-sdk/anthropic@3.0.125':
-    resolution: {integrity: sha512-oCBy62UBmf94aptAkb+0kB5ac4503cta2SXEGAGNweEscRmeSWsDVx8YWVdJ5vZqFoyJdyWTrKrZ2J9IodWbwA==}
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -3349,67 +3297,6 @@ packages:
 
   '@antfu/install-pkg@1.1.0':
     resolution: {integrity: sha512-MGQsmw10ZyI+EJo45CdSER4zEb+p31LpDAFp2Z3gkSd1yqVZGi0Ebx++YTEMonJy4oChEMLsxZ64j8FH6sSqtQ==}
-
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.311':
-    resolution: {integrity: sha512-pzlXQGLh3pH/oIAliApR79OIkTFTAGpWJpf1HLt5MocWPBxox/aoHVWOKHqbnYnmGrr54LwdG+E4V1boaQzyvA==}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.311':
-    resolution: {integrity: sha512-xVoQD+ZwScwbPitYBmedm1/j3dUIyyLFB1zgk3q99YQXac6r6wAKR4HP+QTrrEwsQa0slePbE/Ljj/5u2z14nw==}
-    cpu: [x64]
-    os: [darwin]
-
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.311':
-    resolution: {integrity: sha512-sXUjbaZCguGRUmTC5nJWbj7pmvT+RiUXxiGx7/o4Lj+V3BqL2YdQh33blYWFw+9HlVC2+sKSMWfEsVh0GHcA6A==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.311':
-    resolution: {integrity: sha512-iCic3eanG/Cb6MZan0uiGzBExwVu3ZDABih5uR0iBQ/bVF0yXiG79EwwJC7DPzgu2RQghtECR+q6wx/+Z2YUHg==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.311':
-    resolution: {integrity: sha512-BFSmzqnnVnNirnfy8EJ5f/S3G0JHjN+V0bBVJGDy3Mn1ptfV4/832Wh9hIkwYGVii+jA5aoanSVG3b9tK/I8ZA==}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
-
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.311':
-    resolution: {integrity: sha512-yq7zMyESMnznCLTre5NRmyfedDp24I2c94DdCq9TCMRUQEhhW1Zb2UC9QAQP28ZzncP2dSs70EM8Nvp2+VBSqg==}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.311':
-    resolution: {integrity: sha512-DEWpHyDg86ffG3I0hHxLTfrOshzGBea4mrhNxj43jpbyO1vl9de8KYlnazhruNPi6u6mxL5ly5ihhxeWuutE1A==}
-    cpu: [arm64]
-    os: [win32]
-
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.311':
-    resolution: {integrity: sha512-I92TwBhMkpc9pLwu1SwLiz6wqXkcmMPAdz4LgpwKAeyB5rum2GyZgYPIDTRYEpo3cX0nEP2qmyxtKEO/tLFfoA==}
-    cpu: [x64]
-    os: [win32]
-
-  '@anthropic-ai/claude-agent-sdk@0.3.311':
-    resolution: {integrity: sha512-8aKYcHGB3LsYP79e2EHNdwbpIvRJkMLd19qSx4u9+J9yDDAK7w9uy1GyvFUz8xa1A+xIEtTW1k/r419uE/Kbsw==}
-    engines: {node: '>=18.14.0'}
-    peerDependencies:
-      '@anthropic-ai/sdk': '>=0.93.0'
-      '@modelcontextprotocol/sdk': ^1.29.0
-      zod: ^4.0.0
-
-  '@anthropic-ai/sdk@0.129.0':
-    resolution: {integrity: sha512-MH7LB20kNpGLUpPTe2OG5XvL/KhX8HUO9XyBaFjgFk6TLS4Xjt0VPIuMKywe7POKKPslX+QxSlVok9e+8kG5Nw==}
-    hasBin: true
-    peerDependencies:
-      zod: ^3.25.0 || ^4.0.0
-    peerDependenciesMeta:
-      zod:
-        optional: true
 
   '@asamuzakjp/css-color@3.2.0':
     resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
@@ -8865,9 +8752,6 @@ packages:
   '@so-ric/colorspace@1.1.6':
     resolution: {integrity: sha512-/KiKkpHNOBgkFJwu9sh48LkHSMYGyuTcSFK/qMBdnOAlrRJzRSXAOFB5qwzaVQuDl8wAvHVMkaASQDReTahxuw==}
 
-  '@stablelib/base64@1.0.1':
-    resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
-
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -9044,6 +8928,7 @@ packages:
   '@svta/common-media-library@0.17.4':
     resolution: {integrity: sha512-nP/KThzQW5FZKdc9V7ICTa9/A7xGw66VQoLPYOEwwMZTTrISp1zIQAX4KAYJw2PN/VPnxJQJXIYbzZTXgMHctw==}
     engines: {node: '>=20'}
+    deprecated: This package is no longer maintained and receives no fixes. Each feature now has its own @svta/cml-* package. See https://cml.svta.org/packages/
 
   '@swc/core-darwin-arm64@1.15.41':
     resolution: {integrity: sha512-kREh6J5paQFvP3i7f/4FbqRNOJREutVFVOkder4GVyCBQ39YmER55cW/y1NNjwrchzFqgYswFn0mMDCqbqKzrw==}
@@ -11946,6 +11831,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -12451,9 +12337,6 @@ packages:
   fast-levenshtein@2.0.6:
     resolution: {integrity: sha512-DCXu6Ifhqcks7TZKY3Hxp3y6qphY5SJZmrWMDrKcERSOXWQdMhU9Ig/PYrzyw/ul9jOIyh0N4M0tbC5hodg8dw==}
 
-  fast-sha256@1.3.0:
-    resolution: {integrity: sha512-n11RGP/lrWEFI/bWdygLxhI+pVeo1ZYIVwvvPkW7azl/rOy+F3HYRZ2K5zeE9mmkhQppyv9sQFx0JM9UabnpPQ==}
-
   fast-string-truncated-width@3.0.3:
     resolution: {integrity: sha512-0jjjIEL6+0jag3l2XWWizO64/aZVtpiGE3t0Zgqxv0DPuxiMjvB3M24fCyhZUO4KomJQPj3LTSUnDP3GpdwC0g==}
 
@@ -12742,6 +12625,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
@@ -13389,10 +13273,6 @@ packages:
 
   json-rpc-2.0@1.8.1:
     resolution: {integrity: sha512-BmN42JKn6FI36pcMMzHCXQhpKNEfbeqgSIcUYHKnifq0/4Ey6PDinovwUOgajT7NsgUtpWdDXaCWlpI4LHXN3g==}
-
-  json-schema-to-ts@3.1.1:
-    resolution: {integrity: sha512-+DWg8jCJG2TEnpy7kOm/7/AxaYoaRbjVB4LFZLySZlWn8exGs3A4OLJR966cVvU26N7X9TWxl+Jsw7dzAqKT6g==}
-    engines: {node: '>=16'}
 
   json-schema-traverse@0.4.1:
     resolution: {integrity: sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg==}
@@ -15973,9 +15853,6 @@ packages:
   stack-trace@0.0.10:
     resolution: {integrity: sha512-KGzahc7puUKkzyMt+IqAep+TVNbKP+k2Lmwhub39m1AsTSkaDutx56aDCo+HLDzf/D26BIHTJWNiTG1KAJiQCg==}
 
-  standardwebhooks@1.1.1:
-    resolution: {integrity: sha512-bCbX9ZEyFkWPsRz7Bl3NuQUJohmwGSev/yhr7vhaGPlc4AfIrspIRa6cPTBuI1ItmrTDJ4d/S2hCsfe4+vQGnQ==}
-
   stat-mode@1.0.0:
     resolution: {integrity: sha512-jH9EhtKIjuXZ2cWxmXS8ZP80XyC3iasQxMDV8jzhNJpfDb7VbQLVW4Wvsxz9QZvzV+G4YoSfBUVKDOyxLzi/sg==}
     engines: {node: '>= 6'}
@@ -16363,9 +16240,6 @@ packages:
   truncate-utf8-bytes@1.0.2:
     resolution: {integrity: sha512-95Pu1QXQvruGEhv62XCMO3Mm90GscOCClvrIUwCM0PYOXK3kaF3l3sIHxx71ThJfcbM2O5Au6SO3AWCSEfW4mQ==}
 
-  ts-algebra@2.0.0:
-    resolution: {integrity: sha512-FPAhNPFMrkwz76P7cdjdmiShwMynZYN6SgOujD1urY4oNm80Ou9oMdmbR45LotcKOXoy7wSmHkRFE6Mxbrhefw==}
-
   ts-api-utils@2.4.0:
     resolution: {integrity: sha512-3TaVTaAv2gTiMB35i3FiGJaRfwb3Pyn/j3m/bfAvGe8FB7CF6u+LMYqYlDh7reQf7UNvoTvdfAqHGmPGOSsPmA==}
     engines: {node: '>=18.12'}
@@ -16465,6 +16339,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   twitch-video-element@0.1.6:
     resolution: {integrity: sha512-X7l8gy+DEFKJ/EztUwaVnAYwQN9fUJxPkOVJj2sE62sGvGU4DNLyvmOsmVulM+8Plc5dMg6hYIMNRAPaH+39Uw==}
@@ -17280,20 +17155,13 @@ snapshots:
     optionalDependencies:
       '@modelcontextprotocol/server': 2.4.0
 
-  '@ai-sdk/amazon-bedrock@4.0.96(patch_hash=7f2fa5c38067d9e6a9f575a279b30ca54ee5bfc4984d97ad2f13a7c2662d85ee)(zod@4.6.6)':
+  '@ai-sdk/amazon-bedrock@4.0.96(patch_hash=cbe6831aff4dbca2d02c0eb9cb21423024c65956ca98952066b175e0c392fb85)(zod@4.6.6)':
     dependencies:
-      '@ai-sdk/anthropic': 3.0.125(patch_hash=cc908f295d7011f21ee5a0781ace85c81fb9e11041ceb406b26152bfa495118c)(zod@4.6.6)
       '@ai-sdk/provider': 3.0.19
       '@ai-sdk/provider-utils': 4.0.64(zod@4.6.6)
       '@smithy/eventstream-codec': 4.2.14
       '@smithy/util-utf8': 4.2.2
       aws4fetch: 1.0.20
-      zod: 4.6.6
-
-  '@ai-sdk/anthropic@3.0.125(patch_hash=cc908f295d7011f21ee5a0781ace85c81fb9e11041ceb406b26152bfa495118c)(zod@4.6.6)':
-    dependencies:
-      '@ai-sdk/provider': 3.0.19
-      '@ai-sdk/provider-utils': 4.0.64(zod@4.6.6)
       zod: 4.6.6
 
   '@ai-sdk/azure@3.0.116(zod@4.6.6)':
@@ -17350,7 +17218,6 @@ snapshots:
 
   '@ai-sdk/google-vertex@4.0.188(supports-color@8.1.1)(zod@4.6.6)':
     dependencies:
-      '@ai-sdk/anthropic': 3.0.125(patch_hash=cc908f295d7011f21ee5a0781ace85c81fb9e11041ceb406b26152bfa495118c)(zod@4.6.6)
       '@ai-sdk/google': 3.0.146(patch_hash=73b7a033087691b4e830869748477ddf483a4a316d49b624b614a03e9ea9fa06)(zod@4.6.6)
       '@ai-sdk/openai-compatible': 2.0.72(patch_hash=e002bd864a6bb18a6160fc6b6e25821caa7d9fc64f9fd2a02f2f0eae22b4cb4e)(zod@4.6.6)
       '@ai-sdk/provider': 3.0.19
@@ -17477,67 +17344,6 @@ snapshots:
     dependencies:
       package-manager-detector: 1.6.0
       tinyexec: 1.3.0
-
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.311':
-    optional: true
-
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.311':
-    optional: true
-
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.311':
-    optional: true
-
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.311':
-    optional: true
-
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.311':
-    optional: true
-
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.311':
-    optional: true
-
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.311':
-    optional: true
-
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.311':
-    optional: true
-
-  '@anthropic-ai/claude-agent-sdk@0.3.311(patch_hash=b89b3f4bbaf29e79be6f1de79f027ab65862b7656ce3d1c3ae7481f016093abe)(@anthropic-ai/sdk@0.129.0(zod@4.6.6))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(zod@4.6.6)':
-    dependencies:
-      '@anthropic-ai/sdk': 0.129.0(zod@4.6.6)
-      '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6)
-      zod: 4.6.6
-    optionalDependencies:
-      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.311
-
-  '@anthropic-ai/claude-agent-sdk@0.3.311(patch_hash=b89b3f4bbaf29e79be6f1de79f027ab65862b7656ce3d1c3ae7481f016093abe)(@anthropic-ai/sdk@0.129.0(zod@4.6.6))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(zod@4.6.6)':
-    dependencies:
-      '@anthropic-ai/sdk': 0.129.0(zod@4.6.6)
-      '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6)
-      zod: 4.6.6
-    optionalDependencies:
-      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.311
-      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.311
-
-  '@anthropic-ai/sdk@0.129.0(zod@4.6.6)':
-    dependencies:
-      json-schema-to-ts: 3.1.1
-      standardwebhooks: 1.1.1
-    optionalDependencies:
-      zod: 4.6.6
 
   '@asamuzakjp/css-color@3.2.0':
     dependencies:
@@ -18974,7 +18780,7 @@ snapshots:
 
   '@earendil-works/pi-agent-core@1.7.0(patch_hash=a1a59f3fc259d9f2b2a3b92033339d1196661a644a617d1d4442a83f95e47d1e)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)':
     dependencies:
-      '@earendil-works/pi-ai': 1.7.0(patch_hash=61f4c772f2594ddd1416b724b8adb59a2078065609fda8faf634b1de8760c3d6)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)
+      '@earendil-works/pi-ai': 1.7.0(patch_hash=5f526e143e206731f615665aaa9dee9b6043a5695f5d18f02db68897023cee6a)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)
       '@earendil-works/pi-schema': 1.7.0
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
@@ -18985,9 +18791,8 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-ai@1.7.0(patch_hash=61f4c772f2594ddd1416b724b8adb59a2078065609fda8faf634b1de8760c3d6)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(supports-color@10.2.2)(ws@8.21.3)(zod@4.6.6)':
+  '@earendil-works/pi-ai@1.7.0(patch_hash=5f526e143e206731f615665aaa9dee9b6043a5695f5d18f02db68897023cee6a)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(supports-color@10.2.2)(ws@8.21.3)(zod@4.6.6)':
     dependencies:
-      '@anthropic-ai/sdk': 0.129.0(zod@4.6.6)
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
       '@aws-sdk/credential-provider-node': 3.972.82
       '@earendil-works/pi-schema': 1.7.0
@@ -19007,9 +18812,8 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-ai@1.7.0(patch_hash=61f4c772f2594ddd1416b724b8adb59a2078065609fda8faf634b1de8760c3d6)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)':
+  '@earendil-works/pi-ai@1.7.0(patch_hash=5f526e143e206731f615665aaa9dee9b6043a5695f5d18f02db68897023cee6a)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)':
     dependencies:
-      '@anthropic-ai/sdk': 0.129.0(zod@4.6.6)
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
       '@aws-sdk/credential-provider-node': 3.972.82
       '@earendil-works/pi-schema': 1.7.0
@@ -19036,7 +18840,7 @@ snapshots:
   '@earendil-works/pi-coding-agent@1.7.0(patch_hash=086be50f8961ae08f5a9a4cf6831bafe9c779ebea0261a75e583dafd28c7b0b4)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)':
     dependencies:
       '@earendil-works/pi-agent-core': 1.7.0(patch_hash=a1a59f3fc259d9f2b2a3b92033339d1196661a644a617d1d4442a83f95e47d1e)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)
-      '@earendil-works/pi-ai': 1.7.0(patch_hash=61f4c772f2594ddd1416b724b8adb59a2078065609fda8faf634b1de8760c3d6)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)
+      '@earendil-works/pi-ai': 1.7.0(patch_hash=5f526e143e206731f615665aaa9dee9b6043a5695f5d18f02db68897023cee6a)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)
       '@earendil-works/pi-codemode': 1.7.0
       '@earendil-works/pi-mcp': 1.7.0
       '@earendil-works/pi-tui': 1.7.0
@@ -19069,7 +18873,7 @@ snapshots:
   '@earendil-works/pi-durable@1.7.0(patch_hash=85c4a2398af0dbf99b19ca6f898ed20b27d0b60de98aaf3e74a16ff88c127641)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(esbuild@0.25.12)(react@19.3.1)(supports-color@10.2.2)(ws@8.21.3)(zod@4.6.6)':
     dependencies:
       '@earendil-works/chord': 1.7.0(esbuild@0.25.12)(react@19.3.1)(ws@8.21.3)
-      '@earendil-works/pi-ai': 1.7.0(patch_hash=61f4c772f2594ddd1416b724b8adb59a2078065609fda8faf634b1de8760c3d6)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(supports-color@10.2.2)(ws@8.21.3)(zod@4.6.6)
+      '@earendil-works/pi-ai': 1.7.0(patch_hash=5f526e143e206731f615665aaa9dee9b6043a5695f5d18f02db68897023cee6a)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.6))(supports-color@10.2.2)(ws@8.21.3)(zod@4.6.6)
       '@earendil-works/pi-codemode': 1.7.0
       '@earendil-works/pi-schema': 1.7.0
       '@earendil-works/pi-telemetry': 1.7.0
@@ -19089,7 +18893,7 @@ snapshots:
   '@earendil-works/pi-durable@1.7.0(patch_hash=85c4a2398af0dbf99b19ca6f898ed20b27d0b60de98aaf3e74a16ff88c127641)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(esbuild@0.25.12)(react@19.3.1)(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)':
     dependencies:
       '@earendil-works/chord': 1.7.0(esbuild@0.25.12)(react@19.3.1)(ws@8.23.1)
-      '@earendil-works/pi-ai': 1.7.0(patch_hash=61f4c772f2594ddd1416b724b8adb59a2078065609fda8faf634b1de8760c3d6)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)
+      '@earendil-works/pi-ai': 1.7.0(patch_hash=5f526e143e206731f615665aaa9dee9b6043a5695f5d18f02db68897023cee6a)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.6))(supports-color@8.1.1)(ws@8.23.1)(zod@4.6.6)
       '@earendil-works/pi-codemode': 1.7.0
       '@earendil-works/pi-schema': 1.7.0
       '@earendil-works/pi-telemetry': 1.7.0
@@ -20424,7 +20228,7 @@ snapshots:
       eventsource: 3.0.7
       eventsource-parser: 3.1.1
       express: 5.2.1(supports-color@10.2.2)
-      express-rate-limit: 8.2.2(express@5.2.1(supports-color@8.1.1))
+      express-rate-limit: 8.2.2(express@5.2.1(supports-color@10.2.2))
       hono: 4.12.25
       jose: 6.1.3
       json-schema-typed: 8.0.2
@@ -20652,14 +20456,14 @@ snapshots:
       '@tybys/wasm-util': 0.10.3
     optional: true
 
-  '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)':
+  '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)':
     dependencies:
-      '@emnapi/core': 1.11.2
-      '@emnapi/runtime': 1.11.3
+      '@emnapi/core': 1.9.2
+      '@emnapi/runtime': 1.9.2
       '@tybys/wasm-util': 0.10.3
     optional: true
 
-  '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)':
+  '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)':
     dependencies:
       '@emnapi/core': 1.9.2
       '@emnapi/runtime': 1.9.2
@@ -22608,17 +22412,17 @@ snapshots:
   '@rolldown/binding-openharmony-arm64@1.3.4':
     optional: true
 
-  '@rolldown/binding-wasm32-wasi@1.0.0-rc.3(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)':
+  '@rolldown/binding-wasm32-wasi@1.0.0-rc.3(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)':
     dependencies:
-      '@napi-rs/wasm-runtime': 1.1.6(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)
+      '@napi-rs/wasm-runtime': 1.2.6(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
     optional: true
 
-  '@rolldown/binding-wasm32-wasi@1.0.0-rc.3(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)':
+  '@rolldown/binding-wasm32-wasi@1.0.0-rc.3(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
-      '@napi-rs/wasm-runtime': 1.1.6(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)
+      '@napi-rs/wasm-runtime': 1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
@@ -23286,8 +23090,6 @@ snapshots:
     dependencies:
       color: 5.0.3
       text-hex: 1.0.0
-
-  '@stablelib/base64@1.0.1': {}
 
   '@standard-schema/spec@1.1.0': {}
 
@@ -27300,6 +27102,11 @@ snapshots:
 
   exponential-backoff@3.1.3: {}
 
+  express-rate-limit@8.2.2(express@5.2.1(supports-color@10.2.2)):
+    dependencies:
+      express: 5.2.1(supports-color@10.2.2)
+      ip-address: 10.3.1
+
   express-rate-limit@8.2.2(express@5.2.1(supports-color@8.1.1)):
     dependencies:
       express: 5.2.1(supports-color@8.1.1)
@@ -27402,8 +27209,6 @@ snapshots:
   fast-json-stable-stringify@2.1.0: {}
 
   fast-levenshtein@2.0.6: {}
-
-  fast-sha256@1.3.0: {}
 
   fast-string-truncated-width@3.0.3: {}
 
@@ -28650,11 +28455,6 @@ snapshots:
   json-parse-even-better-errors@2.3.1: {}
 
   json-rpc-2.0@1.8.1: {}
-
-  json-schema-to-ts@3.1.1:
-    dependencies:
-      '@babel/runtime': 7.29.7
-      ts-algebra: 2.0.0
 
   json-schema-traverse@0.4.1: {}
 
@@ -31394,29 +31194,6 @@ snapshots:
       - '@yuku-toolchain/wasm'
       - oxc-resolver
 
-  rolldown@1.0.0-rc.3(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3):
-    dependencies:
-      '@oxc-project/types': 0.112.0
-      '@rolldown/pluginutils': 1.0.0-rc.3
-    optionalDependencies:
-      '@rolldown/binding-android-arm64': 1.0.0-rc.3
-      '@rolldown/binding-darwin-arm64': 1.0.0-rc.3
-      '@rolldown/binding-darwin-x64': 1.0.0-rc.3
-      '@rolldown/binding-freebsd-x64': 1.0.0-rc.3
-      '@rolldown/binding-linux-arm-gnueabihf': 1.0.0-rc.3
-      '@rolldown/binding-linux-arm64-gnu': 1.0.0-rc.3
-      '@rolldown/binding-linux-arm64-musl': 1.0.0-rc.3
-      '@rolldown/binding-linux-x64-gnu': 1.0.0-rc.3
-      '@rolldown/binding-linux-x64-musl': 1.0.0-rc.3
-      '@rolldown/binding-openharmony-arm64': 1.0.0-rc.3
-      '@rolldown/binding-wasm32-wasi': 1.0.0-rc.3(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)
-      '@rolldown/binding-win32-arm64-msvc': 1.0.0-rc.3
-      '@rolldown/binding-win32-x64-msvc': 1.0.0-rc.3
-    transitivePeerDependencies:
-      - '@emnapi/core'
-      - '@emnapi/runtime'
-    optional: true
-
   rolldown@1.0.0-rc.3(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2):
     dependencies:
       '@oxc-project/types': 0.112.0
@@ -31433,6 +31210,29 @@ snapshots:
       '@rolldown/binding-linux-x64-musl': 1.0.0-rc.3
       '@rolldown/binding-openharmony-arm64': 1.0.0-rc.3
       '@rolldown/binding-wasm32-wasi': 1.0.0-rc.3(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)
+      '@rolldown/binding-win32-arm64-msvc': 1.0.0-rc.3
+      '@rolldown/binding-win32-x64-msvc': 1.0.0-rc.3
+    transitivePeerDependencies:
+      - '@emnapi/core'
+      - '@emnapi/runtime'
+    optional: true
+
+  rolldown@1.0.0-rc.3(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2):
+    dependencies:
+      '@oxc-project/types': 0.112.0
+      '@rolldown/pluginutils': 1.0.0-rc.3
+    optionalDependencies:
+      '@rolldown/binding-android-arm64': 1.0.0-rc.3
+      '@rolldown/binding-darwin-arm64': 1.0.0-rc.3
+      '@rolldown/binding-darwin-x64': 1.0.0-rc.3
+      '@rolldown/binding-freebsd-x64': 1.0.0-rc.3
+      '@rolldown/binding-linux-arm-gnueabihf': 1.0.0-rc.3
+      '@rolldown/binding-linux-arm64-gnu': 1.0.0-rc.3
+      '@rolldown/binding-linux-arm64-musl': 1.0.0-rc.3
+      '@rolldown/binding-linux-x64-gnu': 1.0.0-rc.3
+      '@rolldown/binding-linux-x64-musl': 1.0.0-rc.3
+      '@rolldown/binding-openharmony-arm64': 1.0.0-rc.3
+      '@rolldown/binding-wasm32-wasi': 1.0.0-rc.3(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
       '@rolldown/binding-win32-arm64-msvc': 1.0.0-rc.3
       '@rolldown/binding-win32-x64-msvc': 1.0.0-rc.3
     transitivePeerDependencies:
@@ -31891,11 +31691,6 @@ snapshots:
 
   stack-trace@0.0.10: {}
 
-  standardwebhooks@1.1.1:
-    dependencies:
-      '@stablelib/base64': 1.0.1
-      fast-sha256: 1.3.0
-
   stat-mode@1.0.0: {}
 
   statuses@2.0.2: {}
@@ -32318,8 +32113,6 @@ snapshots:
     dependencies:
       utf8-byte-length: 1.0.5
 
-  ts-algebra@2.0.0: {}
-
   ts-api-utils@2.4.0(typescript@5.9.3):
     dependencies:
       typescript: 5.9.3
@@ -32359,34 +32152,6 @@ snapshots:
       minimist: 1.2.8
       strip-bom: 3.0.0
 
-  tsdown@0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)):
-    dependencies:
-      cac: 7.1.1
-      defu: 6.1.7
-      empathic: 2.1.0
-      hookable: 6.1.2
-      import-without-cache: 0.4.1
-      obug: 3.0.0
-      picomatch: 4.0.4
-      rolldown: 1.3.4
-      rolldown-plugin-dts: 0.30.4(oxc-resolver@11.21.2)(rolldown@1.3.4)(tsrs@0.25.0-ts7.1.0-beta)(typescript@7.1.1-rc)
-      tinyexec: 1.4.0
-      tinyglobby: 0.2.17
-      tinyps: 0.5.2
-      unconfig-core: 7.5.0
-      verkit: 0.5.0
-    optionalDependencies:
-      tsx: 4.21.0
-      typescript: 7.1.1-rc
-      unrun: 0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)
-    transitivePeerDependencies:
-      - '@volar/typescript'
-      - '@vue/language-core'
-      - '@yuku-toolchain/wasm'
-      - oxc-resolver
-      - tsrs
-      - vue-tsc
-
   tsdown@0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)):
     dependencies:
       cac: 7.1.1
@@ -32407,6 +32172,34 @@ snapshots:
       tsx: 4.21.0
       typescript: 7.1.1-rc
       unrun: 0.2.27(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)
+    transitivePeerDependencies:
+      - '@volar/typescript'
+      - '@vue/language-core'
+      - '@yuku-toolchain/wasm'
+      - oxc-resolver
+      - tsrs
+      - vue-tsc
+
+  tsdown@0.23.8(oxc-resolver@11.21.2)(tsrs@0.25.0-ts7.1.0-beta)(tsx@4.21.0)(typescript@7.1.1-rc)(unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)):
+    dependencies:
+      cac: 7.1.1
+      defu: 6.1.7
+      empathic: 2.1.0
+      hookable: 6.1.2
+      import-without-cache: 0.4.1
+      obug: 3.0.0
+      picomatch: 4.0.4
+      rolldown: 1.3.4
+      rolldown-plugin-dts: 0.30.4(oxc-resolver@11.21.2)(rolldown@1.3.4)(tsrs@0.25.0-ts7.1.0-beta)(typescript@7.1.1-rc)
+      tinyexec: 1.4.0
+      tinyglobby: 0.2.17
+      tinyps: 0.5.2
+      unconfig-core: 7.5.0
+      verkit: 0.5.0
+    optionalDependencies:
+      tsx: 4.21.0
+      typescript: 7.1.1-rc
+      unrun: 0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
     transitivePeerDependencies:
       - '@volar/typescript'
       - '@vue/language-core'
@@ -32686,17 +32479,17 @@ snapshots:
       '@unrs/resolver-binding-win32-ia32-msvc': 1.12.2
       '@unrs/resolver-binding-win32-x64-msvc': 1.12.2
 
-  unrun@0.2.27(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3):
+  unrun@0.2.27(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2):
     dependencies:
-      rolldown: 1.0.0-rc.3(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.3)
+      rolldown: 1.0.0-rc.3(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
     optional: true
 
-  unrun@0.2.27(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2):
+  unrun@0.2.27(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2):
     dependencies:
-      rolldown: 1.0.0-rc.3(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)
+      rolldown: 1.0.0-rc.3(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'

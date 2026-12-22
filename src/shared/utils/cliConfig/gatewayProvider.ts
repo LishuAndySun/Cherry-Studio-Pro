@@ -9,7 +9,6 @@ export function createCliGatewayProvider(baseUrl: string, name: string): Provide
     // Display-only; the CLI provider key is decoupled from this title (see cliProviderKeyName).
     name,
     endpointConfigs: {
-      [ENDPOINT_TYPE.ANTHROPIC_MESSAGES]: { baseUrl },
       [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl },
       [ENDPOINT_TYPE.OPENAI_RESPONSES]: { baseUrl }
     },

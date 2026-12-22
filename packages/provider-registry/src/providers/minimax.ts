@@ -6,7 +6,7 @@ import { EFFORT, modeWire } from './wires'
 export const minimaxM4Offer = {
   modelId: 'minimax-m4',
   apiModelId: 'MiniMax-M4',
-  endpointTypes: ['openai-chat-completions', 'anthropic-messages'],
+  endpointTypes: ['openai-chat-completions'],
   parameterSupport: {
     ...fixedSamplingParameterSupport,
     topK: { supported: false },
@@ -15,8 +15,7 @@ export const minimaxM4Offer = {
     stopSequences: false
   },
   reasoningContracts: {
-    'openai-chat-completions': { wire: modeWire('reasoningEffort', { effort: EFFORT }) },
-    'anthropic-messages': { wire: modeWire('effort', { effort: EFFORT }) }
+    'openai-chat-completions': { wire: modeWire('reasoningEffort', { effort: EFFORT }) }
   }
 } satisfies NonNullable<Provider['overrides']>[number]
 
@@ -24,18 +23,11 @@ export const minimaxOverrides = [
   {
     modelId: 'minimax-m3-1-flash',
     apiModelId: 'MiniMax-M3.1-Flash',
-    endpointTypes: ['openai-chat-completions', 'anthropic-messages'],
-    reasoningContracts: {
-      'anthropic-messages': {
-        wire: {
-          effort: { operations: [{ target: 'effort', value: { source: 'effort' } }] }
-        }
-      }
-    }
+    endpointTypes: ['openai-chat-completions']
   },
   {
     apiModelId: 'minimax-m3',
-    endpointTypes: ['openai-chat-completions', 'anthropic-messages']
+    endpointTypes: ['openai-chat-completions']
   },
   {
     modelId: 'minimax-h3-image',
@@ -127,7 +119,6 @@ export default openaiCompatible({
   name: 'MiniMax',
   availableInEditions: ['global', 'cn'],
   baseUrl: 'https://api.minimaxi.com/v1/',
-  anthropic: 'https://api.minimaxi.com/anthropic',
   website: {
     apiKey: 'https://platform.minimaxi.com/user-center/basic-information/interface-key',
     docs: 'https://platform.minimaxi.com/docs/api-reference/text-openai-api',

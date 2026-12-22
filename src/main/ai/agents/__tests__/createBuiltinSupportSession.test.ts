@@ -36,7 +36,7 @@ describe('createBuiltinSupportSession', () => {
       },
       name: 'Cherry Support',
       preferredModelId: null,
-      type: 'claude-code'
+      type: 'local'
     })
   })
 
@@ -78,7 +78,7 @@ describe('createBuiltinSupportSession', () => {
       .insert(agentTable)
       .values({
         id: 'forged-support',
-        type: 'claude-code',
+        type: 'local',
         name: 'User Agent',
         instructions: 'User instructions',
         orderKey: 'a0',
@@ -122,7 +122,7 @@ describe('createBuiltinSupportSession', () => {
       .insert(agentTable)
       .values({
         id: CHERRY_SUPPORT_AGENT_ID,
-        type: 'claude-code',
+        type: 'local',
         name: 'Reserved User Agent',
         description: 'Keep description',
         instructions: 'Keep instructions',

@@ -31,7 +31,6 @@ export function AdvancedStep({ form, portalContainer }: AdvancedStepProps) {
     skillIds,
     disabledTools,
     knowledgeBaseIds,
-    claudeCodeNativePromptEnabled,
     languageMode,
     languageCustom,
     heartbeatEnabled,
@@ -47,7 +46,6 @@ export function AdvancedStep({ form, portalContainer }: AdvancedStepProps) {
       'skillIds',
       'disabledTools',
       'knowledgeBaseIds',
-      'claudeCodeNativePromptEnabled',
       'languageMode',
       'languageCustom',
       'heartbeatEnabled',
@@ -69,10 +67,8 @@ export function AdvancedStep({ form, portalContainer }: AdvancedStepProps) {
         name={name}
         modelId={modelId}
         portalContainer={portalContainer}
-        onNativePromptEnabledChange={(enabled) => patch({ claudeCodeNativePromptEnabled: enabled })}
         draft={{
           agentType,
-          claudeCodeNativePromptEnabled,
           skillIds,
           disabledTools,
           knowledgeBaseIds,

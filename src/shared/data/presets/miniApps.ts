@@ -166,13 +166,6 @@ export const PRESETS_MINI_APPS: MiniAppPreset[] = [
     supportedRegions: ['Global']
   },
   {
-    id: 'anthropic',
-    name: 'Claude',
-    url: 'https://claude.ai/',
-    logo: 'claude',
-    supportedRegions: ['Global']
-  },
-  {
     id: 'google',
     name: 'Google',
     url: 'https://google.com/',

@@ -6,10 +6,6 @@ export default defineProvider({
   availableInEditions: ['global', 'cn'],
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
-    'anthropic-messages': {
-      adapterFamily: 'anthropic',
-      baseUrl: 'https://tokendance.space/gateway'
-    },
     'google-generate-content': {
       adapterFamily: 'google',
       baseUrl: 'https://tokendance.space/gateway'

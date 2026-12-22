@@ -36,7 +36,7 @@ describe('CherryAssistantSeeder', () => {
       .insert(agentTable)
       .values({
         id,
-        type: 'claude-code',
+        type: 'local',
         name: 'Ordinary Agent',
         description: '',
         instructions: 'Ordinary instructions',
@@ -131,7 +131,7 @@ describe('CherryAssistantSeeder', () => {
     dbh.db.transaction((tx) => {
       agentService.createAgentTx(tx, agentId, {
         id: agentId,
-        type: 'claude-code',
+        type: 'local',
         name: 'Historical Agent',
         description: '',
         instructions: 'Historical instructions',

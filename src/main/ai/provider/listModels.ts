@@ -64,7 +64,6 @@ import {
 } from './listModels/vertex'
 import {
   AIHubMixModelsResponseSchema,
-  AnthropicModelsResponseSchema,
   CommandCodeModelsResponseSchema,
   CopilotModelsResponseSchema,
   GeminiModelsResponseSchema,
@@ -594,8 +593,6 @@ const togetherFetcher: ModelFetcher = {
 type NewApiModelResponseItem = z.infer<typeof NewApiModelsResponseSchema>['data'][number]
 
 const ENDPOINT_TYPE_ALIASES: Record<string, EndpointType> = {
-  anthropic: ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
-  'anthropic:messages': ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
   embeddings: ENDPOINT_TYPE.OPENAI_EMBEDDINGS,
   gemini: ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
   'gemini:generate-content': ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
@@ -902,35 +899,6 @@ function isSupportedOpenAIModel(modelId: string): boolean {
   return !EXCLUDED_OPENAI_MODEL_KEYWORDS.some((keyword) => id.includes(keyword))
 }
 
-// Anthropic authenticates model listing with `x-api-key` + `anthropic-version`, not
-// `Authorization: Bearer` — the generic OpenAI fetcher's Bearer header would 401. `/v1/models`
-// only returns chat models (no audio/tts), and `limit` maxes at 1000, well above the catalog
-// size, so a single page covers it.
-const ANTHROPIC_VERSION = '2023-06-01'
-
-const anthropicFetcher: ModelFetcher = {
-  match: (p) => matchesPreset(p, SystemProviderIds.anthropic),
-  fetch: async (provider, signal) => {
-    const baseUrl = formatApiHost(getBaseUrl(provider))
-    const apiKey = providerService.getRotatedApiKey(provider.id)
-    const response = await getFromApi({
-      url: `${baseUrl}/models?limit=1000`,
-      headers: mergeHeaders(
-        getProviderAppHeaders(provider),
-        { 'x-api-key': apiKey, 'anthropic-version': ANTHROPIC_VERSION },
-        provider.settings?.extraHeaders
-      ),
-      responseSchema: AnthropicModelsResponseSchema,
-      abortSignal: signal
-    })
-    return listing(
-      dedup(response.data, (m) => m.id).map((m) =>
-        toModel(m.id, provider, { name: m.display_name || m.id, ownedBy: 'anthropic' })
-      )
-    )
-  }
-}
-
 const jinaFetcher: ModelFetcher = {
   match: (p) => matchesPreset(p, SystemProviderIds.jina),
   fetch: async (provider, signal) => {
@@ -972,7 +940,7 @@ const huggingFaceFetcher: ModelFetcher = {
       dedup(response.data, (m) => m.id).map((m) =>
         toModel(m.id, provider, {
           ownedBy: m.owned_by,
-          endpointTypes: [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS, ENDPOINT_TYPE.ANTHROPIC_MESSAGES]
+          endpointTypes: [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]
         })
       )
     )
@@ -1029,7 +997,6 @@ function resolvePoeChatEndpointTypes(
   }
 
   const chatPaths = [
-    ['/v1/messages', ENDPOINT_TYPE.ANTHROPIC_MESSAGES],
     ['/v1/responses', ENDPOINT_TYPE.OPENAI_RESPONSES],
     ['/v1/chat/completions', ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]
   ] as const
@@ -1053,9 +1020,6 @@ function resolveCommandCodeChatEndpointTypes(
     // `/responses`); accept the `/v1`-prefixed and bare forms too so a
     // catalog or proxy variant cannot silently fall back to chat.
     const normalized = route.trim().toLowerCase().replace(/\/+$/, '')
-    if (normalized === '/messages' || normalized === '/v1/messages' || normalized === 'messages') {
-      return ENDPOINT_TYPE.ANTHROPIC_MESSAGES
-    }
     if (normalized === '/responses' || normalized === '/v1/responses' || normalized === 'responses') {
       return ENDPOINT_TYPE.OPENAI_RESPONSES
     }
@@ -1172,24 +1136,18 @@ const omlxFetcher: ModelFetcher = {
           // dialect. Derive the first entry from the provider's declaration so
           // discovery inherits it — including a user who changes the default.
           //
-          // The Anthropic endpoint stays declared for the Claude Agent SDK, which
-          // speaks only Messages and asks for it explicitly.
-          //
           // MarkItDown is the exception: the server special-cases that virtual
           // model only on the chat-completions route, so it must not advertise
-          // Responses or Anthropic — either would send a dialect the server does
+          // Responses would send a dialect the server does
           // not implement for it. The registry's other declared endpoints stay
-          // listed behind the default: callers that prefer one (the pi runtime
-          // asks for Anthropic when both chat dialects are present) must still
-          // find it.
+          // listed behind the default for callers that prefer them.
           const endpointTypes: EndpointType[] =
             m.model_type === 'markitdown'
               ? [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]
               : [
                   ...new Set([
                     provider.defaultChatEndpoint ?? ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
-                    ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
-                    ENDPOINT_TYPE.ANTHROPIC_MESSAGES
+                    ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS
                   ])
                 ]
 
@@ -1315,7 +1273,6 @@ const fetchers: ModelFetcher[] = [
   openRouterFetcher,
   ppioFetcher,
   gatewayFetcher,
-  anthropicFetcher,
   jinaFetcher,
   huggingFaceFetcher,
   openAIFetcher,

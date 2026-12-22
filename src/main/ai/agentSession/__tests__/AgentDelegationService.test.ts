@@ -93,7 +93,7 @@ describe('delegation ownership and terminal results', () => {
     dbh.db
       .insert(agentTable)
       .values([
-        { id: 'caller', type: 'claude-code', name: 'Caller', instructions: '', orderKey: 'a' },
+        { id: 'caller', type: 'local', name: 'Caller', instructions: '', orderKey: 'a' },
         {
           id: 'target',
           type: 'local',

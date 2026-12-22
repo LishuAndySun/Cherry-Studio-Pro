@@ -22,13 +22,7 @@ import { McpAppViewService } from '@main/ai/mcp/McpAppViewService'
 import { McpCatalogService } from '@main/ai/mcp/McpCatalogService'
 import { McpPackageService } from '@main/ai/mcp/McpPackageService'
 import { McpRuntimeService } from '@main/ai/mcp/McpRuntimeService'
-import { ClaudeCodeTraceBridgeService, NodeTraceService, TraceStorageService } from '@main/ai/observability'
-import {
-  ClaudeCodeBinaryService,
-  ClaudeCodeProcessManager,
-  ClaudeCodeSessionStateService,
-  ClaudeCodeWarmQueryManager
-} from '@main/ai/runtime/claudeCode'
+import { NodeTraceService, TraceStorageService } from '@main/ai/observability'
 import { LocalAgentOverlayService } from '@main/ai/runtime/cli/LocalAgentOverlayService'
 import { SkillSubscriptionService } from '@main/ai/skills/SkillSubscriptionService'
 import { AiStreamManager } from '@main/ai/streamManager'
@@ -188,7 +182,6 @@ export const services = {
   ThemeService,
   TraceStorageService,
   NodeTraceService,
-  ClaudeCodeTraceBridgeService,
   OvmsManager,
   ProtocolService,
   MediaProtocolService,
@@ -222,8 +215,6 @@ export const services = {
   PowerShellRuntimeService,
   OpenClawService,
   PdfTranslationService,
-  ClaudeCodeBinaryService,
-  ClaudeCodeProcessManager,
   AgentSessionRuntimeService,
   AgentDelegationService,
   AgentImportService,
@@ -233,8 +224,6 @@ export const services = {
   ChannelManager,
   AiService,
   VoiceSessionService,
-  ClaudeCodeWarmQueryManager,
-  ClaudeCodeSessionStateService,
   AiStreamManager,
   ComposerFollowupQueueService,
   AsrInferenceService,

@@ -3,7 +3,6 @@ import { APICallError } from 'ai'
 import { isErrorAttempt, type LanguageModel, type Retryable } from 'ai-retry'
 import { isPlainObject } from 'es-toolkit'
 
-import { CLAUDE_CODE_RUNTIME_CONTEXT_PREFIX } from '../../../steerReminder'
 import { getTerminalModelError } from '../../../utils/retryError'
 
 const ROLE_REJECTION =
@@ -48,7 +47,7 @@ export const responsesDeveloperRoleRetry: Retryable<LanguageModel> = ({ current 
         content: [
           {
             type: 'text',
-            text: CLAUDE_CODE_RUNTIME_CONTEXT_PREFIX + message.content,
+            text: 'Context from continued conversation:\n' + message.content,
             providerOptions: message.providerOptions
           }
         ]

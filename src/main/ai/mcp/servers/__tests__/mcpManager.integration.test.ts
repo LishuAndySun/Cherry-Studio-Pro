@@ -33,7 +33,7 @@ describe('mcp manager integration', () => {
     dbh.db
       .insert(userModelTable)
       .values({
-        id: 'anthropic::claude-3-5-sonnet',
+        id: 'openai::gpt-4o',
         providerId: 'anthropic',
         modelId: 'claude-3-5-sonnet',
         name: 'claude-3-5-sonnet',
@@ -44,15 +44,15 @@ describe('mcp manager integration', () => {
       .run()
     const other = mcpServerService.create({ name: 'other', command: 'other', isActive: false })
     const a = agentService.createAgentWithId(randomUUID(), {
-      type: 'claude-code',
+      type: 'local',
       name: 'A',
-      model: 'anthropic::claude-3-5-sonnet',
+      model: 'openai::gpt-4o',
       mcps: []
     })
     const b = agentService.createAgentWithId(randomUUID(), {
-      type: 'claude-code',
+      type: 'local',
       name: 'B',
-      model: 'anthropic::claude-3-5-sonnet',
+      model: 'openai::gpt-4o',
       mcps: [other.id]
     })
     const clientA = await connectMcpTestClient(() => createMcpManagerServer(a.id))

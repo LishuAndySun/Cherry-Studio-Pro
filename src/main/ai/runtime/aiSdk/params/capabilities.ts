@@ -15,7 +15,6 @@ import type { Assistant } from '@shared/data/types/assistant'
 import type { Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import {
-  isAnthropicModel,
   isFixedReasoningModel,
   isFunctionCallingModel,
   isGeminiModel,
@@ -61,7 +60,6 @@ export interface ResolveCapabilitiesOptions {
 }
 
 function mapVertexAIGatewayModelToProviderId(model: Model): AppProviderId | undefined {
-  if (isAnthropicModel(model)) return 'anthropic'
   if (isGeminiModel(model)) return 'google'
   if (isGrokModel(model)) return 'xai'
   if (isOpenAIModel(model)) return 'openai'

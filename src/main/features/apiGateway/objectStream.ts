@@ -26,34 +26,6 @@ export function createGatewayObjectTransports(config: {
   requestHeaders?: Headers
 }): Required<ObjectTransports> {
   return {
-    'anthropic-messages': async (params, options) => {
-      const response = await processObjectMessage(
-        { ...config, params, ...options, inputFormat: 'anthropic', outputFormat: 'anthropic' },
-        (input) => StreamAdapterFactory.createAdapter('anthropic', input)
-      )
-      return {
-        ...response,
-        events: mapEvents(response.events, (event) =>
-          event.type === 'message_delta'
-            ? {
-                ...event,
-                delta: { ...event.delta, container: null },
-                usage: { ...event.usage, output_tokens_details: event.usage.output_tokens_details ?? null }
-              }
-            : event.type === 'message_start'
-              ? {
-                  ...event,
-                  message: {
-                    ...event.message,
-                    diagnostics: null,
-                    container: null,
-                    usage: { ...event.message.usage, output_tokens_details: null }
-                  }
-                }
-              : event
-        )
-      }
-    },
     'openai-completions': (params, options) =>
       processObjectMessage({ ...config, params, ...options, inputFormat: 'openai', outputFormat: 'openai' }, (input) =>
         StreamAdapterFactory.createAdapter('openai', input)
@@ -192,7 +164,7 @@ async function openObjectMessage<T>(
   const request = await prepareGatewayMessage({ ...config, streaming: true }).catch((error: unknown) => {
     if (config.signal?.aborted) throw error
     logger.warn('Gateway object request failed', { agentSessionId: config.agentContext?.agentSessionId, error })
-    throw objectGatewayError(error, serializeError(error), config.outputFormat ?? 'anthropic')
+    throw objectGatewayError(error, serializeError(error), config.outputFormat ?? 'openai')
   })
   config.signal?.throwIfAborted()
   const adapter = createAdapter(request.adapterOptions)

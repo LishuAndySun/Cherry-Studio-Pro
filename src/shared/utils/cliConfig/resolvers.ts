@@ -1,6 +1,6 @@
 import type { EndpointType, Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
-import { formatApiHost, withoutTrailingApiVersion, withoutTrailingSlash } from '@shared/utils/api'
+import { formatApiHost, withoutTrailingSlash } from '@shared/utils/api'
 import { resolveGeminiBaseUrl } from '@shared/utils/gemini'
 
 import {
@@ -14,11 +14,11 @@ import {
 
 export interface OpenCodeNpmInfo {
   npm: string
-  providerType: 'anthropic' | 'google' | 'openai' | 'openai-compatible'
+  providerType: 'google' | 'openai' | 'openai-compatible'
   endpointType: EndpointType
 }
 
-export type PiApi = 'anthropic-messages' | 'google-generative-ai' | 'openai-completions' | 'openai-responses'
+export type PiApi = 'google-generative-ai' | 'openai-completions' | 'openai-responses'
 
 export interface PiProviderInfo {
   api: PiApi
@@ -26,7 +26,7 @@ export interface PiProviderInfo {
   endpointType: EndpointType
 }
 
-export const HERMES_API_MODES = ['anthropic_messages', 'chat_completions', 'codex_responses'] as const
+export const HERMES_API_MODES = ['chat_completions', 'codex_responses'] as const
 export type HermesApiMode = (typeof HERMES_API_MODES)[number]
 
 export interface HermesProviderInfo {
@@ -36,11 +36,6 @@ export interface HermesProviderInfo {
 }
 
 export { resolveGeminiBaseUrl }
-
-export function resolveClaudeBaseUrl(provider: Provider): string {
-  const baseUrl = provider.endpointConfigs?.['anthropic-messages']?.baseUrl
-  return baseUrl ? withoutTrailingApiVersion(formatApiHost(baseUrl, false)) : ''
-}
 
 export function resolveCodexBaseUrl(provider: Provider): string {
   return formatApiHost(provider.endpointConfigs?.[CODEX_RESPONSES_ENDPOINT]?.baseUrl)
@@ -55,7 +50,6 @@ export function resolveOpenAIBaseUrl(provider: Provider): string {
 /** Single source of truth for the OpenCode endpointType <-> npm package mapping (both directions derive from it). */
 const OPEN_CODE_NPM_ENTRIES: Array<Pick<OpenCodeNpmInfo, 'endpointType' | 'npm' | 'providerType'>> = [
   { endpointType: 'google-generate-content', npm: '@ai-sdk/google', providerType: 'google' },
-  { endpointType: 'anthropic-messages', npm: '@ai-sdk/anthropic', providerType: 'anthropic' },
   { endpointType: 'openai-responses', npm: '@ai-sdk/openai', providerType: 'openai' }
 ]
 const OPEN_CODE_DEFAULT_NPM_INFO: Pick<OpenCodeNpmInfo, 'npm' | 'providerType'> = {
@@ -117,7 +111,6 @@ export function resolvePiProviderInfo(provider: Provider, modelEndpointTypes?: E
   )
   const rawBaseUrl = provider.endpointConfigs?.[endpointType]?.baseUrl
   const apiByEndpoint: Partial<Record<EndpointType, PiApi>> = {
-    'anthropic-messages': 'anthropic-messages',
     'google-generate-content': 'google-generative-ai',
     'openai-chat-completions': 'openai-completions',
     'openai-responses': 'openai-responses'
@@ -140,22 +133,14 @@ export function resolveHermesProviderInfo(provider: Provider, modelEndpointTypes
     'openai-chat-completions'
   )
   const rawBaseUrl = provider.endpointConfigs?.[endpointType]?.baseUrl
-  const apiMode: HermesApiMode =
-    endpointType === 'anthropic-messages'
-      ? 'anthropic_messages'
-      : endpointType === 'openai-responses'
-        ? 'codex_responses'
-        : 'chat_completions'
-  const baseUrl =
-    endpointType === 'anthropic-messages'
-      ? withoutTrailingApiVersion(formatApiHost(rawBaseUrl, false))
-      : formatApiHost(rawBaseUrl)
+  const apiMode: HermesApiMode = endpointType === 'openai-responses' ? 'codex_responses' : 'chat_completions'
+  const baseUrl = formatApiHost(rawBaseUrl)
 
   return { apiMode, baseUrl, endpointType }
 }
 
-/** MiniMax Code `api` values (`custom_provider.<key>.api`); the default is `anthropic-messages`. */
-export type MinimaxApi = 'anthropic-messages' | 'openai-completions' | 'openai-responses'
+/** MiniMax Code API values for supported protocols. */
+export type MinimaxApi = 'openai-completions' | 'openai-responses'
 
 export interface MinimaxProviderInfo {
   api: MinimaxApi
@@ -174,16 +159,8 @@ export function resolveMinimaxProviderInfo(
     'openai-chat-completions'
   )
   const rawBaseUrl = provider.endpointConfigs?.[endpointType]?.baseUrl
-  const api: MinimaxApi =
-    endpointType === 'anthropic-messages'
-      ? 'anthropic-messages'
-      : endpointType === 'openai-responses'
-        ? 'openai-responses'
-        : 'openai-completions'
-  const baseUrl =
-    endpointType === 'anthropic-messages'
-      ? withoutTrailingApiVersion(formatApiHost(rawBaseUrl, false))
-      : formatApiHost(rawBaseUrl)
+  const api: MinimaxApi = endpointType === 'openai-responses' ? 'openai-responses' : 'openai-completions'
+  const baseUrl = formatApiHost(rawBaseUrl)
 
   return { api, baseUrl, endpointType }
 }

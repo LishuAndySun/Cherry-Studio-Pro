@@ -4,7 +4,6 @@ import type { Provider } from '@shared/data/types/provider'
 const PRIMARY_CHAT_ENDPOINT_PRIORITY: EndpointType[] = [
   ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
   ENDPOINT_TYPE.OPENAI_RESPONSES,
-  ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
   ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
   ENDPOINT_TYPE.OLLAMA_CHAT
 ]
@@ -12,8 +11,6 @@ const PRIMARY_CHAT_ENDPOINT_PRIORITY: EndpointType[] = [
 export interface ProviderHostTopology {
   primaryEndpoint: EndpointType
   primaryBaseUrl: string
-  anthropicBaseUrl: string
-  hasAnthropicEndpoint: boolean
 }
 
 function hasEndpointConfig(provider: Provider | undefined, endpoint: EndpointType) {
@@ -43,12 +40,9 @@ function resolvePrimaryEndpoint(provider: Provider | undefined): EndpointType {
 export function getProviderHostTopology(provider: Provider | undefined): ProviderHostTopology {
   const primaryEndpoint = resolvePrimaryEndpoint(provider)
   const primaryBaseUrl = provider?.endpointConfigs?.[primaryEndpoint]?.baseUrl ?? ''
-  const anthropicBaseUrl = provider?.endpointConfigs?.[ENDPOINT_TYPE.ANTHROPIC_MESSAGES]?.baseUrl ?? ''
 
   return {
     primaryEndpoint,
-    primaryBaseUrl,
-    anthropicBaseUrl,
-    hasAnthropicEndpoint: hasEndpointConfig(provider, ENDPOINT_TYPE.ANTHROPIC_MESSAGES)
+    primaryBaseUrl
   }
 }

@@ -53,13 +53,11 @@ export function initSentry(): void {
       if (!filtered) return null
       const runtime = filtered.tags?.['failure.runtime']
       const runtimeVersion =
-        runtime === 'claude-code'
-          ? dependencies['@anthropic-ai/claude-agent-sdk']
-          : runtime === 'pi'
-            ? dependencies['@earendil-works/pi-coding-agent']
-            : runtime === 'ai-sdk'
-              ? dependencies.ai
-              : undefined
+        runtime === 'pi'
+          ? dependencies['@earendil-works/pi-coding-agent']
+          : runtime === 'ai-sdk'
+            ? dependencies.ai
+            : undefined
       return sanitizeSentryEvent({
         ...filtered,
         tags: { ...filtered.tags, ...(runtimeVersion ? { 'runtime.version': runtimeVersion } : {}) },

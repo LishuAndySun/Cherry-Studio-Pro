@@ -5,7 +5,7 @@ import { isGatewayRoutableModel } from '@shared/utils/model'
 import { isExternalCliProvider } from '@shared/utils/provider'
 
 /** Native Pi protocols exposed by Cherry's internal gateway. */
-export type PiApi = 'anthropic-messages' | 'openai-completions' | 'openai-responses' | 'google-generative-ai'
+export type PiApi = 'openai-completions' | 'openai-responses' | 'google-generative-ai'
 
 /** Preserve the model's protocol when possible; other upstream protocols use the gateway's OpenAI route. */
 export function mapEndpointToPiApi(
@@ -17,15 +17,12 @@ export function mapEndpointToPiApi(
     adapterFamily === 'azure' ||
     adapterFamily === 'azure-responses' ||
     adapterFamily === 'bedrock' ||
-    adapterFamily === 'google-vertex' ||
-    adapterFamily === 'google-vertex-anthropic'
+    adapterFamily === 'google-vertex'
   ) {
     return undefined
   }
 
   switch (endpointType) {
-    case ENDPOINT_TYPE.ANTHROPIC_MESSAGES:
-      return 'anthropic-messages'
     case ENDPOINT_TYPE.OPENAI_RESPONSES:
       return 'openai-responses'
     case ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS:

@@ -1,10 +1,6 @@
 import { application } from '@application'
 import { resolveCliProgram } from '@main/ai/runtime/cli/cliProgram'
-import {
-  getClaudeSdkFallback,
-  inspectAgentInstallation,
-  selectAvailableInstallation
-} from '@main/ai/runtime/cli/installedCli'
+import { inspectAgentInstallation, selectAvailableInstallation } from '@main/ai/runtime/cli/installedCli'
 import { readInstalledPackageVersion } from '@main/ai/runtime/cli/installedVersion'
 import { mergeEnvironment } from '@main/utils/env'
 import {
@@ -30,7 +26,7 @@ export async function detectLocalAgents(): Promise<LocalAgentDetection[]> {
   return Promise.all(
     LOCAL_CLI_AGENT_PRESETS.map(async (preset) => {
       const { available: detected, installed } = await inspectAgentInstallation(preset, snapshots)
-      const available = detected.source === 'none' ? (getClaudeSdkFallback(preset.executable) ?? detected) : detected
+      const available = detected
       const terminal =
         preset.terminalCli && (available.source === 'none' || available.componentId !== preset.terminalCli.executable)
           ? await selectAvailableInstallation(preset.terminalCli, snapshots)

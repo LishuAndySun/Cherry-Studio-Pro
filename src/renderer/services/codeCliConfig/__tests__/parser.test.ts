@@ -79,7 +79,7 @@ describe('extractConnectionFromCliConfigDraft', () => {
   // Round-trip: what readCliConfigDraft writes, the parser must read back. This
   // pins the write path and the read-back path to the same on-disk shape.
   const cases: Array<[string, CodeCli, Provider, string, string]> = [
-    ['claude', CodeCli.CLAUDE_CODE, anthropicProvider, 'claude-sonnet-4-5', 'https://api.anthropic.com'],
+    ['claude', CodeCli.OPENAI_CODEX, anthropicProvider, 'claude-sonnet-4-5', 'https://api.anthropic.com'],
     ['codex', CodeCli.OPENAI_CODEX, responsesProvider, 'gpt-5', 'https://api.deepseek.com/v1'],
     ['opencode', CodeCli.OPEN_CODE, chatProvider, 'deepseek-chat', 'https://api.deepseek.com/v1'],
     ['qwen', CodeCli.QWEN_CODE, chatProvider, 'qwen3-max', 'https://api.deepseek.com/v1'],
@@ -98,23 +98,19 @@ describe('extractConnectionFromCliConfigDraft', () => {
 
   it('returns null when a draft file is malformed', () => {
     const badClaude: CliConfigFileDraft = {
-      target: 'claude-settings',
+      target: 'codex-auth',
       label: '',
       path: '',
       language: 'json',
       content: '{ this is not json'
     }
-    expect(extractConnectionFromCliConfigDraft(CodeCli.CLAUDE_CODE, [badClaude])).toBeNull()
+    expect(extractConnectionFromCliConfigDraft(CodeCli.OPENAI_CODEX, [badClaude])).toBeNull()
   })
 
   // S4: an existing-but-empty config file parses to an all-`undefined` connection object, which
   // is truthy — callers doing `if (!connection)` must not misread that as a real foreign connection.
   const emptyFileCases: Array<[string, CodeCli, CliConfigFileDraft[]]> = [
-    [
-      'claude',
-      CodeCli.CLAUDE_CODE,
-      [{ target: 'claude-settings', label: '', path: '', language: 'json', content: '{}' }]
-    ],
+    ['claude', CodeCli.OPENAI_CODEX, [{ target: 'codex-auth', label: '', path: '', language: 'json', content: '{}' }]],
     [
       'codex',
       CodeCli.OPENAI_CODEX,
@@ -205,8 +201,8 @@ describe('extractConfigFromCliConfigDraft', () => {
       effortLevel: 'xhigh',
       permissions: { defaultMode: 'auto', allow: ['Bash(ls)'] }
     }
-    const files = await buildDraft(CodeCli.CLAUDE_CODE, anthropicProvider, 'claude-sonnet-4-5', blob)
-    expect(extractConfigFromCliConfigDraft(CodeCli.CLAUDE_CODE, files)).toEqual({
+    const files = await buildDraft(CodeCli.OPENAI_CODEX, anthropicProvider, 'claude-sonnet-4-5', blob)
+    expect(extractConfigFromCliConfigDraft(CodeCli.OPENAI_CODEX, files)).toEqual({
       effortLevel: 'xhigh',
       permissions: { defaultMode: 'auto' }
     })

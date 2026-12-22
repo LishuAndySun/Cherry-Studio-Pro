@@ -49,7 +49,7 @@ const { SelectionAgentComposeBar } = await import('../SelectionAgentComposeBar')
 const CHERRY = {
   id: 'cherry',
   name: 'Cherry Assistant',
-  type: 'claude-code',
+  type: 'local',
   model: 'openai::gpt-5',
   modelName: 'GPT-5',
   configuration: { builtin_role: 'assistant' }

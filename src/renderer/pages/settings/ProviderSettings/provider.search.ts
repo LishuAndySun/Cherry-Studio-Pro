@@ -2,11 +2,7 @@ import type { SettingsSearchEntry } from '../settingsSearch/types'
 
 // Indexed rows = the provider detail column, which always mounts for the
 // selected provider (persisted last selection, else the first visible one).
-// The login-flow entries carry providerId so the jump selects the provider
-// via ?id= and flashes its auth section (setting-provider-auth-<id>, rendered
-// by AuthConnectionSlotsLayout). Registry meta can still hide the key/host
-// fields per provider — declared exception: the focus scroll gives up
-// silently by design and the jump still lands on the page.
+// Registry meta can hide key/host fields per provider; jumps still land on the page.
 export const route = '/settings/provider'
 
 export const entries: SettingsSearchEntry[] = [
@@ -23,12 +19,6 @@ export const entries: SettingsSearchEntry[] = [
   {
     anchorId: 'model-list',
     titleKey: 'settings.models.list_title'
-  },
-  {
-    anchorId: 'auth-claude-code',
-    titleKey: 'provider.claude-code',
-    providerId: 'claude-code',
-    aliases: ['claude code', 'cli', 'oauth', '登录']
   },
   {
     anchorId: 'auth-openai-codex',

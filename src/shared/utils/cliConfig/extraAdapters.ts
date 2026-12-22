@@ -35,18 +35,14 @@ import {
   renderJsonFile,
   requireReadFile
 } from './file'
-import { resolveClaudeBaseUrl, resolvePiProviderInfo, resolveSupportedEndpointType } from './resolvers'
+import { resolvePiProviderInfo, resolveSupportedEndpointType } from './resolvers'
 import { type CliConfigTarget, type CliConfigWriteFile, getCliConfigTargets } from './targets'
 import type { CliConfigFileDraft } from './types'
 import { asRecord, cliProviderKeyName, findCherryProviderKey, omitKeysByPrefix, stringValue } from './values'
 
 const GROK_ENDPOINTS: readonly EndpointType[] = ['openai-responses', 'openai-chat-completions']
-const ANTHROPIC_OR_OPENAI_ENDPOINTS: readonly EndpointType[] = [
-  'anthropic-messages',
-  'openai-responses',
-  'openai-chat-completions'
-]
-const ZCODE_ENDPOINTS: readonly EndpointType[] = ['anthropic-messages', 'openai-chat-completions']
+const SUPPORTED_OPENAI_ENDPOINTS: readonly EndpointType[] = ['openai-responses', 'openai-chat-completions']
+const ZCODE_ENDPOINTS: readonly EndpointType[] = ['openai-chat-completions']
 const OPENAI_CHAT_ENDPOINTS: readonly EndpointType[] = ['openai-chat-completions']
 const SNOW_CONNECTION_FIELDS = [
   'baseUrl',
@@ -58,10 +54,8 @@ const SNOW_CONNECTION_FIELDS = [
 ] as const
 const GLM_CONNECTION_FIELDS = ['z_ai_api_key', 'base_url', 'model', 'model_name'] as const
 
-function resolveAnthropicOrOpenAiBaseUrl(provider: Provider, endpoint: EndpointType): string {
-  return endpoint === 'anthropic-messages'
-    ? resolveClaudeBaseUrl(provider)
-    : formatApiHost(provider.endpointConfigs?.[endpoint]?.baseUrl)
+function resolveCompatibleBaseUrl(provider: Provider, endpoint: EndpointType): string {
+  return formatApiHost(provider.endpointConfigs?.[endpoint]?.baseUrl)
 }
 
 function resolveSnowBaseUrl(provider: Provider, endpoint: EndpointType): string {
@@ -176,13 +170,7 @@ export const ompAdapter: CliConfigAdapter = {
     PI_ENDPOINTS.flatMap((type) => {
       const url = provider.endpointConfigs?.[type]?.baseUrl
       if (!url) return []
-      return [
-        type === 'google-generate-content'
-          ? formatApiHost(url, true, 'v1beta')
-          : type === 'anthropic-messages'
-            ? withoutTrailingSlash(url)
-            : formatApiHost(url)
-      ]
+      return [type === 'google-generate-content' ? formatApiHost(url, true, 'v1beta') : formatApiHost(url)]
     }),
   sanitize: () => ({}),
   async buildDraft(args, { provider, apiKey, model, modelLabel, modelRecord }, reader) {
@@ -263,7 +251,7 @@ export const ompAdapter: CliConfigAdapter = {
 export const gooseAdapter: CliConfigAdapter = {
   targets: getCliConfigTargets(gooseCli.modelConfig.tool),
   providerBaseUrls: (provider) =>
-    gooseCli.modelEndpoints.flatMap((type) =>
+    SUPPORTED_OPENAI_ENDPOINTS.flatMap((type) =>
       provider.endpointConfigs?.[type]?.baseUrl ? [resolveGooseBaseUrl(provider, type)] : []
     ),
   sanitize: () => ({}),
@@ -271,13 +259,13 @@ export const gooseAdapter: CliConfigAdapter = {
     const endpoint = resolveSupportedEndpointType(
       provider,
       modelRecord?.endpointTypes,
-      gooseCli.modelEndpoints,
-      'anthropic-messages'
+      SUPPORTED_OPENAI_ENDPOINTS,
+      'openai-chat-completions'
     )
     const baseUrl = resolveGooseBaseUrl(provider, endpoint)
     const read = await readConfigFilesForDraft(reader, this.targets, args.files)
     const doc = readAndParseDraftFile('goose-config', parseYamlDocumentOrThrow, args.files, read)
-    writeGooseConnection(doc, endpoint === 'anthropic-messages' ? 'anthropic' : 'openai', baseUrl, apiKey, model)
+    writeGooseConnection(doc, 'openai', baseUrl, apiKey, model)
     return [makeDraftFile('goose-config', doc.toString(), read)]
   },
   assertCredentials(context) {
@@ -454,7 +442,7 @@ export const zcodeAdapter: CliConfigAdapter = {
   providerBaseUrls: (provider) =>
     ZCODE_ENDPOINTS.flatMap((type) => {
       const url = provider.endpointConfigs?.[type]?.baseUrl
-      return url ? [resolveAnthropicOrOpenAiBaseUrl(provider, type)] : []
+      return url ? [resolveCompatibleBaseUrl(provider, type)] : []
     }),
   sanitize: () => ({}),
   async buildDraft(args, { provider, apiKey, model, modelLabel, modelRecord }, reader) {
@@ -464,7 +452,7 @@ export const zcodeAdapter: CliConfigAdapter = {
       ZCODE_ENDPOINTS,
       'openai-chat-completions'
     )
-    const baseURL = resolveAnthropicOrOpenAiBaseUrl(provider, endpoint)
+    const baseURL = resolveCompatibleBaseUrl(provider, endpoint)
     const providerKey = `${CHERRY_PROVIDER_PREFIX}${cliProviderKeyName(provider)}`
     const read = await readConfigFilesForDraft(reader, this.targets, args.files)
     const primary = stripLegacyCherryJsonFields(
@@ -476,7 +464,7 @@ export const zcodeAdapter: CliConfigAdapter = {
     if (modelRecord?.maxOutputTokens) limit.output = modelRecord.maxOutputTokens
     providerMap[providerKey] = {
       name: providerKey,
-      kind: endpoint === 'anthropic-messages' ? 'anthropic' : 'openai-compatible',
+      kind: 'openai-compatible',
       source: 'custom',
       enabled: true,
       options: { baseURL, apiKey },
@@ -551,7 +539,7 @@ export const zcodeAdapter: CliConfigAdapter = {
 export const snowAdapter: CliConfigAdapter = {
   targets: getCliConfigTargets('snow'),
   providerBaseUrls: (provider) =>
-    ANTHROPIC_OR_OPENAI_ENDPOINTS.flatMap((type) => {
+    SUPPORTED_OPENAI_ENDPOINTS.flatMap((type) => {
       const url = provider.endpointConfigs?.[type]?.baseUrl
       return url ? [resolveSnowBaseUrl(provider, type)] : []
     }),
@@ -560,12 +548,11 @@ export const snowAdapter: CliConfigAdapter = {
     const endpoint = resolveSupportedEndpointType(
       provider,
       modelRecord?.endpointTypes,
-      ANTHROPIC_OR_OPENAI_ENDPOINTS,
-      'anthropic-messages'
+      SUPPORTED_OPENAI_ENDPOINTS,
+      'openai-chat-completions'
     )
     const baseUrl = resolveSnowBaseUrl(provider, endpoint)
-    const requestMethod =
-      endpoint === 'anthropic-messages' ? 'anthropic' : endpoint === 'openai-responses' ? 'responses' : 'chat'
+    const requestMethod = endpoint === 'openai-responses' ? 'responses' : 'chat'
     const read = await readConfigFilesForDraft(reader, this.targets, args.files)
     const primary = stripLegacyCherryJsonFields(
       readAndParseDraftFile('snow-config', parseJsonOrThrow, args.files, read)

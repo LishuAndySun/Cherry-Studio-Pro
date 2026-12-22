@@ -109,7 +109,7 @@ const cloudModelIdSchema = z
     { message: 'model ID cannot contain reserved route characters' }
   )
 
-const cloudEndpointTypeSchema = z.enum([ENDPOINT_TYPE.ANTHROPIC_MESSAGES, ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS])
+const cloudEndpointTypeSchema = z.enum([ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS])
 const KNOWN_MODEL_CAPABILITIES = new Set<string>(objectValues(MODEL_CAPABILITY))
 const cloudModelCapabilitiesSchema = z
   .array(z.string())
@@ -119,24 +119,38 @@ const cloudModelCapabilitiesSchema = z
   .optional()
 
 export const cloudModelListSchema = z.looseObject({
-  data: z.array(
-    z.looseObject({
-      id: cloudModelIdSchema,
-      display_name: z.string().min(1),
-      endpoint_type: cloudEndpointTypeSchema,
-      context_window: z.number().int().positive(),
-      max_output_tokens: z.number().int().positive(),
-      capabilities: cloudModelCapabilitiesSchema,
-      available_features: z.array(cherryCloudModelFeatureSchema).min(1),
-      /** `amd` marks AMD free models, served with the account's own AMD key instead of a plan entitlement. */
-      provider: z.string().nullish(),
-      activation_required: z.boolean().nullish(),
-      /** Same-origin API path that issues the browser activation link; never a page to open directly. */
-      activation_endpoint: z.string().nullish(),
-      /** Served by a server-side key outside any plan; `requires_login: false` also admits signed-out callers. */
-      standalone: z.boolean().nullish(),
-      requires_login: z.boolean().nullish()
-    })
+  data: z.preprocess(
+    (value) =>
+      Array.isArray(value)
+        ? value.filter(
+            (item) =>
+              !(
+                item &&
+                typeof item === 'object' &&
+                'endpoint_type' in item &&
+                item.endpoint_type === 'anthropic-messages'
+              )
+          )
+        : value,
+    z.array(
+      z.looseObject({
+        id: cloudModelIdSchema,
+        display_name: z.string().min(1),
+        endpoint_type: cloudEndpointTypeSchema,
+        context_window: z.number().int().positive(),
+        max_output_tokens: z.number().int().positive(),
+        capabilities: cloudModelCapabilitiesSchema,
+        available_features: z.array(cherryCloudModelFeatureSchema).min(1),
+        /** `amd` marks AMD free models, served with the account's own AMD key instead of a plan entitlement. */
+        provider: z.string().nullish(),
+        activation_required: z.boolean().nullish(),
+        /** Same-origin API path that issues the browser activation link; never a page to open directly. */
+        activation_endpoint: z.string().nullish(),
+        /** Served by a server-side key outside any plan; `requires_login: false` also admits signed-out callers. */
+        standalone: z.boolean().nullish(),
+        requires_login: z.boolean().nullish()
+      })
+    )
   )
 })
 

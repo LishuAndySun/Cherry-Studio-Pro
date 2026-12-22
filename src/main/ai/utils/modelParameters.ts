@@ -8,18 +8,15 @@ import type { ProviderOptions } from '@ai-sdk/provider-utils'
 
 import { loggerService } from '@logger'
 import type { SamplingSettings } from '@main/ai/types'
-import { ENDPOINT_TYPE, type EndpointType, type Model } from '@shared/data/types/model'
+import type { EndpointType, Model } from '@shared/data/types/model'
 import type { AiSdkParam } from '@shared/types/aiSdk'
 import {
-  isClaudeFixedSamplingModel,
-  isClaudeReasoningModel,
   isGemini3Model,
   isGemini4Model,
   isMaxTemperatureOneModel,
   isQwenModel,
   isSupportTemperatureModel,
-  isSupportTopPModel,
-  isTemperatureTopPMutuallyExclusiveModel
+  isSupportTopPModel
 } from '@shared/utils/model'
 
 import type { ResolvedReasoningInvocation } from './reasoningSerializers'
@@ -31,7 +28,7 @@ export type GatedSampling = Pick<SamplingSettings, 'temperature' | 'enableTemper
 
 /** Registry support plus the existing family policies for omitting explicit sampling. */
 function modelAcceptsSamplingParam(model: Model, key: 'temperature' | 'topP'): boolean {
-  if (isGemini3Model(model) || isClaudeFixedSamplingModel(model)) return false
+  if (isGemini3Model(model)) return false
   return key === 'temperature' ? isSupportTemperatureModel(model) : isSupportTopPModel(model)
 }
 
@@ -88,7 +85,7 @@ export function stripUnsupportedModelParams(params: SamplingParams, model: Model
       if (typeof value !== 'number' || !Number.isFinite(value)) continue
       cleaned[key] = Math.min(range?.max ?? Infinity, Math.max(range?.min ?? -Infinity, value))
     }
-    if (gemini4 || isClaudeFixedSamplingModel(model)) {
+    if (gemini4) {
       delete cleaned.topK
       delete cleaned.top_k
     }
@@ -120,24 +117,15 @@ export function stripUnsupportedModelParams(params: SamplingParams, model: Model
 export function getTemperature(
   settings: GatedSampling,
   model: Model,
-  reasoning: Pick<ResolvedReasoningInvocation, 'kind'>
+  _reasoning: Pick<ResolvedReasoningInvocation, 'kind'>
 ): number | undefined {
+  void _reasoning
   if (isGemini3Model(model)) {
     logger.info(`Gemini 3.x model ${model.id} uses default sampling settings, disabling temperature`)
     return undefined
   }
 
   if (!settings.enableTemperature) return undefined
-
-  if (isClaudeFixedSamplingModel(model)) {
-    logger.info(`Model ${model.id} rejects sampling parameters, disabling temperature`)
-    return undefined
-  }
-
-  if (isClaudeReasoningModel(model) && reasoning.kind !== 'omit' && reasoning.kind !== 'off') {
-    logger.info(`Model ${model.id} does not support reasoning with temperature, disabling temperature`)
-    return undefined
-  }
 
   if (!isSupportTemperatureModel(model)) {
     logger.info(`Model ${model.id} does not support temperature, disabling temperature`)
@@ -151,10 +139,6 @@ export function getTemperature(
     temperature = 1
   }
 
-  if (isTemperatureTopPMutuallyExclusiveModel(model) && settings.enableTopP) {
-    logger.info(`Model ${model.id} only accepts one of temperature and topP, both enabled; keeping temperature`)
-  }
-
   return temperature
 }
 
@@ -162,8 +146,9 @@ export function getTemperature(
 export function getTopP(
   settings: GatedSampling,
   model: Model,
-  reasoning: Pick<ResolvedReasoningInvocation, 'kind'>
+  _reasoning: Pick<ResolvedReasoningInvocation, 'kind'>
 ): number | undefined {
+  void _reasoning
   if (isGemini3Model(model)) {
     logger.info(`Gemini 3.x model ${model.id} uses default sampling settings, disabling topP`)
     return undefined
@@ -171,32 +156,12 @@ export function getTopP(
 
   if (!settings.enableTopP) return undefined
 
-  if (isClaudeFixedSamplingModel(model)) {
-    logger.info(`Model ${model.id} rejects sampling parameters, disabling topP`)
-    return undefined
-  }
-
   if (!isSupportTopPModel(model)) {
     logger.info(`Model ${model.id} does not support topP, disabling topP.`)
     return undefined
   }
 
-  if (isTemperatureTopPMutuallyExclusiveModel(model) && settings.enableTemperature) {
-    logger.info(`Model ${model.id} only accepts one of temperature and topP, disabling topP.`)
-    return undefined
-  }
-
-  let topP = settings.topP
-
-  if (isClaudeReasoningModel(model) && reasoning.kind !== 'omit' && reasoning.kind !== 'off') {
-    const clampedTopP = Math.max(0.95, Math.min(topP, 1))
-    if (clampedTopP !== topP) {
-      logger.info(`Claude Model ${model.id} has reasoning enabled, clamping topP from ${topP} to ${clampedTopP}`)
-    }
-    topP = clampedTopP
-  }
-
-  return topP
+  return settings.topP
 }
 
 export function filterStandardParams(
@@ -209,30 +174,15 @@ export function filterStandardParams(
     return rest
   }
 
-  if (isClaudeFixedSamplingModel(model) && 'topK' in standardParams) {
-    const { topK, ...rest } = standardParams
-    logger.info(`Model ${model.id} rejects sampling parameters, dropping topK=${topK} from custom params`)
-    return rest
-  }
-
   return standardParams
 }
 
-/**
- * Anthropic Messages providers add the explicit thinking budget on top of
- * `maxOutputTokens`. Cherry Studio's limit is the total generated-token cap,
- * so pass the non-thinking remainder to the SDK. Adaptive thinking has no
- * explicit budget and therefore needs no adjustment.
- */
 export function adjustMaxOutputTokensForReasoning(
   maxOutputTokens: number | undefined,
-  endpointType: EndpointType | undefined,
-  reasoning: Pick<ResolvedReasoningInvocation, 'budgetTokens'>
+  _endpointType: EndpointType | undefined,
+  _reasoning: Pick<ResolvedReasoningInvocation, 'budgetTokens'>
 ): number | undefined {
-  if (maxOutputTokens === undefined || endpointType !== ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
-    return maxOutputTokens
-  }
-
-  const budget = reasoning.budgetTokens
-  return budget ? Math.max(1, maxOutputTokens - budget) : maxOutputTokens
+  void _endpointType
+  void _reasoning
+  return maxOutputTokens
 }

@@ -68,7 +68,7 @@ describe('useAgent', () => {
       id: 'agent-1',
       name: 'Test Agent',
       model: 'claude-3',
-      type: 'claude-code',
+      type: 'local',
       configuration: { permission_mode: 'default', env_vars: {} },
       createdAt: '2024-01-01T00:00:00Z',
       updatedAt: '2024-01-01T00:00:00Z'
@@ -88,7 +88,7 @@ describe('useAgent', () => {
       id: 'agent-1',
       name: 'Test Agent',
       model: 'claude-3',
-      type: 'claude-code',
+      type: 'local',
       configuration: { avatar: '🤖', reasoning_effort: 'high' },
       createdAt: '2024-01-01T00:00:00Z',
       updatedAt: '2024-01-01T00:00:00Z'
@@ -108,7 +108,7 @@ describe('useAgent', () => {
       id: 'agent-1',
       name: 'Test Agent',
       model: 'claude-3',
-      type: 'claude-code',
+      type: 'local',
       // permission_mode/reasoning_effort 'invalid' fail enum checks; env_vars/null fails record check.
       // heartbeat_interval/200 is well-typed and must survive.
       configuration: {
@@ -186,8 +186,8 @@ describe('useAgents', () => {
 
     it('returns agents from data.items', () => {
       const mockAgents = [
-        { id: 'agent-1', name: 'Agent 1', model: 'anthropic::claude-3' },
-        { id: 'agent-2', name: 'Agent 2', model: 'anthropic::claude-3' }
+        { id: 'agent-1', name: 'Agent 1', model: 'openai::gpt-4o' },
+        { id: 'agent-2', name: 'Agent 2', model: 'openai::gpt-4o' }
       ]
       MockUseDataApiUtils.mockQueryResult('/agents', {
         data: { items: mockAgents, total: 2, page: 1 } as any
@@ -201,15 +201,15 @@ describe('useAgents', () => {
 
   describe('addAgent', () => {
     it('creates through IpcApi, invalidates the DataApi list, and shows success toast', async () => {
-      const mockAgent = { id: 'new-agent', name: 'New Agent', model: 'anthropic::claude-3' }
+      const mockAgent = { id: 'new-agent', name: 'New Agent', model: 'openai::gpt-4o' }
       ipcRequestMock.mockResolvedValue(mockAgent)
       MockUseDataApiUtils.mockQueryResult('/agents', { data: { items: [], total: 0, page: 1 } as any })
 
       const { result } = renderHook(() => useAgents())
       const form = {
         name: 'New Agent',
-        model: 'anthropic::claude-3' as const,
-        type: 'claude-code' as const
+        model: 'openai::gpt-4o' as const,
+        type: 'local' as const
       }
       const addResult = await act(async () => result.current.addAgent(form))
 
@@ -231,8 +231,8 @@ describe('useAgents', () => {
       const addResult = await act(async () =>
         result.current.addAgent({
           name: 'New Agent',
-          model: 'anthropic::claude-3',
-          type: 'claude-code'
+          model: 'openai::gpt-4o',
+          type: 'local'
         })
       )
 
@@ -242,7 +242,7 @@ describe('useAgents', () => {
     })
 
     it('returns the committed Agent when list invalidation fails', async () => {
-      const mockAgent = { id: 'new-agent', name: 'New Agent', model: 'anthropic::claude-3' }
+      const mockAgent = { id: 'new-agent', name: 'New Agent', model: 'openai::gpt-4o' }
       ipcRequestMock.mockResolvedValue(mockAgent)
       invalidateSpy.mockRejectedValueOnce(new Error('revalidation failed'))
       MockUseDataApiUtils.mockQueryResult('/agents', { data: { items: [], total: 0, page: 1 } as any })
@@ -251,8 +251,8 @@ describe('useAgents', () => {
       const addResult = await act(async () =>
         result.current.addAgent({
           name: 'New Agent',
-          model: 'anthropic::claude-3',
-          type: 'claude-code'
+          model: 'openai::gpt-4o',
+          type: 'local'
         })
       )
 
@@ -329,7 +329,7 @@ describe('useUpdateAgent', () => {
         id: 'agent-1',
         name: 'Updated',
         model: 'claude-3',
-        type: 'claude-code',
+        type: 'local',
         configuration: { avatar: '🤖' },
         createdAt: '2024-01-01T00:00:00Z',
         updatedAt: '2024-01-01T00:00:00Z'
@@ -351,7 +351,7 @@ describe('useUpdateAgent', () => {
         id: 'agent-1',
         name: 'Updated',
         model: 'claude-3',
-        type: 'claude-code',
+        type: 'local',
         configuration: {},
         createdAt: '',
         updatedAt: ''
@@ -383,7 +383,7 @@ describe('useUpdateAgent', () => {
         id: 'agent-1',
         name: 'A',
         model: 'anthropic::new-model',
-        type: 'claude-code',
+        type: 'local',
         configuration: { avatar: '🤖', reasoning_effort: 'default' },
         createdAt: '',
         updatedAt: ''
@@ -414,7 +414,7 @@ describe('useUpdateAgent', () => {
         id: 'agent-1',
         name: 'A',
         model: 'anthropic::new-model',
-        type: 'claude-code',
+        type: 'local',
         configuration: { avatar: '🤖', reasoning_effort: 'default' },
         createdAt: '',
         updatedAt: ''

@@ -173,7 +173,8 @@ describe('previewAgentSystemPrompt', () => {
     await expect(resolveAgentPromptInstructions(draft)).resolves.toBe(`Edit the draft for ${device} on Test.`)
   })
 
-  it.each(['pi-durable', 'claude-code'] as const)('previews the editable guidance for %s', async (agentType) => {
+  it('previews the editable guidance', async () => {
+    const agentType = 'pi-durable'
     const preview = await previewAgentSystemPrompt(draft({ agentType }))
     expect(block(preview, 'report_artifacts')?.text).toContain('Reporting deliverables')
     expect(block(preview, 'mcp_instructions')).toBeUndefined()
