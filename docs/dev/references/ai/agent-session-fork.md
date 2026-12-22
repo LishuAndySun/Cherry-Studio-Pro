@@ -14,7 +14,6 @@ sources:
   - migrations/sqlite-drizzle/0039_agent_session_tree_backfill.sql
   - migrations/sqlite-drizzle/0040_agent_session_tree_constraints.sql
   - src/main/ai/runtime/fork
-  - src/main/ai/runtime/claudeCode
   - src/main/ai/runtime/piDurable
   - src/main/ipc/handlers/ai.ts
   - src/renderer/pages/agents/messages/agentMessageListAdapter.tsx

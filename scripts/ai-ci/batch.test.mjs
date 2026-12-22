@@ -78,7 +78,7 @@ function fixture({ items = [issue], provider, refError, current = issue } = {}) 
   return { run, refs, sent, reports, acknowledged }
 }
 
-test('one durable reservation per actual JST slot across independent concurrent runs, regardless of quota override', async () => {
+void test('one durable reservation per actual JST slot across independent concurrent runs, regardless of quota override', async () => {
   const { run, refs, sent } = fixture()
   for (const [schedule, time] of [
     [base.BATCH_SCHEDULE, morning],
@@ -98,7 +98,7 @@ test('one durable reservation per actual JST slot across independent concurrent 
   assert.equal(sent.length, 3)
 })
 
-test('manual events, reruns, stale slots, alternate refs and invalid model switches fail before network access', async () => {
+void test('manual events, reruns, stale slots, alternate refs and invalid model switches fail before network access', async () => {
   let calls = 0
   const execute = (env) =>
     runBatch({
@@ -124,13 +124,13 @@ test('manual events, reruns, stale slots, alternate refs and invalid model switc
   assert.equal(calls, 0)
 })
 
-test('empty queue spends no slot and needs no model key', async () => {
+void test('empty queue spends no slot and needs no model key', async () => {
   const { run, refs, sent } = fixture({ items: [] })
   assert.equal(await run({ OPENAI_API_KEY: '' }), 'empty')
   assert.equal(refs.size + sent.length, 0)
 })
 
-test('a PR and an issue share one Luna request and are acknowledged only after a complete report', async () => {
+void test('a PR and an issue share one Luna request and are acknowledged only after a complete report', async () => {
   const queue = fixture({
     items: [issue, { ...issue, number: 12, pull_request: {} }],
     provider: () => completion([{ number: 12, answer: 'No regressions' }, answer])
@@ -143,13 +143,13 @@ test('a PR and an issue share one Luna request and are acknowledged only after a
   assert.equal(queue.acknowledged.length, 2)
 })
 
-test('edited tasks stay queued', async () => {
+void test('edited tasks stay queued', async () => {
   const queue = fixture({ current: { ...issue, updated_at: evening } })
   await queue.run()
   assert.equal(queue.acknowledged.length, 0)
 })
 
-test('failed, redirected, timed out and malformed requests use up the slot without retry or acknowledgment', async () => {
+void test('failed, redirected, timed out and malformed requests use up the slot without retry or acknowledgment', async () => {
   for (const provider of [
     ...[307, 402, 429, 503].map((status) => () => new Response('private response', { status })),
     () => {
@@ -167,7 +167,7 @@ test('failed, redirected, timed out and malformed requests use up the slot witho
   }
 })
 
-test('reservation service errors and expired slots never reach the model', async () => {
+void test('reservation service errors and expired slots never reach the model', async () => {
   const queue = fixture({ refError: 403 })
   await assert.rejects(queue.run(), /HTTP 403/)
   assert.equal(queue.sent.length, 0)

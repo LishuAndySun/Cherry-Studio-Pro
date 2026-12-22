@@ -3,7 +3,6 @@ description: Agent lifecycle command ownership, atomic archive and restore, sche
 sources:
   - src/main/ai/agents/AgentLifecycleService.ts
   - src/main/ai/agentSession/AgentSessionRuntimeService.ts
-  - src/main/ai/runtime/claudeCode/ClaudeCodeWarmQueryManager.ts
   - src/main/data/services/AgentService.ts
   - src/main/data/services/AgentSessionService.ts
   - src/main/data/services/AgentTaskService.ts

@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { batchSlot, reserveBatchSlot } from './batch-slot.mjs'
 
-test('maps both UTC schedules to their JST date and time', () => {
+void test('maps both UTC schedules to their JST date and time', () => {
   assert.equal(
     batchSlot({ eventName: 'schedule', schedule: '0 23 * * *', scheduledAt: '2026-12-21T23:00:00Z' }),
     '2026-12-22-0800'
@@ -14,7 +14,7 @@ test('maps both UTC schedules to their JST date and time', () => {
   )
 })
 
-test('rejects manual, unknown, and mismatched schedules', () => {
+void test('rejects manual, unknown, and mismatched schedules', () => {
   const input = { eventName: 'schedule', schedule: '0 13 * * *', scheduledAt: '2026-12-22T13:00:00Z' }
   for (const change of [
     { eventName: 'workflow_dispatch' },
@@ -25,7 +25,7 @@ test('rejects manual, unknown, and mismatched schedules', () => {
   }
 })
 
-test('rejects duplicate reservations before a request can be made', async () => {
+void test('rejects duplicate reservations before a request can be made', async () => {
   const slots = new Set()
   const reserve = async (slot) => {
     if (slots.has(slot)) return false

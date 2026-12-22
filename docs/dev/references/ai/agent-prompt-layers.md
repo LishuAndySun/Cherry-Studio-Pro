@@ -3,8 +3,6 @@ description: Precedence and lifecycle of agent prompt sources — System Prompt,
 sources:
   - src/main/ai/agents/prompt
   - src/main/ai/runtime
-  - src/main/ai/runtime/claudeCode/settingsBuilder.ts
-  - src/main/ai/runtime/claudeCode/identityHooks.ts
   - src/main/ai/runtime/piDurable/durableDesktop.ts
   - src/main/ai/agents/bootstrap.ts
   - src/main/ai/mcp/servers/agentMemory.ts

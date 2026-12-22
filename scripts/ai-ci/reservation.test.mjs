@@ -5,7 +5,7 @@ import { reserveSlot } from './reservation.mjs'
 
 const input = { owner: 'owner', repo: 'repo', token: 'test-token', commit: 'a'.repeat(40), slot: '2026-12-22-0800' }
 
-test('reserves exactly one shared ref for concurrent runs', async () => {
+void test('reserves exactly one shared ref for concurrent runs', async () => {
   const refs = new Set()
   const fetchImplementation = async (_url, options) => {
     const { ref, sha } = JSON.parse(options.body)
@@ -19,7 +19,7 @@ test('reserves exactly one shared ref for concurrent runs', async () => {
   assert.equal(results.filter(Boolean).length, 1)
 })
 
-test('fails closed for errors and malformed reservation details', async () => {
+void test('fails closed for errors and malformed reservation details', async () => {
   await assert.rejects(reserveSlot({ ...input, fetchImplementation: async () => ({ status: 503 }) }), /HTTP 503/)
   await assert.rejects(reserveSlot({ ...input, slot: '2026-12-22-1200' }), /Invalid slot/)
   await assert.rejects(reserveSlot({ ...input, token: '' }), /Missing reservation token/)

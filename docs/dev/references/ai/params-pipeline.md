@@ -8,9 +8,7 @@ sources:
   - src/main/ai/runtime/aiSdk/params/features/internalFeatures.ts
   - src/main/ai/runtime/aiSdk/params/features/conversationStateReplay.ts
   - src/main/ai/runtime/aiSdk/params/features/geminiHistorySignatureReplay.ts
-  - src/main/ai/runtime/aiSdk/params/features/anthropicThinkingBinding.ts
   - src/main/ai/runtime/aiSdk/params/features/openrouterReasoning.ts
-  - src/main/ai/runtime/aiSdk/params/features/qwenAnthropicWebTools.ts
   - src/main/ai/runtime/aiSdk/params/features/toolSchemaCompatibility.ts
 ---
 

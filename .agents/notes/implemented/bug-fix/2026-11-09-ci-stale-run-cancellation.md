@@ -12,7 +12,7 @@ PR concurrency only replaces runs when another PR event starts CI. Closing or me
 
 The [CI workflow](../../../../.github/workflows/ci.yml) scopes concurrency by event and PR number or full ref. PR runs replace earlier runs for that PR, and manual runs replace earlier manual runs for the same ref. Pushes and scheduled full validation retain non-cancelling groups, separate from manual validation.
 
-The [closed-PR cleanup workflow](../../../../.github/workflows/ci-cancel-closed-pr.yml) uses `pull_request_target: closed` with only Actions write and pull-request read permissions. It executes inline GitHub API calls without checking out repository code. It requests cancellation only for unfinished `ci.yml` PR or feature-branch manual runs matching the closed PR's head repository and branch, created between PR creation and closure. It checks current state before cancellation and leaves the branch alone while another PR on that head is open. A cancellation conflict is accepted only after the run is confirmed completed.
+The [closed-PR cleanup workflow](../../../../.github/workflows/maintenance.yml) uses `pull_request_target: closed` with only Actions write and pull-request read permissions. It executes inline GitHub API calls without checking out repository code. It requests cancellation only for unfinished `ci.yml` PR or feature-branch manual runs matching the closed PR's head repository and branch, created between PR creation and closure. It checks current state before cancellation and leaves the branch alone while another PR on that head is open. A cancellation conflict is accepted only after the run is confirmed completed.
 
 ## Alternatives considered
 
@@ -29,4 +29,4 @@ The workflow reads only runs created during the closed PR's lifetime and exclude
 ## Verification
 
 - Regression — `pnpm test:scripts scripts/__tests__/ciCancellation.test.ts scripts/__tests__/validationWorkflow.test.ts` with isolated Git configuration: cancellation, event/ref isolation, fork identity, protected branches, reopening, shared branches, completion races, and existing affected-validation gates pass.
-- Regression — `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml .github/workflows/ci-cancel-closed-pr.yml`: workflow syntax, expressions, and permissions validate.
+- Regression — `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml .github/workflows/maintenance.yml`: workflow syntax, expressions, and permissions validate.

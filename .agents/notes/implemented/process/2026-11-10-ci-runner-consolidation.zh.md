@@ -18,7 +18,7 @@ Status: implemented
 
 PR 和 `main` 推送执行计划选中的静态检查和仓库校验。PR 选中 lint 时，增量 Vitest 测试与静态检查并行。[验证流程](../../../../scripts/validation/README.md#ci)根据合并提交与其第一父提交之间的 diff 决定分片数。各分片自行准备 workspace，`general-test` 要求整个矩阵通过。北京时间 02:17 的 Nightly CI、手动触发和每次 `release/v*` 推送都运行所有 Linux 测试项目。通用原生契约按需在本地 macOS 或 Windows 上运行 `pnpm check --all --group platform`。发布门禁要求对应发布分支及提交的推送 CI 通过。保留测试清单、worker 限制，以及 `basic-checks`、`general-test`、`render-test` 门禁。跳过全量测试任务时，后两个门禁仍验证计划。
 
-上游仓库的定时 CI 失败并发现代码回归时，使用 [Nightly CI Repair](../../../../.github/workflows/nightly-ci-repair.yml) 修复。Claude 以只读仓库权限读取准确的失败提交和对应运行尝试的日志。Claude 报告针对性检查通过，且 `main` 仍指向失败的提交时，由独立任务发布补丁。发布任务拒绝修改 GitHub 自动化配置的补丁，并创建带签名提交的 PR 供审核。
+上游仓库的定时 CI 失败并发现代码回归时，使用 [Nightly CI Repair](../../../../.github/workflows/maintenance.yml) 修复。Claude 以只读仓库权限读取准确的失败提交和对应运行尝试的日志。Claude 报告针对性检查通过，且 `main` 仍指向失败的提交时，由独立任务发布补丁。发布任务拒绝修改 GitHub 自动化配置的补丁，并创建带签名提交的 PR 供审核。
 
 将生成的文档来源索引视为文档。本地计划继续为原生、混合和基础设施改动判断平台验证范围。托管平台验证选择 Sandbox 矩阵并由必需门禁校验。
 

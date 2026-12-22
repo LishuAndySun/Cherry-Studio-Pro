@@ -125,7 +125,7 @@ describe('regression execution plan', () => {
   ])('gates controller execution for $event_name on $ref', ({ allowed, ...github }) => {
     const workflow = parse(readFileSync(resolve('.github/workflows/desktop-qa.yml'), 'utf8'))
     expect(Object.keys(workflow.on).sort()).toEqual(['workflow_dispatch'])
-    expect(runInNewContext(workflow.jobs.resolve.if, { github })).toBe(allowed)
+    expect(runInNewContext(workflow.jobs.resolve.if, { github, inputs: {} })).toBe(allowed)
     expect(workflow.concurrency['cancel-in-progress']).toBe(false)
   })
 
