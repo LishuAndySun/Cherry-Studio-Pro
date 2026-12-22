@@ -1,5 +1,6 @@
-import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+
+import { resolveModelSwitch } from '../../scripts/ai-ci/model-switch.mjs'
 
 export const PROVIDER_REGISTRY = Object.freeze({
   cherryin: Object.freeze({
@@ -319,43 +320,28 @@ export function resolveRoleConfig(role, environment = process.env) {
   }
 }
 
-function appendDiagnostics(roleConfig, diagnostics, budget, warning, attempt) {
-  const fields = [
-    `attempt=${attempt}`,
-    `finish_reason=${diagnostics.finishReason}`,
-    `content_length_bytes=${diagnostics.contentLengthBytes ?? 'unavailable'}`,
-    `json_parse_status=${diagnostics.jsonParseStatus}`,
-    `schema_status=${diagnostics.schemaStatus}`,
-    `input_tokens=${diagnostics.inputTokens ?? 'unavailable'}`,
-    `output_tokens=${diagnostics.outputTokens ?? 'unavailable'}`,
-    `reasoning_tokens=${diagnostics.reasoningTokens ?? 'unavailable'}`,
-    `total_tokens=${diagnostics.totalTokens ?? 'unavailable'}`
-  ]
-  console.log(`${roleConfig.id}: ${fields.join(', ')}`)
-
-  if (diagnostics.returnedModel) {
-    console.log(`${roleConfig.id}: returned_model=${diagnostics.returnedModel}`)
+export async function runRole(role, { fetchImplementation = fetch, environment = process.env } = {}) {
+  const switchConfig = resolveModelSwitch(environment)
+  if (!switchConfig.enabled) return { status: 'disabled' }
+  const profile = ROLE_PROFILES[role]
+  if (!profile) throw new Error('Select either the Primary or Advanced role')
+  const provider = {
+    name: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    apiKey: requireSetting('OPENAI_API_KEY', environment),
+    maxRetries: 0,
+    requestTimeoutMs: 30_000,
+    responseFormat: { type: 'json_object' }
   }
-  if (diagnostics.reportedCost !== null) {
-    console.log(`${roleConfig.id}: provider_reported_cost_usd=${diagnostics.reportedCost.toFixed(8)}`)
-  } else {
-    console.log(`${roleConfig.id}: provider_reported_cost=unavailable`)
-  }
-
-  const summaryPath = process.env.GITHUB_STEP_SUMMARY
-  if (!summaryPath) return
-  appendFileSync(
-    summaryPath,
-    `## ${roleConfig.id} role smoke test\n\nProvider: CherryIN. Annual budget settings are informational only: $${budget.toFixed(2)} total, warning at $${warning.toFixed(2)}. No cumulative spend ledger or annual cap is implemented.\n\n| Attempt | Role | Requested → returned model | Finish reason | Content bytes | JSON parse | Schema | Input | Output | Reasoning | Total | Provider cost |\n|---:|---|---|---|---:|---|---|---:|---:|---:|---:|---:|\n| ${attempt} | ${roleConfig.id} | \`${roleConfig.model}\` → \`${diagnostics.returnedModel ?? 'unavailable'}\` | ${diagnostics.finishReason} | ${diagnostics.contentLengthBytes ?? '—'} | ${diagnostics.jsonParseStatus} | ${diagnostics.schemaStatus} | ${diagnostics.inputTokens ?? '—'} | ${diagnostics.outputTokens ?? '—'} | ${diagnostics.reasoningTokens ?? '—'} | ${diagnostics.totalTokens ?? '—'} | ${diagnostics.reportedCost === null ? 'Not returned' : `$${diagnostics.reportedCost.toFixed(8)} reported`} |\n`
-  )
-}
-
-export async function runRole(role, { fetchImplementation = fetch } = {}) {
-  const roleConfig = resolveRoleConfig(role)
-  const budget = Number(requireSetting('PRO_BOT_ANNUAL_BUDGET_USD'))
-  const warning = Number(requireSetting('PRO_BOT_BUDGET_WARNING_USD'))
-  if (!Number.isFinite(budget) || !Number.isFinite(warning) || warning > budget || warning < 0) {
-    throw new Error('Annual budget settings are invalid')
+  const roleConfig = {
+    id: role,
+    provider,
+    name: provider.name,
+    model: switchConfig.model,
+    maxTokens: profile.defaultMaxTokens,
+    systemPrompt: profile.systemPrompt,
+    userPrompt: profile.userPrompt,
+    retryPrompt: profile.retryPrompt
   }
 
   const requestBody = {
@@ -371,7 +357,7 @@ export async function runRole(role, { fetchImplementation = fetch } = {}) {
   }
 
   for (let attempt = 1; attempt <= 2; attempt += 1) {
-    const data = await requestCompletion(roleConfig, requestBody, { fetchImplementation })
+    const data = await requestCompletion({ ...provider, ...roleConfig }, requestBody, { fetchImplementation })
     const parsed = parseStructuredContent(data?.choices?.[0]?.message?.content)
     const validation =
       parsed.status === 'valid_object'
@@ -379,17 +365,13 @@ export async function runRole(role, { fetchImplementation = fetch } = {}) {
         : { status: parsed.status, valid: false }
     const diagnostics = completionDiagnostics(data, parsed, validation)
 
-    appendDiagnostics(roleConfig, diagnostics, budget, warning, attempt)
-
-    if (diagnostics.reportedCost !== null && diagnostics.reportedCost > 0) {
-      throw new Error('CherryIN reported a non-zero charge; further calls stopped')
-    }
+    console.log(`${role}: provider=${provider.name}, model=${roleConfig.model}, result=${validation.status}`)
     if (validation.valid) {
       if (diagnostics.inputTokens === null || diagnostics.outputTokens === null) {
         throw new Error(`${role}: token usage was unavailable; diagnostics recorded above`)
       }
-      console.log(`${role}: CherryIN structured output and usage checks passed`)
-      return
+      console.log(`${role}: structured output passed`)
+      return { status: 'complete', provider: 'openai', model: roleConfig.model }
     }
     if (attempt === 1) {
       requestBody.messages = [...requestBody.messages, { role: 'user', content: roleConfig.retryPrompt }]

@@ -266,7 +266,7 @@ jobs:
         with:
           node-version-file: .node-version
       - name: Run Budget Control unit and mocked tests
-        run: node --test scripts/budget-control/core.test.mjs scripts/budget-control/workflows.test.mjs
+        run: node --test scripts/budget-control/core.test.mjs scripts/budget-control/workflows.test.mjs scripts/ai-ci/model-switch.test.mjs .github/scripts/pro-bot-provider-client.test.mjs
 
   main-test-shard:
     name: main-test (${{ matrix.shard }}/2)

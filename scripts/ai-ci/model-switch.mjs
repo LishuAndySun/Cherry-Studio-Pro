@@ -4,8 +4,8 @@ export class ModelSwitchConfigurationError extends Error {}
 
 export function resolveModelSwitch(env = process.env) {
   const enabled = env.AI_CI_ENABLED ?? 'false'
-  const provider = env.AI_CI_PROVIDER ?? ''
-  const model = env.AI_CI_MODEL ?? ''
+  const provider = env.AI_CI_PROVIDER ?? 'openai'
+  const model = env.AI_CI_MODEL ?? OPENAI_MODEL
   const fallbackEnabled = env.AI_CI_FALLBACK_ENABLED ?? 'false'
 
   if (!['true', 'false'].includes(enabled))
@@ -13,10 +13,12 @@ export function resolveModelSwitch(env = process.env) {
   if (!['true', 'false'].includes(fallbackEnabled))
     throw new ModelSwitchConfigurationError('AI_CI_FALLBACK_ENABLED must be true or false')
   if (enabled === 'false') return { enabled: false, provider: null, model: null, fallbackEnabled: false }
+  if (fallbackEnabled === 'true')
+    throw new ModelSwitchConfigurationError('Fallback is unsupported; disable it before requests')
   if (provider === 'deepseek') throw new ModelSwitchConfigurationError('DeepSeek is disabled pending explicit approval')
   if (provider !== 'openai' || model !== OPENAI_MODEL)
     throw new ModelSwitchConfigurationError('Invalid AI_CI_PROVIDER and AI_CI_MODEL combination')
-  return { enabled: true, provider, model, fallbackEnabled: fallbackEnabled === 'true' }
+  return { enabled: true, provider, model, fallbackEnabled: false }
 }
 
 export async function requestModelCompletion({ env = process.env, adapters, input }) {

@@ -7,6 +7,6 @@ Configure these GitHub Repository Variables to switch it manually:
 - `AI_CI_ENABLED`: `false` by default; set `true` to permit requests.
 - `AI_CI_PROVIDER`: only `openai` is accepted. DeepSeek remains disabled pending explicit approval.
 - `AI_CI_MODEL`: must be `openai/gpt-6-luna` when OpenAI is enabled.
-- `AI_CI_FALLBACK_ENABLED`: `false` by default. No alternate provider/model fallback is implemented; provider errors surface to the caller.
+- `AI_CI_FALLBACK_ENABLED`: `false` by default. Setting it to `true` is rejected before a request because alternate provider/model fallback is unsupported.
 
-Do not put API keys in variables or logs. Store credentials only as repository Actions Secrets and pass them directly to the approved provider adapter. Spending limits are managed by the OpenAI API platform; this module adds no monetary or daily request quotas. Claude is excluded.
+Do not put API keys in variables or logs. The actual Pro Bot request path reads `OPENAI_API_KEY` only from a GitHub Actions Secret and passes it to the OpenAI adapter. Spending limits are managed by the OpenAI API platform; this module adds no monetary or daily request quotas. Claude is excluded.
