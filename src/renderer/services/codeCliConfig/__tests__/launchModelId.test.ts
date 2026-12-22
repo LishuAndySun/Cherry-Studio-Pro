@@ -18,7 +18,7 @@ const { resolveLaunchModelId } = await import('../launchModelId')
 
 type ResolveLaunchModelIdArgs = Parameters<typeof resolveLaunchModelId>[0]
 
-const provider = { id: 'anthropic', name: 'Anthropic' } as Provider
+const provider = { id: 'openai', name: 'OpenAI' } as Provider
 
 function makeArgs(overrides: Partial<ResolveLaunchModelIdArgs> = {}): ResolveLaunchModelIdArgs {
   return {
@@ -42,8 +42,8 @@ describe('resolveLaunchModelId', () => {
 
     await expect(resolveLaunchModelId(args)).resolves.toEqual({
       uniqueModelId: 'openai::gpt-4o',
-      providerId: 'anthropic',
-      modelId: 'claude-sonnet-4-5'
+      providerId: 'openai',
+      modelId: 'gpt-4o'
     })
     expect(args.upsertProviderConfig).not.toHaveBeenCalled()
     expect(args.setCurrentProvider).not.toHaveBeenCalled()
@@ -78,7 +78,7 @@ describe('resolveLaunchModelId', () => {
 
     await expect(resolveLaunchModelId(args)).resolves.toBeNull()
 
-    expect(args.upsertProviderConfig).toHaveBeenCalledWith('anthropic', { modelId: null })
+    expect(args.upsertProviderConfig).toHaveBeenCalledWith('openai', { modelId: null })
     expect(args.setCurrentProvider).toHaveBeenCalledWith(null)
     expect(mocks.toastError).toHaveBeenCalledWith('code.select_provider_model')
   })

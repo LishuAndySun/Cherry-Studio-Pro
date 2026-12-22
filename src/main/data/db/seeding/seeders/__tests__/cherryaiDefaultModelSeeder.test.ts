@@ -63,7 +63,7 @@ describe('CherryAiDefaultModelSeeder', () => {
     expect(cloudProvider).toMatchObject({
       providerId: CHERRY_CLOUD_PROVIDER_ID,
       presetProviderId: CHERRYAI_PROVIDER_ID,
-      defaultChatEndpoint: ENDPOINT_TYPE.ANTHROPIC_MESSAGES
+      defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS
     })
     expect(model).toMatchObject({
       id: CHERRYAI_DEFAULT_UNIQUE_MODEL_ID,

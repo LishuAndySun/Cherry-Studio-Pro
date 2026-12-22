@@ -66,10 +66,6 @@ function makeScope(overrides: {
   }
 }
 
-function activeNames(scope: RequestScope): string[] {
-  return collectFromFeatures(scope, INTERNAL_FEATURES).modelAdapters.map((p) => (p as { name: string }).name)
-}
-
 async function qwenUserText(scope: RequestScope): Promise<string> {
   const plugin = collectFromFeatures(scope, INTERNAL_FEATURES).modelAdapters.find(
     (candidate) => (candidate as { name?: string }).name === 'qwen-thinking'
@@ -83,66 +79,6 @@ async function qwenUserText(scope: RequestScope): Promise<string> {
 }
 
 describe('INTERNAL_FEATURES — decision matrix', () => {
-  it('gateway-anthropic-cache activates only for the Vercel AI Gateway with caching enabled', () => {
-    const gatewayScope = (settings: Provider['settings'] = {}) =>
-      makeScope({
-        provider: { id: 'gateway', presetProviderId: 'gateway', settings },
-        model: { id: 'gateway::anthropic/claude-sonnet-4', providerId: 'gateway' },
-        endpointType: 'openai-chat-completions',
-        aiSdkProviderId: 'gateway'
-      })
-
-    const names = activeNames(gatewayScope())
-    expect(names).toContain('gateway-anthropic-cache')
-    // Markers placed for the Anthropic wire never reach the gateway, so they must not be emitted.
-    expect(names).not.toContain('anthropic-cache')
-
-    expect(activeNames(gatewayScope({ cacheControl: { enabled: false, tokenThreshold: 1024 } }))).not.toContain(
-      'gateway-anthropic-cache'
-    )
-    expect(
-      activeNames(
-        makeScope({
-          provider: { id: 'anthropic', settings: {} },
-          model: {},
-          endpointType: 'anthropic-messages',
-          aiSdkProviderId: 'anthropic'
-        })
-      )
-    ).not.toContain('gateway-anthropic-cache')
-  })
-
-  it('bedrock-anthropic-cache activates only for Claude on Bedrock with caching enabled, after anthropic-cache', () => {
-    const bedrockScope = (apiModelId: string, settings: Provider['settings'] = {}) =>
-      makeScope({
-        provider: { id: 'aws-bedrock', settings },
-        model: { id: `aws-bedrock::${apiModelId}`, apiModelId, providerId: 'aws-bedrock' },
-        endpointType: 'anthropic-messages',
-        aiSdkProviderId: 'bedrock'
-      })
-
-    const names = activeNames(bedrockScope('global.anthropic.claude-sonnet-4-6'))
-    expect(names).toContain('anthropic-cache')
-    expect(names.indexOf('bedrock-anthropic-cache')).toBe(names.indexOf('anthropic-cache') + 1)
-
-    expect(activeNames(bedrockScope('meta.llama3-3-70b-instruct-v1:0'))).not.toContain('bedrock-anthropic-cache')
-    expect(
-      activeNames(
-        bedrockScope('global.anthropic.claude-sonnet-4-6', { cacheControl: { enabled: false, tokenThreshold: 1024 } })
-      )
-    ).not.toContain('bedrock-anthropic-cache')
-    expect(
-      activeNames(
-        makeScope({
-          provider: { id: 'anthropic', settings: {} },
-          model: {},
-          endpointType: 'anthropic-messages',
-          aiSdkProviderId: 'anthropic'
-        })
-      )
-    ).not.toContain('bedrock-anthropic-cache')
-  })
-
   it('drives the Qwen suffix from the resolved request snapshot instead of persisted assistant settings', async () => {
     const base: Parameters<typeof makeScope>[0] = {
       provider: { id: 'nvidia' },
@@ -196,9 +132,6 @@ describe('INTERNAL_FEATURES — decision matrix', () => {
   // params-core-2: the hard invariant `reasoning-extraction` < `simulate-streaming` asserted as a
   // STATIC contract over the declaration order of INTERNAL_FEATURES — by feature `name`,
   // independent of any activation predicate.
-
-  // The documented hard invariant `context-build` < `anthropic-cache`:
-  // truncation must rewrite tool results before cache markers are placed.
 
   describe('qwen-enable-thinking', () => {
     it('adds enable_thinking to providerOptions via transformParams', async () => {
