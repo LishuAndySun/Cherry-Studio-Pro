@@ -65,7 +65,7 @@ async function cleanup(
     cancelError?: Error
   } = {}
 ) {
-  const workflow = parse(readFileSync('.github/workflows/ci-cancel-closed-pr.yml', 'utf8'))
+  const workflow = parse(readFileSync('.github/workflows/maintenance.yml', 'utf8'))
   // oxlint-disable-next-line no-restricted-globals -- Isolate synthetic fixture data from later test mutations.
   const pr = structuredClone(options.pr ?? closedPr)
   const listRuns = () => {}
@@ -129,9 +129,10 @@ async function cleanup(
 
 describe('closed PR cleanup', () => {
   it('uses trusted API-only cleanup on PR closure without checking out PR code', () => {
-    const workflow = parse(readFileSync('.github/workflows/ci-cancel-closed-pr.yml', 'utf8'))
-    expect(workflow.on).toEqual({ pull_request_target: { types: ['closed'] } })
-    expect(workflow.permissions).toEqual({})
+    const workflow = parse(readFileSync('.github/workflows/maintenance.yml', 'utf8'))
+    expect(workflow.on.pull_request_target.types).toContain('closed')
+    expect(workflow.jobs.cancel.if).toContain("github.event.action == 'closed'")
+    expect(workflow.permissions).toEqual({ contents: 'read', actions: 'read' })
     expect(workflow.jobs.cancel.permissions).toEqual({ actions: 'write', 'pull-requests': 'read' })
     for (const step of workflow.jobs.cancel.steps) {
       expect(step.uses).toMatch(/^actions\/github-script@/)

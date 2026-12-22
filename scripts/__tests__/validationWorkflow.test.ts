@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -9,7 +9,6 @@ import { parse } from 'yaml'
 import { createPlan } from '../validation/plan.mjs'
 
 const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
-const repairWorkflow = parse(readFileSync('.github/workflows/nightly-ci-repair.yml', 'utf8'))
 const verify = (gate: string, jobs: unknown, steps?: unknown, event = 'push') =>
   spawnSync(process.execPath, ['scripts/validation/verify.mjs', gate], {
     env: {
@@ -24,75 +23,29 @@ afterEach(() => {
   for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true })
 })
 
-describe('Nightly CI repair', () => {
-  it('only runs Claude for a failed scheduled main run from the upstream repository', () => {
-    expect(repairWorkflow.on.workflow_run).toEqual({
-      workflows: [workflow.name],
-      types: ['completed'],
-      branches: ['main']
-    })
-    const matches = new Function('github', `return (${repairWorkflow.jobs.repair.if})`)
-    const repository = 'CherryHQ/cherry-studio'
-    const failedRun = {
-      head_repository: { full_name: repository },
-      head_branch: 'main',
-      event: 'schedule',
-      conclusion: 'failure'
-    }
-    const eligible = (overrides = {}, repo = repository) =>
-      matches({ repository: repo, event: { workflow_run: { ...failedRun, ...overrides } } })
-    expect(eligible()).toBe(true)
-    for (const event of ['pull_request', 'push', 'workflow_dispatch']) expect(eligible({ event })).toBe(false)
-    for (const conclusion of ['success', 'cancelled']) expect(eligible({ conclusion })).toBe(false)
-    expect(eligible({ head_branch: 'release/v2.0.0' })).toBe(false)
-    expect(eligible({ head_repository: { full_name: 'fork/cherry-studio' } })).toBe(false)
-    expect(eligible({ head_repository: { full_name: 'fork/cherry-studio' } }, 'fork/cherry-studio')).toBe(false)
-  })
-
-  it('publishes only against the failed commit and rejects workflow edits', () => {
-    const cwd = mkdtempSync(join(tmpdir(), 'cherry-nightly-repair-'))
-    directories.push(cwd)
-    const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' })
-    git('init', '-q')
-    git('config', 'user.email', 'test@example.com')
-    git('config', 'user.name', 'Test')
-    mkdirSync(join(cwd, '.github/workflows'), { recursive: true })
-    writeFileSync(join(cwd, '.github/workflows/ci.yml'), 'name: CI\n')
-    writeFileSync(join(cwd, 'source.ts'), 'export const value = 1\n')
-    git('add', '.')
-    git('-c', 'commit.gpgsign=false', 'commit', '-qm', 'base')
-    const failed = git('rev-parse', 'HEAD').trim()
-    const output = join(cwd, '.git', 'output')
-    const apply = repairWorkflow.jobs['open-pr'].steps.find((step: { id?: string }) => step.id === 'apply').run
-    const run = (sha: string) => {
-      writeFileSync(output, '')
-      return spawnSync('bash', ['-e', '-o', 'pipefail', '-c', apply], {
-        cwd,
-        env: {
-          ...process.env,
-          FAILED_SHA: sha,
-          RUNNER_TEMP: join(cwd, '.git'),
-          GITHUB_OUTPUT: output,
-          GITHUB_STEP_SUMMARY: output
-        }
-      })
-    }
-    const patch = (path: string, contents: string) => {
-      writeFileSync(join(cwd, path), contents)
-      writeFileSync(join(cwd, '.git', 'nightly-repair.patch'), git('diff', '--binary'))
-      git('restore', path)
-    }
-    patch('source.ts', 'export const value = 2\n')
-    expect(run('0'.repeat(40)).status).toBe(0)
-    expect(readFileSync(output, 'utf8')).not.toContain('ready=true')
-    expect(git('diff', '--cached')).toBe('')
-    expect(run(failed).status).toBe(0)
-    expect(readFileSync(output, 'utf8')).toContain('ready=true')
-    expect(git('show', ':source.ts')).toContain('value = 2')
-    git('restore', '--staged', '--worktree', 'source.ts')
-    patch('.github/workflows/ci.yml', 'name: changed\n')
-    expect(run(failed).status).toBe(1)
-    expect(readFileSync(output, 'utf8')).not.toContain('ready=true')
+describe('scheduled repository automation', () => {
+  it('limits model credentials to one scheduled default-branch job and keeps CI independent', () => {
+    const files = readdirSync('.github/workflows').filter((name) => /\.ya?ml$/.test(name))
+    expect(files.sort()).toEqual([
+      'ai-batch.yml',
+      'backport-release-fixes.yml',
+      'ci.yml',
+      'desktop-qa.yml',
+      'maintenance.yml',
+      'release-target.yml',
+      'release.yml',
+      'sync-docs.yml',
+      'sync-registry.yml'
+    ])
+    const read = (name: string) => readFileSync(join('.github/workflows', name), 'utf8')
+    expect(files.filter((name) => /secrets\.OPENAI_API_KEY/.test(read(name)))).toEqual(['ai-batch.yml'])
+    expect(read('ci.yml')).not.toContain('AI_CI_ENABLED')
+    const batch = parse(read('ai-batch.yml'))
+    expect(batch.on).toEqual({ schedule: [{ cron: '0 23 * * *' }, { cron: '0 13 * * *' }] })
+    expect(batch.jobs.batch.if).toContain("vars.AI_CI_ENABLED == 'true'")
+    expect(batch.jobs.batch.if).toContain("github.ref == 'refs/heads/main'")
+    expect(batch.jobs.batch.if).toContain('github.run_attempt == 1')
+    expect(parse(read('desktop-qa.yml')).on).toEqual({ workflow_dispatch: expect.any(Object) })
   })
 })
 
@@ -350,9 +303,14 @@ describe('CI validation planning', () => {
       ['render-test', 'renderer']
     ]) {
       const job = workflow.jobs[name]
-      const dependencies = job.needs.filter((id: string) => id !== 'affected-test-shard')
+      const dependencies = job.needs.filter(
+        (id: string) => id !== 'affected-test-shard' && id !== 'budget-control-windows'
+      )
       const jobs = Object.fromEntries(dependencies.map((dependency: string) => [dependency, { result: 'success' }]))
-      if (gate === 'general') jobs['affected-test-shard'] = { result: 'skipped' }
+      if (gate === 'general') {
+        jobs['affected-test-shard'] = { result: 'skipped' }
+        jobs['budget-control-windows'] = { result: 'skipped' }
+      }
       jobs.changes = { result: 'success', outputs: { plan: JSON.stringify(createPlan(['package.json'])) } }
       expect(verify(gate, jobs)).toBe(0)
       for (const dependency of dependencies) {
@@ -478,14 +436,18 @@ describe('affected PR test shards', () => {
         outputs: { plan: JSON.stringify({ tasks: ['lint'], projects: [], platform: false }) }
       },
       'affected-test-shard': { result: 'success' as string | undefined },
+      'budget-control-windows': { result: 'success' as string | undefined },
       'main-test-shard': { result: 'skipped' },
       'package-test': { result: 'skipped' },
       'platform-test': { result: 'skipped' }
     }
     expect(verify('general', jobs, undefined, 'pull_request')).toBe(0)
     for (const result of ['failure', 'cancelled', 'skipped', undefined]) {
-      jobs['affected-test-shard'].result = result
-      expect(verify('general', jobs, undefined, 'pull_request')).not.toBe(0)
+      for (const id of ['affected-test-shard', 'budget-control-windows'] as const) {
+        jobs[id].result = result
+        expect(verify('general', jobs, undefined, 'pull_request')).not.toBe(0)
+        jobs[id].result = 'success'
+      }
     }
     jobs['affected-test-shard'].result = 'skipped'
     expect(verify('general', jobs)).toBe(0)

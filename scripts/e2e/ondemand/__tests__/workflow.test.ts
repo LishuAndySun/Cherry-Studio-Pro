@@ -5,32 +5,32 @@ import { parse } from 'yaml'
 
 // Catch dispatch regressions that run a matrix, drop queued requests, or lose the verdict.
 it('dispatches one validated platform and retains the machine-readable verdict and evidence', () => {
-  const source = readFileSync(resolve(__dirname, '../../../../.github/workflows/qa-ondemand.yml'), 'utf8')
+  const source = readFileSync(resolve(__dirname, '../../../../.github/workflows/desktop-qa.yml'), 'utf8')
   const workflow = parse(source)
   expect(workflow.env.TZ).toBe('Asia/Shanghai')
   expect(workflow.on.workflow_dispatch.inputs.profile).toMatchObject({
     options: ['clean', 'authenticated'],
     default: 'clean'
   })
-  const run = workflow.jobs.test.steps.find((step: { name?: string }) => step.name === 'Run one test')
+  const run = workflow.jobs['qa-test'].steps.find((step: { name?: string }) => step.name === 'Run one test')
   expect(JSON.stringify(workflow)).not.toMatch(/(?:secrets|vars)\.CHERRY_TEST_CUSTOM_PROVIDER_/)
-  const preflight = workflow.jobs.resolve.steps.find((step: { id?: string }) => step.id === 'ref')
+  const preflight = workflow.jobs['qa-resolve'].steps.find((step: { id?: string }) => step.id === 'ref')
   expect(preflight.env).toEqual(run.env)
-  expect(workflow.jobs.test.strategy).toBeUndefined()
-  expect(workflow.jobs.test['runs-on']).toBe('${{ needs.resolve.outputs.runner }}')
-  expect(workflow.jobs.test.concurrency).toMatchObject({ 'cancel-in-progress': false, queue: 'max' })
-  const upload = workflow.jobs.test.steps.find((step: { name?: string }) => step.name === 'Upload evidence')
-  expect(upload.with['retention-days']).toBe(30)
+  expect(workflow.jobs['qa-test'].strategy).toBeUndefined()
+  expect(workflow.jobs['qa-test']['runs-on']).toBe('${{ needs.qa-resolve.outputs.runner }}')
+  expect(workflow.jobs['qa-test'].concurrency).toMatchObject({ 'cancel-in-progress': false, queue: 'max' })
+  const upload = workflow.jobs['qa-test'].steps.find((step: { name?: string }) => step.name === 'Upload evidence')
+  expect(upload.with['retention-days']).toBe(7)
   expect(upload.with.name).toContain('short_sha')
-  expect(workflow.jobs.test.steps.at(-1).run).toContain('r.exitCode')
+  expect(workflow.jobs['qa-test'].steps.at(-1).run).toContain('r.exitCode')
   expect(source).not.toContain('inputs.plan }}\n        run:')
-  expect(source).not.toContain('run-phase')
-  expect(source).not.toContain('startup-smoke')
-  const steps = workflow.jobs.test.steps
+  expect(JSON.stringify(workflow.jobs['qa-test'])).not.toContain('run-phase')
+  expect(JSON.stringify(workflow.jobs['qa-test'])).not.toContain('startup-smoke')
+  const steps = workflow.jobs['qa-test'].steps
   const prepare = steps.findIndex((step: { name?: string }) => step.name === 'Prepare branch runtime')
   const execute = steps.findIndex((step: { name?: string }) => step.name === 'Run one test')
   expect(prepare).toBeLessThan(execute)
-  expect(steps[prepare].if).toBe("needs.resolve.outputs.mode == 'branch'")
+  expect(steps[prepare].if).toBe("needs.qa-resolve.outputs.mode == 'branch'")
   expect(steps[prepare].run).toContain('exec dotenv -v CHERRY_EDITION=global -- electron-vite build')
 })
 
@@ -41,13 +41,11 @@ it('keeps unrelated workflow diagnostics blocking the CI gate', () => {
   const config = parse(readFileSync(resolve(__dirname, '../../../../.github/actionlint.yaml'), 'utf8'))
   expect(Object.keys(config.paths).sort()).toEqual([
     '.github/workflows/backport-release-fixes.yml',
-    '.github/workflows/post-release.yml',
-    '.github/workflows/prepare-release.yml',
-    '.github/workflows/qa-ondemand.yml',
+    '.github/workflows/desktop-qa.yml',
     '.github/workflows/release-target.yml',
     '.github/workflows/release.yml'
   ])
-  const filters = config.paths['.github/workflows/qa-ondemand.yml'].ignore
+  const filters = config.paths['.github/workflows/desktop-qa.yml'].ignore
   expect(filters).toHaveLength(1)
   const ignored = new RegExp(filters[0])
   expect('unexpected key "queue" for "concurrency" section. expected one of "cancel-in-progress", "group"').toMatch(

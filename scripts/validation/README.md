@@ -67,13 +67,10 @@ the same ref. Pushes run independently so each pushed range is checked.
 Scheduled full validation remains independent. Pull requests targeting a parent
 stack branch also run CI.
 
-[Nightly CI Repair](../../.github/workflows/nightly-ci-repair.yml) runs after a failed
-scheduled CI run on upstream `main`. Claude Agent SDK gets the failed attempt's logs
-and a read-only repository token. A separate job opens a signed repair PR when
-Claude reports a passing focused check and produces a patch while `main` still
-matches the failed commit. Repairs to `.github/` require manual review and submission.
-Repeated failures on the same commit use the same repair branch. The repair workflow
-uses the repository's existing Anthropic configuration and publishing token.
+[Maintenance](../../.github/workflows/maintenance.yml) reports completed CI runs using trusted
+default-branch code. Failed runs remain available for investigation. To request a scheduled
+analysis, label an issue containing the failure context as described in the
+[AI batch guide](../ai-ci/README.md). Model output cannot modify or publish code.
 
 `Cancel closed PR CI` requests cancellation of unfinished PR and feature-branch
 manual CI after a PR closes. It reads current PR state and runs only trusted

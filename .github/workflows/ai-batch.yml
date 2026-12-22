@@ -1,0 +1,40 @@
+name: AI batch
+on:
+  schedule:
+    - cron: "0 23 * * *" # 08:00 JST next day
+    - cron: "0 13 * * *" # 22:00 JST
+
+permissions: {}
+concurrency:
+  group: ai-batch-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  batch:
+    if: >-
+      github.repository == 'LishuAndySun/Cherry-Studio-Pro' &&
+      github.ref == 'refs/heads/main' && github.event_name == 'schedule' &&
+      github.run_attempt == 1 && vars.AI_CI_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Process pending tasks in one reserved request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BATCH_SCHEDULE: ${{ github.event.schedule }}
+          AI_CI_ENABLED: ${{ vars.AI_CI_ENABLED }}
+          AI_CI_PROVIDER: ${{ vars.AI_CI_PROVIDER || 'openai' }}
+          AI_CI_MODEL: ${{ vars.AI_CI_MODEL || 'openai/gpt-6-luna' }}
+          AI_CI_FALLBACK_ENABLED: ${{ vars.AI_CI_FALLBACK_ENABLED || 'false' }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node scripts/ai-ci/batch.mjs

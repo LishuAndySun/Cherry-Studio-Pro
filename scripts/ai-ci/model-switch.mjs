@@ -20,19 +20,3 @@ export function resolveModelSwitch(env = process.env) {
     throw new ModelSwitchConfigurationError('Invalid AI_CI_PROVIDER and AI_CI_MODEL combination')
   return { enabled: true, provider, model, fallbackEnabled: false }
 }
-
-export async function requestModelCompletion({ env = process.env, adapters, input }) {
-  const config = resolveModelSwitch(env)
-  if (!config.enabled) return { status: 'disabled' }
-  const adapter = adapters[config.provider]
-  if (typeof adapter !== 'function')
-    throw new ModelSwitchConfigurationError(`No adapter configured for ${config.provider}`)
-  try {
-    return await adapter({ model: config.model, input })
-  } catch (error) {
-    if (!config.fallbackEnabled) throw error
-    throw new ModelSwitchConfigurationError('Fallback is not configured; refusing provider/model substitution', {
-      cause: error
-    })
-  }
-}

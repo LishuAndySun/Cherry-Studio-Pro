@@ -6,10 +6,8 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
-const workflow = parse(
-  readFileSync(path.resolve(import.meta.dirname, '../../.github/workflows/release-packages.yml'), 'utf8')
-)
-const steps = workflow.jobs.release.steps
+const workflow = parse(readFileSync(path.resolve(import.meta.dirname, '../../.github/workflows/release.yml'), 'utf8'))
+const steps = workflow.jobs.packages.steps
 let root: string
 let remote: string
 let checkout: string
@@ -106,8 +104,8 @@ describe('package release freshness', () => {
     expect(steps[actionIndex].if).toBe("steps.release-head.outputs.current == 'true'")
     const checkoutStep = steps.find((step: { uses?: string }) => step.uses?.startsWith('actions/checkout@'))
     expect(checkoutStep.with.ref).toBe('${{ github.sha }}')
-    expect(workflow.concurrency).toEqual({
-      group: '${{ github.workflow }}-${{ github.ref }}',
+    expect(workflow.jobs.packages.concurrency).toEqual({
+      group: 'release-packages-${{ github.ref }}',
       'cancel-in-progress': false
     })
   })

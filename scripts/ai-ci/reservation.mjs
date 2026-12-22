@@ -7,6 +7,8 @@ export async function reserveSlot({ owner, repo, token, commit, slot, fetchImple
   if (!token) throw new Error('Missing reservation token')
   const response = await fetchImplementation(`https://api.github.com/repos/${owner}/${repo}/git/refs`, {
     method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(30_000),
     headers: {
       authorization: `Bearer ${token}`,
       accept: 'application/vnd.github+json',

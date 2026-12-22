@@ -223,7 +223,7 @@ describe('changeset release policy', () => {
 
     for (const [file, job] of [
       ['ci.yml', 'basic-checks'],
-      ['release-packages.yml', 'release']
+      ['release.yml', 'packages']
     ]) {
       const workflow = parse(readFileSync(path.join(repo, '.github/workflows', file), 'utf8'))
       const steps = workflow.jobs[job].steps

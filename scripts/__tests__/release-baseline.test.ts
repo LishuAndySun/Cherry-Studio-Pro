@@ -6,10 +6,16 @@ import * as path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
+import { prepareMetadata } from '../release/prepare-metadata'
+
 const projectRoot = path.resolve(__dirname, '../..')
-const workflow = parse(fs.readFileSync(path.join(projectRoot, '.github/workflows/prepare-release.yml'), 'utf8'))
-const baselineStep = workflow.jobs.prepare.steps.find((step: { id?: string }) => step.id === 'release-baseline')
-const versionStep = workflow.jobs.prepare.steps.find((step: { id?: string }) => step.id === 'release-version')
+const workflow = parse(fs.readFileSync(path.join(projectRoot, '.github/workflows/release.yml'), 'utf8'))
+const baselineStep = workflow.jobs['prepare-metadata'].steps.find(
+  (step: { id?: string }) => step.id === 'release-baseline'
+)
+const versionStep = workflow.jobs['prepare-metadata'].steps.find(
+  (step: { id?: string }) => step.id === 'release-version'
+)
 const roots: string[] = []
 
 function createFixture(currentVersion = '2.1.1') {
@@ -150,4 +156,18 @@ describe.skipIf(process.platform === 'win32')('release preparation baseline', ()
     expect(result.output['collection-base']).toBe(boundary)
     expect(fixture.git('log', `${boundary}..HEAD`, '--format=%s')).toContain('fix(chat): restore messages')
   })
+})
+
+it('applies reviewed notes as data, preserving builder settings and rejecting missing languages', () => {
+  const manifest = { version: '1.0.0', name: 'demo' }
+  const builder = 'releaseInfo:\n  releaseNotes: |\n    Old\nother: true\n'
+  const options = { TARGET_VERSION: '1.1.0', NOTES_EN: 'New\nother: false', NOTES_ZH: '新增' }
+  const prepared = prepareMetadata(manifest, builder, options)
+  expect(prepared.manifest).toEqual({ ...manifest, version: '1.1.0' })
+  expect(parse(prepared.builder)).toEqual({
+    releaseInfo: { releaseNotes: '<!--LANG:en-->\nNew\nother: false\n<!--LANG:zh-CN-->\n新增\n<!--LANG:END-->\n' },
+    other: true
+  })
+  expect(() => prepareMetadata(manifest, builder, { ...options, NOTES_ZH: '' })).toThrow()
+  expect(() => prepareMetadata(manifest, builder, { ...options, TARGET_VERSION: '0.1.0' })).toThrow()
 })

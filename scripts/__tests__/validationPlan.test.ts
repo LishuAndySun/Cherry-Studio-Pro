@@ -192,16 +192,12 @@ describe('validation selection', () => {
     expect(createPlan([file]).tasks).toContain('types-e2e')
     expect(createPlan([file]).tasks).toContain('theme')
   })
-  it.each([
-    'backport-release-fixes',
-    'auto-release-build',
-    'post-release',
-    'prepare-release',
-    'preview-release',
-    'release'
-  ])('runs script contracts for release-workflow-only changes: %s', (name) => {
-    expect(createPlan([`.github/workflows/${name}.yml`]).projects).toContain('scripts')
-  })
+  it.each(['backport-release-fixes', 'maintenance', 'release-target', 'release'])(
+    'runs script contracts for release-workflow-only changes: %s',
+    (name) => {
+      expect(createPlan([`.github/workflows/${name}.yml`]).projects).toContain('scripts')
+    }
+  )
   it('checks translation references after source changes and migration integrity after schema changes', () => {
     expect(createPlan(['src/renderer/pages/Chat.tsx']).tasks).toContain('i18n-unused')
     expect(createPlan(['src/main/data/db/schemas/messages.ts']).tasks).toContain('migrations')

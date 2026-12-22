@@ -1,0 +1,928 @@
+name: Maintenance
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  pull_request_target:
+    types: [closed, edited]
+  schedule:
+    - cron: "0 17 * * *"
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Maintenance task
+        type: choice
+        options: [budget, nightly, legacy, bot-auth, deploy-sync]
+        default: budget
+      dry_run:
+        description: Check the legacy branch without modifying it
+        type: boolean
+        default: false
+      cleanup_artifacts:
+        description: "Explicitly authorize deletion of eligible old Artifacts and stale Actions caches"
+        required: true
+        default: false
+        type: boolean
+      protect_artifact_ids:
+        description: "Optional comma-separated Artifact IDs currently being downloaded or investigated"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ (github.event.schedule == '30 20 * * *' || inputs.operation == 'legacy') && 'sync-legacy-os-branch' || format('maintenance-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+env:
+  TARGET_BRANCH: build/legacy-os-support
+  SOURCE_BRANCH: main
+  SYNC_PR_BRANCH: auto-sync/legacy-os-main
+
+jobs:
+  budget:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'budget' && !inputs.cleanup_artifacts && github.repository == 'LishuAndySun/Cherry-Studio-Pro'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: node scripts/budget-control/cli.mjs report --repo LishuAndySun/Cherry-Studio-Pro
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  report:
+    if: github.event_name == 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      # Read trusted default-branch code; never execute the measured PR's checkout.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Collect completed CI timings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/validation/collectMetrics.mjs
+      - name: Report Actions resource usage
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/budget-control/cli.mjs report --repo LishuAndySun/Cherry-Studio-Pro
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-metrics-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          path: .context/ci-metrics/
+          include-hidden-files: true
+          retention-days: 3
+
+  cancel:
+    if: github.event_name == 'pull_request_target' && github.event.action == 'closed' && (github.repository == 'CherryHQ/cherry-studio')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const pull = { ...context.repo, pull_number: context.payload.pull_request.number };
+            const { data: pr } = await github.rest.pulls.get(pull);
+            if (pr.state !== 'closed' || !pr.head.repo) return;
+
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              ...context.repo,
+              workflow_id: 'ci.yml',
+              branch: pr.head.ref,
+              created: `${pr.created_at}..${pr.closed_at}`,
+              per_page: 100,
+            });
+            const openPulls = await github.paginate(github.rest.pulls.list, {
+              ...context.repo,
+              state: 'open',
+              head: `${pr.head.repo.owner.login}:${pr.head.ref}`,
+              per_page: 100,
+            });
+            if (openPulls.length > 0) return;
+
+            const protectedBranch = pr.head.ref === context.payload.repository.default_branch || pr.head.ref.startsWith('release/v');
+            for (const run of runs) {
+              if (run.status === 'completed' || run.head_repository?.id !== pr.head.repo.id || run.run_started_at > pr.closed_at) continue;
+              if (run.event !== 'pull_request' && !(run.event === 'workflow_dispatch' && !protectedBranch)) continue;
+
+              const { data: currentPr } = await github.rest.pulls.get(pull);
+              if (currentPr.state !== 'closed' || currentPr.closed_at !== pr.closed_at) return;
+
+              try {
+                await github.rest.actions.cancelWorkflowRun({ ...context.repo, run_id: run.id });
+                core.info(`Requested cancellation of CI run ${run.id} for closed PR #${pr.number}`);
+              } catch (error) {
+                if (error.status !== 409) throw error;
+                const { data: currentRun } = await github.rest.actions.getWorkflowRun({ ...context.repo, run_id: run.id });
+                if (currentRun.status !== 'completed') throw error;
+              }
+            }
+
+  rerun-ci:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    if: github.event.changes.base != null && github.event_name == 'pull_request_target' && github.event.action == 'edited' && contains(fromJSON('["main","develop","v2"]'), github.base_ref)
+    steps:
+      - name: Re-run latest CI workflow for this PR
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'ci.yml',
+              head_sha: context.payload.pull_request.head.sha,
+              per_page: 1,
+              status: 'completed',
+            });
+            if (runs.data.workflow_runs.length > 0) {
+              await github.rest.actions.reRunWorkflow({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: runs.data.workflow_runs[0].id,
+              });
+              console.log(`Re-triggered CI run ${runs.data.workflow_runs[0].id}`);
+            } else {
+              console.log('No completed CI run found for this SHA, skipping re-run');
+            }
+
+  cleanup-artifacts:
+    if: inputs.operation == 'budget' && github.event_name == 'workflow_dispatch' && inputs.cleanup_artifacts && github.repository == 'LishuAndySun/Cherry-Studio-Pro'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: budget-control-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Clean up resources after explicit authorization
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUDGET_CONTROL_PROTECTED_ARTIFACT_IDS: ${{ inputs.protect_artifact_ids }}
+        run: node scripts/budget-control/cli.mjs report --repo LishuAndySun/Cherry-Studio-Pro --delete
+
+  check-repository:
+    if: ((github.event_name == 'schedule' && github.event.schedule == '0 17 * * *') || (github.event_name == 'workflow_dispatch' && inputs.operation == 'nightly'))
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ github.repository == 'CherryHQ/cherry-studio' }}
+    steps:
+      - name: Check if running in main repository
+        run: |
+          echo "Running in repository: ${{ github.repository }}"
+          echo "Should run: ${{ github.repository == 'CherryHQ/cherry-studio' }}"
+
+  nightly-build:
+    needs: check-repository
+    if: needs.check-repository.outputs.should_run == 'true'
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        os: [macos-latest, windows-2022, ubuntu-latest]
+      fail-fast: false
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+
+      - name: macos-latest dependencies fix
+        if: matrix.os == 'macos-latest'
+        run: |
+          brew install python-setuptools
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+
+      - name: Cache pnpm dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install Dependencies
+        run: pnpm install
+
+      - name: Generate date tag
+        id: date
+        run: echo "date=$(date +'%Y%m%d')" >> $GITHUB_OUTPUT
+        shell: bash
+
+      - name: Enable Linux ARM64 addon builds
+        if: matrix.os == 'ubuntu-latest'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Build Linux
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get install -y rpm libglib2.0-dev libgdk-pixbuf-2.0-dev libevdev-dev libxtst-dev libx11-dev libxfixes-dev libwayland-dev
+          pnpm build:linux
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_OPTIONS: --max-old-space-size=8192
+          MAIN_VITE_CHERRYAI_CLIENT_SECRET: ${{ secrets.MAIN_VITE_CHERRYAI_CLIENT_SECRET }}
+          MAIN_VITE_CHERRY_CLOUD_CLIENT_SECRET: ${{ secrets.MAIN_VITE_CHERRY_CLOUD_CLIENT_SECRET }}
+          SENTRY_SOURCE_MAP_UPLOAD: "true"
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          MAIN_VITE_MINERU_API_KEY: ${{ secrets.MAIN_VITE_MINERU_API_KEY }}
+          RENDERER_VITE_AIHUBMIX_SECRET: ${{ secrets.RENDERER_VITE_AIHUBMIX_SECRET }}
+          RENDERER_VITE_PPIO_APP_SECRET: ${{ secrets.RENDERER_VITE_PPIO_APP_SECRET }}
+
+      - name: Build Mac
+        if: matrix.os == 'macos-latest'
+        run: |
+          pnpm build:mac
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_OPTIONS: --max-old-space-size=8192
+          MAIN_VITE_CHERRYAI_CLIENT_SECRET: ${{ secrets.MAIN_VITE_CHERRYAI_CLIENT_SECRET }}
+          MAIN_VITE_CHERRY_CLOUD_CLIENT_SECRET: ${{ secrets.MAIN_VITE_CHERRY_CLOUD_CLIENT_SECRET }}
+          SENTRY_SOURCE_MAP_UPLOAD: "true"
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          MAIN_VITE_MINERU_API_KEY: ${{ secrets.MAIN_VITE_MINERU_API_KEY }}
+          RENDERER_VITE_AIHUBMIX_SECRET: ${{ secrets.RENDERER_VITE_AIHUBMIX_SECRET }}
+          RENDERER_VITE_PPIO_APP_SECRET: ${{ secrets.RENDERER_VITE_PPIO_APP_SECRET }}
+
+      - name: Build Windows
+        if: matrix.os == 'windows-2022'
+        run: |
+          pnpm build:win
+        env:
+          ELECTRON_BUILDER_7Z_FILTER: BCJ
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_OPTIONS: --max-old-space-size=8192
+          MAIN_VITE_CHERRYAI_CLIENT_SECRET: ${{ secrets.MAIN_VITE_CHERRYAI_CLIENT_SECRET }}
+          MAIN_VITE_CHERRY_CLOUD_CLIENT_SECRET: ${{ secrets.MAIN_VITE_CHERRY_CLOUD_CLIENT_SECRET }}
+          SENTRY_SOURCE_MAP_UPLOAD: "true"
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          MAIN_VITE_MINERU_API_KEY: ${{ secrets.MAIN_VITE_MINERU_API_KEY }}
+          RENDERER_VITE_AIHUBMIX_SECRET: ${{ secrets.RENDERER_VITE_AIHUBMIX_SECRET }}
+          RENDERER_VITE_PPIO_APP_SECRET: ${{ secrets.RENDERER_VITE_PPIO_APP_SECRET }}
+
+      - name: Rename artifacts with nightly format
+        shell: bash
+        run: |
+          mkdir -p renamed-artifacts
+          DATE=${{ steps.date.outputs.date }}
+
+          # Windows artifacts - based on actual file naming pattern
+          if [ "${{ matrix.os }}" == "windows-2022" ]; then
+            # Setup installer
+            find dist -name "*-win-x64-setup.exe" -exec cp {} renamed-artifacts/cherry-studio-nightly-${DATE}-win-x64-setup.exe \;
+            find dist -name "*-win-arm64-setup.exe" -exec cp {} renamed-artifacts/cherry-studio-nightly-${DATE}-win-arm64-setup.exe \;
+          fi
+
+          # macOS artifacts
+          if [ "${{ matrix.os }}" == "macos-latest" ]; then
+            find dist -name "*-mac-arm64.dmg" -exec cp {} renamed-artifacts/cherry-studio-nightly-${DATE}-mac-arm64.dmg \;
+            find dist -name "*-mac-x64.dmg" -exec cp {} renamed-artifacts/cherry-studio-nightly-${DATE}-mac-x64.dmg \;
+          fi
+
+          # Linux artifacts
+          if [ "${{ matrix.os }}" == "ubuntu-latest" ]; then
+            find dist -name "*-linux-x64.AppImage" -exec cp {} renamed-artifacts/cherry-studio-nightly-${DATE}-linux-x64.AppImage \;
+            find dist -name "*-linux-arm64.AppImage" -exec cp {} renamed-artifacts/cherry-studio-nightly-${DATE}-linux-arm64.AppImage \;
+          fi
+
+      - name: List files to be uploaded
+        shell: bash
+        run: |
+          echo "准备上传的文件:"
+          if [ -x "$(command -v tree)" ]; then
+            tree renamed-artifacts
+          elif [ "$RUNNER_OS" == "Windows" ]; then
+            dir renamed-artifacts
+          else
+            ls -la renamed-artifacts
+          fi
+          echo "总计: $(find renamed-artifacts -type f | wc -l) 个文件"
+
+      - name: Upload nightly x64 installer
+        uses: actions/upload-artifact@v7
+        with:
+          path: |
+            renamed-artifacts/*-x64-setup.exe
+            renamed-artifacts/*-x64.dmg
+            renamed-artifacts/*-x64.AppImage
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload nightly arm64 installer
+        uses: actions/upload-artifact@v7
+        with:
+          path: |
+            renamed-artifacts/*-arm64-setup.exe
+            renamed-artifacts/*-arm64.dmg
+            renamed-artifacts/*-arm64.AppImage
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+
+  Build-Summary:
+    name: Nightly downloads
+    needs: nightly-build
+    if: always() && needs.nightly-build.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Summarize nightly artifacts
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...context.repo,
+              run_id: context.runId,
+              per_page: 100
+            });
+            const platforms = { win: 'Windows', mac: 'macOS', linux: 'Linux' };
+            const rows = [];
+            for (const artifact of artifacts.sort((a, b) => a.name.localeCompare(b.name))) {
+              const match = /^cherry-studio-nightly-(\d{4})(\d{2})(\d{2})-(win|mac|linux)-(x64|arm64)(?:-setup\.exe|\.dmg|\.AppImage)$/.exec(artifact.name);
+              if (artifact.expired || !match) continue;
+              const [, year, month, day, platform, arch] = match;
+              const date = `${year}-${month}-${day}`;
+              const size = `${(artifact.size_in_bytes / 1024 / 1024).toFixed(1)} MiB`;
+              const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}/artifacts/${artifact.id}`;
+              rows.push(`| ${platforms[platform]} | ${arch} | ${date} | ${size} | [Download](${url}) |`);
+            }
+            const lines = [
+              '## ⚠️ 警告：这是每日构建版本',
+              '此版本为自动构建的不稳定版本，仅供测试使用。不建议在生产环境中使用。',
+              '安装此版本前请务必备份数据，并做好数据迁移准备。',
+              '',
+              '## ⚠️ Warning: This is a nightly build version',
+              'This version is an unstable version built automatically and is only for testing. It is not recommended to use it in a production environment.',
+              'Please backup your data before installing this version and prepare for data migration.',
+              '',
+              '## Nightly downloads',
+              '',
+              'Installers are available for 3 days. Sign in to GitHub to download the original file without an extra ZIP archive.',
+              '',
+              'Only available uploads are listed; check the build jobs for failures.',
+              ''
+            ];
+            if (rows.length) {
+              lines.push('| Platform | Architecture | Build date | Size | Download |',
+                '| --- | --- | --- | --- | --- |', ...rows);
+            } else {
+              lines.push('No nightly installers are available. Check the build jobs for details.');
+            }
+            await core.summary.addRaw(lines.join('\n') + '\n').write();
+
+  authenticate:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'bot-auth' && (github.repository == 'LishuAndySun/Cherry-Studio-Pro')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create repository-scoped App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.PRO_BOT_APP_ID }}
+          private-key: ${{ secrets.PRO_BOT_PRIVATE_KEY }}
+          owner: LishuAndySun
+          repositories: Cherry-Studio-Pro
+
+      - name: Verify App identity and repository access
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$APP_SLUG" != "cherry-pro-issue-bot" ]]; then
+            echo "Unexpected GitHub App identity: $APP_SLUG" >&2
+            exit 1
+          fi
+
+          repo=$(gh api repos/LishuAndySun/Cherry-Studio-Pro --jq .full_name)
+          if [[ "$repo" != "LishuAndySun/Cherry-Studio-Pro" ]]; then
+            echo "Unexpected repository identity: $repo" >&2
+            exit 1
+          fi
+
+          issue=$(gh api repos/LishuAndySun/Cherry-Studio-Pro/issues/5 --jq '.number | tostring')
+          if [[ "$issue" != "5" ]]; then
+            echo "Could not read Issue #5" >&2
+            exit 1
+          fi
+
+          echo "App identity, repository read, and Issue #5 read passed."
+
+  deploy:
+    concurrency: deploy-release-sync-scf
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy-sync' && (github.repository == 'CherryHQ/cherry-studio' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+      - name: Install deployment and runtime dependencies
+        run: |
+          python -m pip install tencentcloud-sdk-python-scf==3.1.100
+          python -m pip install --target "$RUNNER_TEMP/scf-dependencies" cos-python-sdk-v5==1.9.44
+          find "$RUNNER_TEMP/scf-dependencies" -name '_crcfunext*.so' -delete
+      - name: Deploy function code to Shanghai
+        env:
+          TENCENT_CLOUD_SECRET_ID: ${{ secrets.TENCENT_CLOUD_SECRET_ID }}
+          TENCENT_CLOUD_SECRET_KEY: ${{ secrets.TENCENT_CLOUD_SECRET_KEY }}
+        run: |
+          : "${TENCENT_CLOUD_SECRET_ID:?TENCENT_CLOUD_SECRET_ID is required}"
+          : "${TENCENT_CLOUD_SECRET_KEY:?TENCENT_CLOUD_SECRET_KEY is required}"
+          python scripts/release/gitcode-scf.py deploy "$RUNNER_TEMP/scf-dependencies"
+
+  sync:
+    name: Merge main into legacy OS branch
+    if: ((github.event_name == 'schedule' && github.event.schedule == '30 20 * * *') || (github.event_name == 'workflow_dispatch' && inputs.operation == 'legacy')) && (github.repository == 'CherryHQ/cherry-studio')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      status: ${{ steps.merge.outputs.status }}
+      base_sha: ${{ steps.merge.outputs.base_sha }}
+      head_sha: ${{ steps.merge.outputs.head_sha }}
+    steps:
+      - name: Merge main into legacy OS branch
+        id: merge
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          BASE_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$TARGET_BRANCH" --jq '.object.sha')"
+          HEAD_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$SOURCE_BRANCH" --jq '.object.sha')"
+          echo "base_sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+          AHEAD_BY="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" --jq '.ahead_by')"
+          if [[ "$AHEAD_BY" -eq 0 ]]; then
+            echo "\`$TARGET_BRANCH\` is already up to date with \`$SOURCE_BRANCH\` (\`$HEAD_SHA\`)." >> "$GITHUB_STEP_SUMMARY"
+            echo "status=up-to-date" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "Dry run: \`$TARGET_BRANCH\` is $AHEAD_BY commit(s) behind \`$SOURCE_BRANCH\` (\`$HEAD_SHA\`)." >> "$GITHUB_STEP_SUMMARY"
+            echo "status=dry-run" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          payload="$(jq -nc \
+            --arg base "$TARGET_BRANCH" \
+            --arg head "$HEAD_SHA" \
+            --arg msg "chore(legacy-os): merge $SOURCE_BRANCH into $TARGET_BRANCH" \
+            '{base: $base, head: $head, commit_message: $msg}')"
+
+          http_code="$(curl -sS -o "$RUNNER_TEMP/merge-response.json" -w '%{http_code}' \
+            -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/merges" \
+            -d "$payload")"
+
+          case "$http_code" in
+            204)
+              echo "\`$TARGET_BRANCH\` is already up to date with \`$SOURCE_BRANCH\`." >> "$GITHUB_STEP_SUMMARY"
+              echo "status=up-to-date" >> "$GITHUB_OUTPUT"
+              ;;
+            201)
+              merged_sha="$(jq -r '.sha' "$RUNNER_TEMP/merge-response.json")"
+              verified="$(jq -r '.commit.verification.verified // false' "$RUNNER_TEMP/merge-response.json")"
+              echo "Merged \`$SOURCE_BRANCH\` (\`$HEAD_SHA\`) into \`$TARGET_BRANCH\`: \`$merged_sha\` (verified: \`$verified\`)." >> "$GITHUB_STEP_SUMMARY"
+              echo "status=merged" >> "$GITHUB_OUTPUT"
+              ;;
+            409)
+              echo "Merge conflict detected merging \`$SOURCE_BRANCH\` (\`$HEAD_SHA\`) into \`$TARGET_BRANCH\` (\`$BASE_SHA\`). Checking for workflow-only conflicts." >> "$GITHUB_STEP_SUMMARY"
+              echo "status=conflict" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::Unexpected GitHub merge API status: $http_code"
+              cat "$RUNNER_TEMP/merge-response.json" >&2
+              exit 1
+              ;;
+          esac
+
+  resolve-conflicts:
+    name: Resolve workflow-only conflicts from main
+    needs: sync
+    if: needs.sync.outputs.status == 'conflict'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      patch: ${{ steps.patch.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.sync.outputs.base_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Prepare merge conflict worktree
+        id: prep
+        env:
+          HEAD_SHA: ${{ needs.sync.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+
+          git fetch origin "$HEAD_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-commit --no-ff "$HEAD_SHA" || true
+
+          while IFS= read -r -d '' p; do
+            if git cat-file -e "${HEAD_SHA}:${p}" 2>/dev/null; then
+              git checkout "$HEAD_SHA" -- "$p"
+              git add -- "$p"
+            else
+              git rm -f -- "$p"
+            fi
+          done < <(git diff --name-only --diff-filter=U -z -- .github)
+
+          github_hash="$(find .github -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | awk '{print $1}')"
+          echo "github_hash=$github_hash" >> "$GITHUB_OUTPUT"
+
+          git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicted-files.txt"
+          if [[ -s "$RUNNER_TEMP/conflicted-files.txt" ]]; then
+            echo "has_conflicts=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_conflicts=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save resolved merge patch
+        id: patch
+        env:
+          GITHUB_HASH_BEFORE: ${{ steps.prep.outputs.github_hash }}
+          HAS_CONFLICTS: ${{ steps.prep.outputs.has_conflicts }}
+          HEAD_SHA: ${{ needs.sync.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+
+          github_hash_after="$(find .github -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | awk '{print $1}')"
+          if [[ "$github_hash_after" != "$GITHUB_HASH_BEFORE" ]]; then
+            echo "::error::Conflict resolution modified .github/ files."
+            exit 1
+          fi
+
+          if [[ "$HAS_CONFLICTS" == "true" ]]; then
+            echo "Manual resolution required for these paths:" >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' "$RUNNER_TEMP/conflicted-files.txt" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          else
+            echo "Conflicts only affected \`.github/\` and were resolved to \`main\`." | tee "$RUNNER_TEMP/merge-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [[ -n "$(git diff --name-only --diff-filter=U)" ]]; then
+            echo "::warning::Unmerged paths remain after conflict resolution."
+            exit 0
+          fi
+
+          while IFS= read -r file; do
+            [[ -n "$file" && -f "$file" ]] || continue
+            if grep -qE '^(<<<<<<<|=======|>>>>>>>)' "$file"; then
+              echo "::warning::Conflict markers remain in $file"
+              exit 0
+            fi
+          done < "$RUNNER_TEMP/conflicted-files.txt"
+
+          git add -A
+          git diff --cached --binary "$HEAD_SHA" > "$RUNNER_TEMP/legacy-os-merge.patch"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.patch.outputs.ready == 'true'
+        with:
+          name: legacy-os-merge-resolution
+          path: |
+            ${{ runner.temp }}/legacy-os-merge.patch
+            ${{ runner.temp }}/merge-summary.md
+            ${{ runner.temp }}/conflicted-files.txt
+          retention-days: 1
+
+  open-pr:
+    name: Open merge resolution pull request
+    needs: [sync, resolve-conflicts]
+    if: needs.resolve-conflicts.outputs.patch == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.sync.outputs.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: legacy-os-merge-resolution
+          path: ${{ runner.temp }}
+
+      - name: Apply resolved merge tree and verify .github boundary
+        env:
+          BASE_SHA: ${{ needs.sync.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+
+          git fetch origin "$BASE_SHA"
+          if [[ -s "$RUNNER_TEMP/legacy-os-merge.patch" ]]; then
+            git apply --index "$RUNNER_TEMP/legacy-os-merge.patch"
+          fi
+
+          while IFS= read -r -d '' p; do
+            staged_oid="$(git rev-parse ":$p" 2>/dev/null || true)"
+            base_oid="$(git rev-parse "$BASE_SHA:$p" 2>/dev/null || true)"
+            if [[ "$staged_oid" != "$base_oid" ]]; then
+              echo "::error::Unexpected modification to .github path: $p"
+              exit 1
+            fi
+          done < <(git diff --cached --name-only -z -- .github)
+
+      - name: Create verified 2-parent merge commit via GitHub API
+        id: commit
+        env:
+          BASE_SHA: ${{ needs.sync.outputs.base_sha }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ needs.sync.outputs.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          current_base="$(gh api "repos/$REPO/git/ref/heads/$TARGET_BRANCH" --jq '.object.sha')"
+          if [[ "$current_base" != "$BASE_SHA" ]]; then
+            echo "$TARGET_BRANCH moved from \`$BASE_SHA\` to \`$current_base\` while resolving conflicts. Re-run sync to refresh." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          node <<'NODE'
+          const { execFileSync } = require('node:child_process')
+          const fs = require('node:fs')
+
+          const repo = process.env.REPO
+          const token = process.env.GH_TOKEN
+          const baseSha = process.env.BASE_SHA
+          const headSha = process.env.HEAD_SHA
+          const targetBranch = process.env.TARGET_BRANCH
+
+          async function ghRest(method, endpoint, body) {
+            const response = await fetch(`https://api.github.com/repos/${repo}${endpoint}`, {
+              method,
+              headers: {
+                Accept: 'application/vnd.github+json',
+                Authorization: `Bearer ${token}`,
+                'X-GitHub-Api-Version': '2022-11-28',
+                ...(body ? { 'Content-Type': 'application/json' } : {})
+              },
+              ...(body ? { body: JSON.stringify(body) } : {})
+            })
+            if (!response.ok) {
+              const text = await response.text()
+              throw new Error(`GitHub API ${method} ${endpoint} failed (${response.status}): ${text}`)
+            }
+            return response.json()
+          }
+
+          async function main() {
+            const headTreeSha = execFileSync('git', ['rev-parse', `${headSha}^{tree}`], { encoding: 'utf8' }).trim()
+            const changedPaths = execFileSync('git', ['diff', '--cached', '--name-only', '--no-renames', '-z'], {
+              encoding: 'buffer'
+            })
+              .toString('utf8')
+              .split('\0')
+              .filter(Boolean)
+
+            const regularModes = new Set(['100644', '100755'])
+            const treeEntries = []
+
+            for (const filePath of changedPaths) {
+              const stageLine = execFileSync('git', ['ls-files', '--stage', '--', filePath], { encoding: 'utf8' }).trim()
+              if (!stageLine) {
+                treeEntries.push({ path: filePath, mode: '100644', type: 'blob', sha: null })
+                continue
+              }
+              const mode = stageLine.slice(0, 6)
+              if (!regularModes.has(mode)) {
+                throw new Error(`Unsupported file mode ${mode} for ${filePath}`)
+              }
+              const stats = fs.lstatSync(filePath)
+              if (!stats.isFile() || stats.isSymbolicLink()) {
+                throw new Error(`Unsupported non-regular file ${filePath}`)
+              }
+              const content = fs.readFileSync(filePath).toString('base64')
+              const blob = await ghRest('POST', '/git/blobs', { content, encoding: 'base64' })
+              treeEntries.push({ path: filePath, mode, type: 'blob', sha: blob.sha })
+            }
+
+            let treeSha = headTreeSha
+            if (treeEntries.length > 0) {
+              const tree = await ghRest('POST', '/git/trees', {
+                base_tree: headTreeSha,
+                tree: treeEntries
+              })
+              treeSha = tree.sha
+            }
+
+            const commit = await ghRest('POST', '/git/commits', {
+              message: `chore(legacy-os): merge main into ${targetBranch}\n\nResolved merge conflicts from ${headSha} using the source workflow definitions.`,
+              tree: treeSha,
+              parents: [baseSha, headSha]
+            })
+
+            const verifiedCommit = await ghRest('GET', `/commits/${commit.sha}`)
+            if (verifiedCommit?.commit?.verification?.verified !== true) {
+              throw new Error(`Merge commit ${commit.sha} was not verified by GitHub`)
+            }
+
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `sha=${commit.sha}\n`)
+          }
+
+          main().catch((error) => {
+            console.error(error)
+            process.exit(1)
+          })
+          NODE
+
+      - name: Update sync branch and open or update PR
+        if: steps.commit.outputs.sha != ''
+        env:
+          BASE_SHA: ${{ needs.sync.outputs.base_sha }}
+          COMMIT_SHA: ${{ steps.commit.outputs.sha }}
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB_WRITE }}
+          HEAD_SHA: ${{ needs.sync.outputs.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          if gh api "repos/$REPO/git/ref/heads/$SYNC_PR_BRANCH" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/$REPO/git/refs/heads/$SYNC_PR_BRANCH" -f sha="$COMMIT_SHA" -F force=true >/dev/null
+          else
+            gh api --method POST "repos/$REPO/git/refs" -f ref="refs/heads/$SYNC_PR_BRANCH" -f sha="$COMMIT_SHA" >/dev/null
+          fi
+
+          CONFLICTED_LIST="$(sed '/^$/d; s/^/- `/' "$RUNNER_TEMP/conflicted-files.txt" | sed 's/$/`/' || true)"
+          if [[ -z "$CONFLICTED_LIST" ]]; then
+            CONFLICTED_LIST="- None (only \`.github/\` differed)"
+          fi
+          MERGE_SUMMARY="$(cat "$RUNNER_TEMP/merge-summary.md" 2>/dev/null || echo "No summary provided.")"
+          RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
+
+          BODY="$(printf '%s\n' \
+            "### Daily Sync: \`$SOURCE_BRANCH\` → \`$TARGET_BRANCH\`" \
+            '' \
+            "- **Source (\`$SOURCE_BRANCH\`)**: \`$HEAD_SHA\`" \
+            "- **Base (\`$TARGET_BRANCH\`)**: \`$BASE_SHA\`" \
+            "- **Verified 2-parent merge commit**: \`$COMMIT_SHA\`" \
+            "- **Workflow run**: $RUN_URL" \
+            '' \
+            '> [!IMPORTANT]' \
+            "> Merge this pull request using **Create a merge commit** (not squash or rebase) so \`$SOURCE_BRANCH\` remains in the merge ancestry of \`$TARGET_BRANCH\`." \
+            '' \
+            '#### Conflicted files' \
+            "$CONFLICTED_LIST" \
+            '' \
+            '#### Conflict resolution summary' \
+            "$MERGE_SUMMARY" \
+            '' \
+            '```release-note' \
+            'NONE' \
+            '```')"
+
+          EXISTING_PR_JSON="$(gh pr list --repo "$REPO" --base "$TARGET_BRANCH" --head "$SYNC_PR_BRANCH" --state open --json number,url)"
+          EXISTING_PR_NUMBER="$(jq -r '.[0].number // empty' <<< "$EXISTING_PR_JSON")"
+
+          if [[ -n "$EXISTING_PR_NUMBER" ]]; then
+            gh pr edit "$EXISTING_PR_NUMBER" --repo "$REPO" --body "$BODY"
+            gh pr comment "$EXISTING_PR_NUMBER" --repo "$REPO" --body "Updated conflict-resolved merge commit to \`$COMMIT_SHA\` from [workflow run]($RUN_URL)."
+          else
+            gh pr create --repo "$REPO" \
+              --base "$TARGET_BRANCH" \
+              --head "$SYNC_PR_BRANCH" \
+              --title "chore(legacy-os): merge $SOURCE_BRANCH into $TARGET_BRANCH" \
+              --body "$BODY"
+          fi
+
+  dispatch:
+    permissions:
+      actions: write
+      contents: read
+    concurrency:
+      group: auto-release-build-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    name: Dispatch exact release head
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.repository == 'CherryHQ/cherry-studio' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'release/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revalidate and dispatch release build
+        shell: bash
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          export LC_ALL=C
+          TAG="${BRANCH#release/}"
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "Ignoring invalid release branch $BRANCH"
+            exit 0
+          fi
+
+          BRANCH_SHA="$(gh api "repos/$REPO/git/ref/heads/$BRANCH" --jq '.object.sha')"
+          if [ "$BRANCH_SHA" != "$CI_SHA" ]; then
+            echo "Ignoring stale CI result for $CI_SHA; $BRANCH now points to $BRANCH_SHA"
+            exit 0
+          fi
+
+          EXPECTED_TITLE="Release build all $BRANCH @ $CI_SHA"
+          RELEASE_RUNS="$(gh api --paginate --slurp \
+            "repos/$REPO/actions/workflows/release.yml/runs?branch=main&event=workflow_dispatch&per_page=100")"
+          EXISTING_RUN="$(jq -c --arg title "$EXPECTED_TITLE" '
+            [.[] | .workflow_runs[] | select(
+              .display_title == $title and
+              .head_branch == "main" and
+              .event == "workflow_dispatch"
+            )][0] // empty
+          ' <<< "$RELEASE_RUNS")"
+          if [ -n "$EXISTING_RUN" ]; then
+            echo "Release build already exists: $(jq -r '.html_url' <<< "$EXISTING_RUN")"
+            exit 0
+          fi
+
+          gh workflow run release.yml --repo "$REPO" --ref main \
+            -f platform=all \
+            -f tag="$TAG" \
+            -f expected_sha="$CI_SHA"
+          echo "Dispatched all-platform release build for $BRANCH at $CI_SHA"

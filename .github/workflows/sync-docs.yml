@@ -1,13 +1,19 @@
 name: Synchronize website documentation
 
 on:
+  pull_request:
+    paths:
+      - "docs/website/**"
+      - "scripts/websiteDocs/**"
+      - ".github/website-docs-sync-plan.json"
+      - ".github/workflows/sync-docs.yml"
   push:
     branches: [main]
     paths:
-      - "docs/website/content/**"
-      - "docs/website/locales.json"
-      - "docs/website/page-aliases.json"
-      - "docs/website/shadowed-baseline.json"
+      - "docs/website/**"
+      - "scripts/websiteDocs/**"
+      - ".github/website-docs-sync-plan.json"
+      - ".github/workflows/sync-docs.yml"
   repository_dispatch:
     types: [website-docs-changed]
   schedule:
@@ -32,12 +38,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: website-docs-coordinator
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('website-docs-check-{0}', github.ref) || 'website-docs-coordinator' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   reconcile:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.WEBSITE_DOCS_SYNC_ENABLED == 'true')
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.WEBSITE_DOCS_SYNC_ENABLED == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -88,3 +94,40 @@ jobs:
           if [[ "$DOCS_SYNC_BOOTSTRAP" == true ]]; then args+=(--bootstrap); fi
           if [[ "$DOCS_SYNC_RESUME" != none ]]; then args+=(--resume "$DOCS_SYNC_RESUME"); fi
           node scripts/websiteDocs/sync.mjs "${args[@]}"
+
+  content:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    name: Website docs content
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable the renderer's pinned package manager
+        run: npm install --global corepack && corepack enable
+      - name: Build candidate documentation with the pinned website renderer
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: corepack pnpm website-docs:build
+
+  plan:
+    name: Website docs plan
+    if: github.event_name == 'pull_request' && github.head_ref == 'docs-sync/content' && github.event.pull_request.head.repo.full_name == 'CherryHQ/cherry-studio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Compare the proposed result with both main branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCS_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/websiteDocs/checkPlan.mjs --side desktop --head "$DOCS_PR_HEAD"

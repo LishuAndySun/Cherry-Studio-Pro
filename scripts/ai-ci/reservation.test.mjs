@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+
 import { reserveSlot } from './reservation.mjs'
 
 const input = { owner: 'owner', repo: 'repo', token: 'test-token', commit: 'a'.repeat(40), slot: '2026-12-22-0800' }
