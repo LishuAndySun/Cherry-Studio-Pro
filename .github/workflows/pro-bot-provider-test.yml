@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 24
 
-      - name: Run Mock parsing, role schema, retry, and timeout checks
+      - name: Run mocked parser, role schema, no-retry, and timeout checks
         run: node --test .github/scripts/pro-bot-provider-client.test.mjs
 
       - name: Run one logical role through Model Switch

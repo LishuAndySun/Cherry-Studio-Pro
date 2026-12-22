@@ -3,13 +3,10 @@ import { createServer } from 'node:http'
 import test from 'node:test'
 
 import {
-  PROVIDER_REGISTRY,
   completionDiagnostics,
-  estimateSiliconFlowCost,
   parseStructuredContent,
   requestCompletion,
   runRole,
-  resolveRoleConfig,
   validateRoleOutput
 } from './pro-bot-provider-client.mjs'
 
@@ -28,14 +25,6 @@ const advancedOutput = {
   }
 }
 
-const sharedEnvironment = {
-  CHERRYIN_BASE_URL: 'https://open.cherryin.net/v1',
-  CHERRYIN_API_KEY: 'synthetic-test-key',
-  PRO_BOT_PRIMARY_MODEL: 'agent/deepseek-v3.2(free)',
-  PRO_BOT_ADVANCED_MODEL: 'agent/deepseek-v3.2(free)',
-  PRO_BOT_PRIMARY_MAX_TOKENS: '192',
-  PRO_BOT_ADVANCED_MAX_TOKENS: '512'
-}
 const lunaEnvironment = {
   AI_CI_ENABLED: 'true',
   AI_CI_PROVIDER: 'openai',
@@ -78,25 +67,6 @@ await test('Advanced validates duplicate assessment and Decision Card independen
   )
 })
 
-await test('role settings keep models, prompts, and token ceilings separate on CherryIN', () => {
-  const primary = resolveRoleConfig('primary', sharedEnvironment)
-  const advanced = resolveRoleConfig('advanced', sharedEnvironment)
-
-  assert.equal(primary.provider.id, 'cherryin')
-  assert.equal(advanced.provider.id, 'cherryin')
-  assert.equal(primary.model, sharedEnvironment.PRO_BOT_PRIMARY_MODEL)
-  assert.equal(advanced.model, sharedEnvironment.PRO_BOT_ADVANCED_MODEL)
-  assert.equal(primary.maxTokens, 192)
-  assert.equal(advanced.maxTokens, 512)
-  assert.notEqual(primary.systemPrompt, advanced.systemPrompt)
-  assert.notEqual(primary.userPrompt, advanced.userPrompt)
-  assert.ok(primary.systemPrompt.includes('code fences'))
-  assert.ok(primary.userPrompt.includes('{"type":"bug","priority":"P2","scope":"local"}'))
-  assert.ok(advanced.systemPrompt.includes('duplicate_assessment'))
-  assert.ok(advanced.systemPrompt.includes('decision_card'))
-  assert.equal(PROVIDER_REGISTRY.siliconflow.liveCallsEnabled, false)
-})
-
 await test('diagnostics retain Usage for invalid JSON without retaining model content', () => {
   const parsed = parseStructuredContent('null')
   const diagnostics = completionDiagnostics(
@@ -124,55 +94,43 @@ await test('diagnostics retain Usage for invalid JSON without retaining model co
   assert.equal(diagnostics.totalTokens, 142)
   assert.equal(Object.hasOwn(diagnostics, 'content'), false)
   assert.equal(Object.hasOwn(diagnostics, 'value'), false)
-  assert.ok(Math.abs(estimateSiliconFlowCost(diagnostics) - 0.0000236) < 1e-12)
 })
 
-await test('CherryIN retries one rate-limited request and does not log response bodies', async () => {
+await test('provider failure is not retried and response body is suppressed', async () => {
   let calls = 0
-  let observedRetryDelay = null
   const provider = {
-    name: 'CherryIN',
-    baseUrl: 'https://open.cherryin.net/v1',
+    name: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
     apiKey: 'synthetic-test-key',
-    maxRetries: 1
+    maxRetries: 0
   }
 
-  const result = await requestCompletion(
-    provider,
-    { model: 'synthetic' },
-    {
-      fetchImplementation: async (url, options) => {
-        calls += 1
-        assert.equal(url, 'https://open.cherryin.net/v1/chat/completions')
-        assert.equal(options.method, 'POST')
-        assert.ok(options.signal)
-        if (calls === 1) {
-          return new Response('synthetic rate-limit details', {
-            status: 429,
-            headers: { 'retry-after': '99' }
-          })
+  await assert.rejects(
+    requestCompletion(
+      provider,
+      { model: 'synthetic' },
+      {
+        fetchImplementation: async (url, options) => {
+          calls += 1
+          assert.equal(url, 'https://api.openai.com/v1/chat/completions')
+          assert.equal(options.method, 'POST')
+          assert.ok(options.signal)
+          return new Response('synthetic rate-limit details', { status: 429 })
         }
-        return Response.json({ choices: [{ message: { content: '{"ok":true}' } }] })
-      },
-      retryDelayMs: 0,
-      sleep: async (duration) => {
-        observedRetryDelay = duration
       }
-    }
+    ),
+    /HTTP 429; response body suppressed/
   )
-
-  assert.equal(calls, 2)
-  assert.equal(observedRetryDelay, 30_000)
-  assert.equal(result.choices[0].message.content, '{"ok":true}')
+  assert.equal(calls, 1)
 })
 
 await test('HTTP 402 is not retried and the response body is suppressed', async () => {
   let calls = 0
   const provider = {
-    name: 'CherryIN',
-    baseUrl: 'https://open.cherryin.net/v1',
+    name: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
     apiKey: 'synthetic-test-key',
-    maxRetries: 1
+    maxRetries: 0
   }
 
   await assert.rejects(
@@ -183,12 +141,10 @@ await test('HTTP 402 is not retried and the response body is suppressed', async 
         fetchImplementation: async () => {
           calls += 1
           return new Response('synthetic billing details', { status: 402 })
-        },
-        retryDelayMs: 0,
-        sleep: async () => {}
+        }
       }
     ),
-    (error) => error.message === 'CherryIN: HTTP 402; response body suppressed'
+    (error) => error.message === 'OpenAI: HTTP 402; response body suppressed'
   )
   assert.equal(calls, 1)
 })
@@ -242,79 +198,22 @@ await test('actual role provider failure is surfaced without a fallback request'
   assert.equal(calls, 1)
 })
 
-await test('role retries malformed structured output once without replaying the answer', async (t) => {
-  const keys = [
-    'CHERRYIN_BASE_URL',
-    'CHERRYIN_API_KEY',
-    'PRO_BOT_PRIMARY_MODEL',
-    'PRO_BOT_PRIMARY_MAX_TOKENS',
-    'PRO_BOT_ANNUAL_BUDGET_USD',
-    'PRO_BOT_BUDGET_WARNING_USD',
-    'GITHUB_STEP_SUMMARY'
-  ]
-  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
-  Object.assign(process.env, {
-    CHERRYIN_BASE_URL: sharedEnvironment.CHERRYIN_BASE_URL,
-    CHERRYIN_API_KEY: sharedEnvironment.CHERRYIN_API_KEY,
-    PRO_BOT_PRIMARY_MODEL: sharedEnvironment.PRO_BOT_PRIMARY_MODEL,
-    PRO_BOT_PRIMARY_MAX_TOKENS: sharedEnvironment.PRO_BOT_PRIMARY_MAX_TOKENS,
-    PRO_BOT_ANNUAL_BUDGET_USD: '20',
-    PRO_BOT_BUDGET_WARNING_USD: '15'
-  })
-  delete process.env.GITHUB_STEP_SUMMARY
-  t.after(() => {
-    for (const key of keys) {
-      if (previous[key] === undefined) delete process.env[key]
-      else process.env[key] = previous[key]
-    }
-  })
-
-  const rawAnswer = 'SYNTHETIC PRIVATE RAW ANSWER'
+await test('malformed role output fails without a second provider request', async () => {
   let calls = 0
-  let sawCorrection = false
-  let replayedRawAnswer = false
-  let fetchFailure
-  let roleFailure
-  try {
-    await runRole('primary', {
+  await assert.rejects(
+    runRole('primary', {
       environment: lunaEnvironment,
-      fetchImplementation: async (url, options) => {
-        try {
-          calls += 1
-          const body = JSON.parse(options.body)
-          if (calls === 1) {
-            return Response.json({
-              choices: [{ finish_reason: 'stop', message: { content: rawAnswer } }],
-              usage: { prompt_tokens: 5, completion_tokens: 5, total_tokens: 10, cost: '0' }
-            })
-          }
-          sawCorrection = body.messages.some(
-            (message) =>
-              message.content ===
-              'Your prior response did not pass JSON validation. Return only this exact JSON object with no additional characters: {"type":"bug","priority":"P2","scope":"local"}.'
-          )
-          replayedRawAnswer = body.messages.some(
-            (message) => typeof message.content === 'string' && message.content.includes(rawAnswer)
-          )
-          return Response.json({
-            model: sharedEnvironment.PRO_BOT_PRIMARY_MODEL,
-            choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(primaryOutput) } }],
-            usage: { prompt_tokens: 10, completion_tokens: 12, total_tokens: 22, cost: 0 }
-          })
-        } catch (error) {
-          fetchFailure = error
-          throw error
-        }
+      fetchImplementation: async () => {
+        calls += 1
+        return Response.json({
+          choices: [{ finish_reason: 'stop', message: { content: '{bad json' } }],
+          usage: { prompt_tokens: 5, completion_tokens: 5, total_tokens: 10 }
+        })
       }
-    })
-  } catch (error) {
-    roleFailure = error
-  }
-  assert.equal(fetchFailure, undefined, fetchFailure?.message)
-  assert.equal(roleFailure, undefined, roleFailure?.message)
-  assert.equal(calls, 2)
-  assert.equal(sawCorrection, true)
-  assert.equal(replayedRawAnswer, false)
+    }),
+    /structured output validation failed/
+  )
+  assert.equal(calls, 1)
 })
 
 await test('native fetch timeout is bounded and handled', async () => {

@@ -2,75 +2,20 @@ import { pathToFileURL } from 'node:url'
 
 import { resolveModelSwitch } from '../../scripts/ai-ci/model-switch.mjs'
 
-export const PROVIDER_REGISTRY = Object.freeze({
-  cherryin: Object.freeze({
-    id: 'cherryin',
-    name: 'CherryIN',
-    baseUrl: 'https://open.cherryin.net/v1',
-    allowedHosts: ['open.cherryin.net'],
-    apiKeyEnv: 'CHERRYIN_API_KEY',
-    freeModel: true,
-    liveCallsEnabled: true,
-    responseFormat: { type: 'json_object' },
-    maxRetries: 1,
-    requestTimeoutMs: 30_000
-  }),
-  siliconflow: Object.freeze({
-    id: 'siliconflow',
-    name: 'SiliconFlow',
-    baseUrl: 'https://api.siliconflow.com/v1',
-    model: 'openai/gpt-oss-20b',
-    allowedHosts: ['api.siliconflow.com', 'api.siliconflow.cn'],
-    apiKeyEnv: 'SILICONFLOW_API_KEY',
-    freeModel: false,
-    liveCallsEnabled: false,
-    responseFormat: {
-      type: 'json_schema',
-      json_schema: {
-        name: 'issue_triage',
-        strict: true,
-        schema: {
-          type: 'object',
-          properties: {
-            type: { type: 'string' },
-            priority: { type: 'string' },
-            scope: { type: 'string' }
-          },
-          required: ['type', 'priority', 'scope'],
-          additionalProperties: false
-        }
-      }
-    },
-    disableThinking: true,
-    inputUsdPerMillion: 0.04,
-    outputUsdPerMillion: 0.18
-  })
-})
-
 const ROLE_PROFILES = Object.freeze({
   primary: Object.freeze({
-    providerId: 'cherryin',
-    modelEnv: 'PRO_BOT_PRIMARY_MODEL',
-    maxTokensEnv: 'PRO_BOT_PRIMARY_MAX_TOKENS',
     defaultMaxTokens: 192,
     systemPrompt:
       'You are the Primary issue triage role. Classify issue type, priority from P0 to P3, and scope as local, component, cross_cutting, or unknown. Output only one valid JSON object with exactly these keys: type, priority, scope. Do not use Markdown, code fences, or extra text. Format: {"type":"bug","priority":"P2","scope":"local"}.',
     userPrompt:
-      'Synthetic test only. Title: "Window remains open after close request". Body: "A sample window stays open when its close control is used." Return only {"type":"bug","priority":"P2","scope":"local"}.',
-    retryPrompt:
-      'Your prior response did not pass JSON validation. Return only this exact JSON object with no additional characters: {"type":"bug","priority":"P2","scope":"local"}.'
+      'Synthetic test only. Title: "Window remains open after close request". Body: "A sample window stays open when its close control is used." Return only {"type":"bug","priority":"P2","scope":"local"}.'
   }),
   advanced: Object.freeze({
-    providerId: 'cherryin',
-    modelEnv: 'PRO_BOT_ADVANCED_MODEL',
-    maxTokensEnv: 'PRO_BOT_ADVANCED_MAX_TOKENS',
     defaultMaxTokens: 512,
     systemPrompt:
       'You are the Advanced issue analysis role. Analyze impact, assess whether the issue duplicates the supplied synthetic comparison, and create a concise Decision Card. Output only one valid JSON object, with no Markdown, code fences, or extra text. Use keys summary, impact, duplicate_assessment with likely_duplicate and rationale, and decision_card with recommendation, confidence, next_steps. Format: {"summary":"...","impact":"...","duplicate_assessment":{"likely_duplicate":false,"rationale":"..."},"decision_card":{"recommendation":"investigate","confidence":"medium","next_steps":["..."]}}.',
     userPrompt:
-      'Synthetic test only. New issue: "Window remains open after close request"; body: "A sample window stays open when its close control is used." Comparison issue: "Window closes only after selecting a different tab"; body: "A fictional report about delayed window closure." Assess whether these are duplicates and create a Decision Card with a recommendation, confidence, and one or two next steps. Return only the requested JSON object.',
-    retryPrompt:
-      'Your prior response did not pass JSON validation. Return one JSON object only, without Markdown or extra text. It must contain summary, impact, duplicate_assessment with boolean likely_duplicate and string rationale, and decision_card with recommendation, confidence, and one or two next_steps strings.'
+      'Synthetic test only. New issue: "Window remains open after close request"; body: "A sample window stays open when its close control is used." Comparison issue: "Window closes only after selecting a different tab"; body: "A fictional report about delayed window closure." Assess whether these are duplicates and create a Decision Card with a recommendation, confidence, and one or two next steps. Return only the requested JSON object.'
   })
 })
 
@@ -190,32 +135,9 @@ export function completionDiagnostics(data, parsedContent, schemaValidation = { 
   }
 }
 
-export function estimateSiliconFlowCost(diagnostics, rates = { input: 0.04, output: 0.18 }) {
-  if (diagnostics.inputTokens === null || diagnostics.outputTokens === null) return null
-  return (diagnostics.inputTokens * rates.input + diagnostics.outputTokens * rates.output) / 1_000_000
-}
-
 export function formatProviderHttpError(providerName, status) {
   const safeStatus = Number.isInteger(status) && status >= 100 && status <= 599 ? status : 'unknown'
   return `${providerName}: HTTP ${safeStatus}; response body suppressed`
-}
-
-const RETRYABLE_HTTP_STATUSES = new Set([429, 500, 502, 503, 504])
-
-function getRetryDelay(response, fallbackMs) {
-  const retryAfter = response.headers?.get('retry-after')
-  if (!retryAfter) return fallbackMs
-
-  const delaySeconds = Number(retryAfter)
-  if (Number.isFinite(delaySeconds) && delaySeconds >= 0) {
-    return Math.min(30_000, delaySeconds * 1000)
-  }
-
-  const retryAt = Date.parse(retryAfter)
-  if (Number.isFinite(retryAt)) {
-    return Math.max(0, Math.min(30_000, retryAt - Date.now()))
-  }
-  return fallbackMs
 }
 
 export async function requestCompletion(
@@ -224,100 +146,39 @@ export async function requestCompletion(
   {
     fetchImplementation = fetch,
     maxRetries = provider.maxRetries ?? 0,
-    requestTimeoutMs = provider.requestTimeoutMs ?? 30_000,
-    retryDelayMs = 250,
-    sleep = (duration) => new Promise((resolve) => setTimeout(resolve, duration))
+    requestTimeoutMs = provider.requestTimeoutMs ?? 30_000
   } = {}
 ) {
-  if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > 1) {
-    throw new Error('Provider retry count must be between zero and one')
+  if (maxRetries !== 0) throw new Error('Provider retries are disabled')
+  let response
+  try {
+    response = await fetchImplementation(`${provider.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${provider.apiKey}`,
+        'content-type': 'application/json'
+      },
+      signal: AbortSignal.timeout(requestTimeoutMs),
+      body: JSON.stringify(body)
+    })
+  } catch {
+    throw new Error(`${provider.name}: request failed or timed out; details suppressed`)
   }
 
-  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-    let response
+  if (response.ok) {
     try {
-      response = await fetchImplementation(`${provider.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${provider.apiKey}`,
-          'content-type': 'application/json'
-        },
-        signal: AbortSignal.timeout(requestTimeoutMs),
-        body: JSON.stringify(body)
-      })
+      return await response.json()
     } catch {
-      if (attempt < maxRetries) {
-        await sleep(retryDelayMs)
-        continue
-      }
-      throw new Error(`${provider.name}: request failed or timed out; details suppressed`)
+      throw new Error(`${provider.name}: HTTP response was not valid JSON; body suppressed`)
     }
-
-    if (response.ok) {
-      try {
-        return await response.json()
-      } catch {
-        throw new Error(`${provider.name}: HTTP response was not valid JSON; body suppressed`)
-      }
-    }
-
-    if (RETRYABLE_HTTP_STATUSES.has(response.status) && attempt < maxRetries) {
-      await sleep(getRetryDelay(response, retryDelayMs))
-      continue
-    }
-    throw new Error(formatProviderHttpError(provider.name, response.status))
   }
-
-  throw new Error(`${provider.name}: request failed; details suppressed`)
+  throw new Error(formatProviderHttpError(provider.name, response.status))
 }
 
 function requireSetting(name, environment = process.env) {
   const value = environment[name]
   if (!value) throw new Error(`Missing required setting: ${name}`)
   return value
-}
-
-export function resolveRoleConfig(role, environment = process.env) {
-  const profile = ROLE_PROFILES[role]
-  if (!profile) throw new Error('Select either the Primary or Advanced role')
-
-  const provider = PROVIDER_REGISTRY[profile.providerId]
-  if (!provider.liveCallsEnabled) {
-    throw new Error(`${provider.name} live API calls are paused`)
-  }
-
-  const baseUrl = requireSetting('CHERRYIN_BASE_URL', environment)
-  const model = requireSetting(profile.modelEnv, environment)
-  const apiKey = requireSetting(provider.apiKeyEnv, environment)
-  const configuredLimit = environment[profile.maxTokensEnv]
-  const maxTokens =
-    configuredLimit === undefined || configuredLimit === '' ? profile.defaultMaxTokens : Number(configuredLimit)
-
-  const url = new URL(baseUrl)
-  if (url.protocol !== 'https:' || !provider.allowedHosts.includes(url.hostname) || url.pathname !== '/v1') {
-    throw new Error(`${provider.name}: Base URL is outside the approved HTTPS endpoint`)
-  }
-  if (!safeIdentifier(model)) {
-    throw new Error(`${provider.name}: model ID setting is invalid`)
-  }
-  if (!Number.isInteger(maxTokens) || maxTokens < 32 || maxTokens > 2048) {
-    throw new Error(`${role}: token limit must be an integer between 32 and 2048`)
-  }
-
-  return {
-    id: role,
-    provider,
-    name: provider.name,
-    model,
-    apiKey,
-    baseUrl,
-    maxRetries: provider.maxRetries,
-    requestTimeoutMs: provider.requestTimeoutMs,
-    maxTokens,
-    systemPrompt: profile.systemPrompt,
-    userPrompt: profile.userPrompt,
-    retryPrompt: profile.retryPrompt
-  }
 }
 
 export async function runRole(role, { fetchImplementation = fetch, environment = process.env } = {}) {
@@ -340,8 +201,7 @@ export async function runRole(role, { fetchImplementation = fetch, environment =
     model: switchConfig.model,
     maxTokens: profile.defaultMaxTokens,
     systemPrompt: profile.systemPrompt,
-    userPrompt: profile.userPrompt,
-    retryPrompt: profile.retryPrompt
+    userPrompt: profile.userPrompt
   }
 
   const requestBody = {
@@ -356,32 +216,21 @@ export async function runRole(role, { fetchImplementation = fetch, environment =
     temperature: 0
   }
 
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
-    const data = await requestCompletion({ ...provider, ...roleConfig }, requestBody, { fetchImplementation })
-    const parsed = parseStructuredContent(data?.choices?.[0]?.message?.content)
-    const validation =
-      parsed.status === 'valid_object'
-        ? validateRoleOutput(role, parsed.value)
-        : { status: parsed.status, valid: false }
-    const diagnostics = completionDiagnostics(data, parsed, validation)
+  const data = await requestCompletion({ ...provider, ...roleConfig }, requestBody, { fetchImplementation })
+  const parsed = parseStructuredContent(data?.choices?.[0]?.message?.content)
+  const validation =
+    parsed.status === 'valid_object' ? validateRoleOutput(role, parsed.value) : { status: parsed.status, valid: false }
+  const diagnostics = completionDiagnostics(data, parsed, validation)
 
-    console.log(`${role}: provider=${provider.name}, model=${roleConfig.model}, result=${validation.status}`)
-    if (validation.valid) {
-      if (diagnostics.inputTokens === null || diagnostics.outputTokens === null) {
-        throw new Error(`${role}: token usage was unavailable; diagnostics recorded above`)
-      }
-      console.log(`${role}: structured output passed`)
-      return { status: 'complete', provider: 'openai', model: roleConfig.model }
-    }
-    if (attempt === 1) {
-      requestBody.messages = [...requestBody.messages, { role: 'user', content: roleConfig.retryPrompt }]
-      console.log(`${role}: first response failed schema validation; one bounded format retry will run`)
-    } else {
-      throw new Error(
-        `${role}: structured output validation failed with status ${validation.status}; answer suppressed`
-      )
-    }
+  console.log(`${role}: provider=${provider.name}, model=${roleConfig.model}, result=${validation.status}`)
+  if (!validation.valid) {
+    throw new Error(`${role}: structured output validation failed with status ${validation.status}; answer suppressed`)
   }
+  if (diagnostics.inputTokens === null || diagnostics.outputTokens === null) {
+    throw new Error(`${role}: token usage was unavailable; diagnostics recorded above`)
+  }
+  console.log(`${role}: structured output passed`)
+  return { status: 'complete', provider: 'openai', model: roleConfig.model }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
