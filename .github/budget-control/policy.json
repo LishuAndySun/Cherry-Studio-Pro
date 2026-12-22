@@ -22,8 +22,12 @@
     "unknownArchitectureAction": "protect"
   },
   "aiUsage": {
-    "deepseek": "unlimited_by_user_policy",
-    "otherPaidModels": "reasonable-use",
+    "providerAvailability": {
+      "openai": { "model": "openai/gpt-6-luna", "enabledByDefault": false },
+      "deepseek": "disabled_pending_explicit_approval",
+      "claude": "excluded"
+    },
+    "spendingPolicy": "OpenAI Luna spending limits are managed by the API platform; no local monetary or daily request quota is applied.",
     "usageMetering": "provider-specific telemetry required",
     "metrics": [
       "requestCount",

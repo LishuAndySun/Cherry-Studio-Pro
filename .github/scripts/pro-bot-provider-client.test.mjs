@@ -36,6 +36,13 @@ const sharedEnvironment = {
   PRO_BOT_PRIMARY_MAX_TOKENS: '192',
   PRO_BOT_ADVANCED_MAX_TOKENS: '512'
 }
+const lunaEnvironment = {
+  AI_CI_ENABLED: 'true',
+  AI_CI_PROVIDER: 'openai',
+  AI_CI_MODEL: 'openai/gpt-6-luna',
+  AI_CI_FALLBACK_ENABLED: 'false',
+  OPENAI_API_KEY: 'synthetic-test-key'
+}
 
 await test('generic parser accepts arbitrary JSON objects and does not impose smoke-test values', () => {
   const parsed = parseStructuredContent('{"category":"custom","score":7}')
@@ -186,46 +193,51 @@ await test('HTTP 402 is not retried and the response body is suppressed', async 
   assert.equal(calls, 1)
 })
 
-await test('a reported CherryIN charge stops the role after the first request', async (t) => {
-  const keys = [
-    'CHERRYIN_BASE_URL',
-    'CHERRYIN_API_KEY',
-    'PRO_BOT_PRIMARY_MODEL',
-    'PRO_BOT_PRIMARY_MAX_TOKENS',
-    'PRO_BOT_ANNUAL_BUDGET_USD',
-    'PRO_BOT_BUDGET_WARNING_USD',
-    'GITHUB_STEP_SUMMARY'
-  ]
-  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
-  Object.assign(process.env, {
-    CHERRYIN_BASE_URL: sharedEnvironment.CHERRYIN_BASE_URL,
-    CHERRYIN_API_KEY: sharedEnvironment.CHERRYIN_API_KEY,
-    PRO_BOT_PRIMARY_MODEL: sharedEnvironment.PRO_BOT_PRIMARY_MODEL,
-    PRO_BOT_PRIMARY_MAX_TOKENS: sharedEnvironment.PRO_BOT_PRIMARY_MAX_TOKENS,
-    PRO_BOT_ANNUAL_BUDGET_USD: '20',
-    PRO_BOT_BUDGET_WARNING_USD: '15'
-  })
-  delete process.env.GITHUB_STEP_SUMMARY
-  t.after(() => {
-    for (const key of keys) {
-      if (previous[key] === undefined) delete process.env[key]
-      else process.env[key] = previous[key]
+await test('actual role request routes to Luna without local spending limits', async () => {
+  let calls = 0
+  const result = await runRole('primary', {
+    environment: lunaEnvironment,
+    fetchImplementation: async (url, options) => {
+      calls += 1
+      assert.equal(url, 'https://api.openai.com/v1/chat/completions')
+      assert.equal(JSON.parse(options.body).model, 'openai/gpt-6-luna')
+      return Response.json({
+        choices: [{ message: { content: JSON.stringify(primaryOutput) } }],
+        usage: { prompt_tokens: 40, completion_tokens: 8, total_tokens: 48, cost: '0.00001' }
+      })
     }
   })
+  assert.equal(calls, 1)
+  assert.equal(result.provider, 'openai')
+})
 
+await test('actual role request is OFF by default and rejects DeepSeek, fallback, and invalid models pre-request', async () => {
+  let calls = 0
+  const fetchImplementation = async () => {
+    calls += 1
+    return Response.json({})
+  }
+  assert.deepEqual(await runRole('primary', { environment: {}, fetchImplementation }), { status: 'disabled' })
+  for (const settings of [
+    { ...lunaEnvironment, AI_CI_PROVIDER: 'deepseek', AI_CI_MODEL: 'deepseek-chat' },
+    { ...lunaEnvironment, AI_CI_FALLBACK_ENABLED: 'true' },
+    { ...lunaEnvironment, AI_CI_MODEL: 'openai/invalid' }
+  ])
+    await assert.rejects(runRole('primary', { environment: settings, fetchImplementation }))
+  assert.equal(calls, 0)
+})
+
+await test('actual role provider failure is surfaced without a fallback request', async () => {
   let calls = 0
   await assert.rejects(
     runRole('primary', {
+      environment: lunaEnvironment,
       fetchImplementation: async () => {
         calls += 1
-        return Response.json({
-          model: 'agent/deepseek-v3.2(free)',
-          choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(primaryOutput) } }],
-          usage: { prompt_tokens: 40, completion_tokens: 8, total_tokens: 48, cost: '0.00001' }
-        })
+        return new Response('synthetic provider error', { status: 503 })
       }
     }),
-    (error) => error.message === 'CherryIN reported a non-zero charge; further calls stopped'
+    /OpenAI: HTTP 503/
   )
   assert.equal(calls, 1)
 })
@@ -265,6 +277,7 @@ await test('role retries malformed structured output once without replaying the 
   let roleFailure
   try {
     await runRole('primary', {
+      environment: lunaEnvironment,
       fetchImplementation: async (url, options) => {
         try {
           calls += 1

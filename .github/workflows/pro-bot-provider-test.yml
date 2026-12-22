@@ -31,15 +31,12 @@ jobs:
       - name: Run Mock parsing, role schema, retry, and timeout checks
         run: node --test .github/scripts/pro-bot-provider-client.test.mjs
 
-      - name: Run one logical role on CherryIN
+      - name: Run one logical role through Model Switch
         env:
-          CHERRYIN_BASE_URL: ${{ vars.CHERRYIN_BASE_URL }}
-          CHERRYIN_API_KEY: ${{ secrets.CHERRYIN_API_KEY }}
-          PRO_BOT_PRIMARY_MODEL: ${{ vars.PRO_BOT_PRIMARY_MODEL }}
-          PRO_BOT_ADVANCED_MODEL: ${{ vars.PRO_BOT_ADVANCED_MODEL }}
-          PRO_BOT_PRIMARY_MAX_TOKENS: ${{ vars.PRO_BOT_PRIMARY_MAX_TOKENS }}
-          PRO_BOT_ADVANCED_MAX_TOKENS: ${{ vars.PRO_BOT_ADVANCED_MAX_TOKENS }}
-          PRO_BOT_ANNUAL_BUDGET_USD: ${{ vars.PRO_BOT_ANNUAL_BUDGET_USD }}
-          PRO_BOT_BUDGET_WARNING_USD: ${{ vars.PRO_BOT_BUDGET_WARNING_USD }}
+          AI_CI_ENABLED: ${{ vars.AI_CI_ENABLED || 'false' }}
+          AI_CI_PROVIDER: ${{ vars.AI_CI_PROVIDER || 'openai' }}
+          AI_CI_MODEL: ${{ vars.AI_CI_MODEL || 'openai/gpt-6-luna' }}
+          AI_CI_FALLBACK_ENABLED: ${{ vars.AI_CI_FALLBACK_ENABLED || 'false' }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ROLE_SELECTION: ${{ inputs.role }}
         run: node .github/scripts/pro-bot-provider-client.mjs
