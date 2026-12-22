@@ -897,8 +897,8 @@
     }
   ],
   "providers": {
-    "version": "838dd44dfad6e333",
-    "count": 69,
+    "version": "83589e74ae535cf8",
+    "count": 67,
     "entries": [
       {
         "id": "cherryin",
@@ -995,14 +995,6 @@
       {
         "id": "litellm",
         "name": "LiteLLM"
-      },
-      {
-        "id": "anthropic",
-        "name": "Anthropic"
-      },
-      {
-        "id": "claude-code",
-        "name": "Claude Code"
       },
       {
         "id": "openai-codex",
@@ -1289,7 +1281,6 @@
     "codeCli": {
       "route": "/settings/local-agents",
       "tools": [
-        "claude-code",
         "openai-codex",
         "opencode",
         "openclaw",
