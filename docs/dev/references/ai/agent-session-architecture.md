@@ -13,7 +13,6 @@ sources:
   - src/main/ai/agents/agentOrphanSweep.ts
   - src/main/ai/runtime/registerDrivers.ts
   - src/main/ai/runtime/verifiedStorageUnlink.ts
-  - src/main/ai/runtime/claudeCode/claudeContext.ts
   - src/main/ai/runtime/piDurable/durableContext.ts
   - src/main/ai/runtime/piDurable/PiDurableRuntimeDriver.ts
   - src/main/data/db/schemas/agentSession.ts

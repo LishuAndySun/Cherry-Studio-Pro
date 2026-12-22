@@ -14,7 +14,6 @@ sources:
   - src/main/ai/agents/heartbeatSchedule.ts
   - src/shared/ai/agentHeartbeat.ts
   - src/main/ai/runtime/types.ts
-  - src/main/ai/runtime/claudeCode
   - src/main/ai/runtime/piDurable
   - src/main/ai/agentSession/durableNativeContext.ts
   - src/shared/ai/agentSessionRuntimeControls.ts

@@ -4,11 +4,11 @@ import { resolve } from 'node:path'
 
 import { parse } from 'yaml'
 
-const WORKFLOW = '.github/workflows/e2e-regression-test.yml'
+const WORKFLOW = '.github/workflows/desktop-qa.yml'
 // The claiming client (qa_release_e2e.py) matches a run whose title ends with "[op:<id>]".
 // This literal is the contract: change it only together with that client.
 const RUN_NAME =
-  "${{ format('E2E Regression · {0} · {1}{2}', inputs.ref, inputs.task, inputs.op_id != '' && format(' [op:{0}]', inputs.op_id) || '') }}"
+  "${{ inputs.suite == 'on-demand' && format('On-demand · {0} · {1}', inputs.platform, inputs.spec) || format('E2E Regression · {0} · {1}{2}', inputs.ref, inputs.task, inputs.op_id != '' && format(' [op:{0}]', inputs.op_id) || '') }}"
 
 type Step = { name?: string; if?: string; env?: Record<string, string>; run?: string; shell?: string }
 

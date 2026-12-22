@@ -13,7 +13,6 @@ sources:
   - src/main/ai/runtime/LocalRuntimeDriver.ts
   - src/main/ai/runtime/acp
   - src/main/ai/runtime/cli
-  - src/main/ai/runtime/claudeCode/LocalClaudeConnection.ts
   - src/main/ai/runtime/codex
   - src/main/ai/runtime/cursor
   - packages/agent-runtime-acp/src
@@ -21,7 +20,6 @@ sources:
   - packages/agent-runtime/src/permissionMode.ts
   - packages/agent-runtime-amp-acp/src
   - packages/agent-runtime-antigravity-acp/src
-  - packages/agent-runtime-claude-code/src/localLaunch.ts
   - packages/agent-runtime-codebuddy-acp/src/cli.ts
   - packages/agent-runtime-codex/src
   - packages/agent-runtime-cursor/src

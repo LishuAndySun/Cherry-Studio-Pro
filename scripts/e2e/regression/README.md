@@ -86,7 +86,7 @@ chooses the application under test. To validate workflow and test changes before
 merging, select the PR branch for both, or use:
 
 ```sh
-gh workflow run e2e-regression-test.yml --repo CherryHQ/cherry-studio \
+gh workflow run desktop-qa.yml --repo CherryHQ/cherry-studio \
   --ref feature/e2e-fix -f ref=feature/e2e-fix -f task=all
 ```
 

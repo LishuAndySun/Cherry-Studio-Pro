@@ -7,7 +7,7 @@ import { runInNewContext } from 'node:vm'
 import which from 'which'
 import { parse } from 'yaml'
 
-const workflow = parse(readFileSync('.github/workflows/e2e-regression-test.yml', 'utf8'))
+const workflow = parse(readFileSync('.github/workflows/desktop-qa.yml', 'utf8'))
 const steps = workflow.jobs.aggregate.steps as Array<{ name: string; run?: string }>
 const bash =
   which.sync('bash', { nothrow: true }) ??

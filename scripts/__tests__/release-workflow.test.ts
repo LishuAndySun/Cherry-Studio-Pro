@@ -1317,9 +1317,9 @@ describe('release workflow gates', () => {
   })
 
   it('publishes npm packages without creating remote tags or GitHub releases', () => {
-    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'release-packages.yml'), 'utf8'))
-    const changesets = workflow.jobs.release.steps.find((step: { id?: string }) => step.id === 'changesets')
-    const summary = workflow.jobs.release.steps.find((step: { name?: string }) => step.name === 'Publish Summary')
+    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'release.yml'), 'utf8'))
+    const changesets = workflow.jobs.packages.steps.find((step: { id?: string }) => step.id === 'changesets')
+    const summary = workflow.jobs.packages.steps.find((step: { name?: string }) => step.name === 'Publish Summary')
     const manifest = JSON.parse(fs.readFileSync(path.join(workflowRoot, '../../package.json'), 'utf8'))
 
     expect(changesets.uses).toBe('changesets/action@v2')
@@ -1336,7 +1336,7 @@ describe('release workflow gates', () => {
   })
 
   it('keeps snapshot npm releases independent of Git tags', () => {
-    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'snapshot.yml'), 'utf8'))
+    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'release.yml'), 'utf8'))
     const publish = workflow.jobs.snapshot.steps.find((step: { name?: string }) => step.name === 'Publish Snapshot')
 
     expect(publish.run).toBe('pnpm changeset publish --tag snapshot --no-git-tag')
@@ -1358,7 +1358,9 @@ describe('release workflow gates', () => {
       (step: { name?: string }) => step.name === 'Validate and publish current draft'
     )
 
-    expect(workflow).not.toHaveProperty('concurrency')
+    expect(workflow.concurrency.group).toContain("inputs.mode == 'prepare' && 'release-state'")
+    expect(workflow.concurrency.group).toContain("|| format('release-run-{0}', github.run_id)")
+    expect(workflow.concurrency['cancel-in-progress']).toBe(false)
     expect(workflow.jobs.approve.needs).toContain('finalize-build')
     expect(workflow.jobs.approve.if).toBe("inputs.platform == 'all'")
     expect(workflow.jobs.approve.environment).toBe('release')
@@ -1380,7 +1382,7 @@ describe('release workflow gates', () => {
   })
 
   it('dispatches one all-platform build only for the current successful release head', () => {
-    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'auto-release-build.yml'), 'utf8'))
+    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'maintenance.yml'), 'utf8'))
     const dispatchStep = workflow.jobs.dispatch.steps.find(
       (step: { name?: string }) => step.name === 'Revalidate and dispatch release build'
     )
@@ -1411,12 +1413,17 @@ describe('release workflow gates', () => {
   })
 
   it('builds previews without environment approval while retaining signing and service credentials', () => {
-    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'preview-release.yml'), 'utf8'))
+    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'release.yml'), 'utf8'))
     const buildJob = workflow.jobs.build
     const checkoutStep = buildJob.steps.find((step: { name?: string }) => step.name === 'Check out preview commit')
     const macBuildStep = buildJob.steps.find((step: { name?: string }) => step.name === 'Build Mac')
 
-    for (const job of Object.values(workflow.jobs)) {
+    for (const job of [
+      workflow.jobs.resolve,
+      workflow.jobs['preview-bundle'],
+      workflow.jobs.build,
+      workflow.jobs.summary
+    ]) {
       expect(job).not.toHaveProperty('environment')
     }
     expect(checkoutStep.with['persist-credentials']).toBe(false)
@@ -1424,18 +1431,25 @@ describe('release workflow gates', () => {
       APPLE_ID: '${{ secrets.APPLE_ID }}',
       CSC_LINK: '${{ secrets.CSC_LINK }}'
     })
-    const bundleStep = workflow.jobs.bundle.steps.find((step: { name?: string }) => step.name === 'Build JS bundle')
+    const bundleStep = workflow.jobs['preview-bundle'].steps.find(
+      (step: { name?: string }) => step.name === 'Build JS bundle'
+    )
     expect(bundleStep.env.MAIN_VITE_CHERRYAI_CLIENT_SECRET).toBe('${{ secrets.MAIN_VITE_CHERRYAI_CLIENT_SECRET }}')
   })
 
   it('keeps preview packages in Actions artifacts without GitHub release publishing', () => {
-    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'preview-release.yml'), 'utf8'))
+    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'release.yml'), 'utf8'))
 
-    expect(workflow.permissions).toEqual({ contents: 'read' })
+    expect(workflow.permissions.contents).toBe('read')
     for (const job of Object.values<{
       permissions?: { contents?: string }
       steps: { name?: string; uses?: string; run?: string; env?: Record<string, string> }[]
-    }>(workflow.jobs)) {
+    }>({
+      resolve: workflow.jobs.resolve,
+      bundle: workflow.jobs['preview-bundle'],
+      build: workflow.jobs.build,
+      summary: workflow.jobs.summary
+    })) {
       expect(job.permissions?.contents).not.toBe('write')
       for (const step of job.steps) {
         expect(step.uses ?? '').not.toMatch(/release-action|action-gh-release/)
@@ -1454,7 +1468,7 @@ describe('release workflow gates', () => {
     ['linux', 'arm64'],
     ['windows', 'all']
   ])('validates only the selected preview target %s-%s and rejects missing output', (platform, architecture) => {
-    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'preview-release.yml'), 'utf8'))
+    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'release.yml'), 'utf8'))
     const validation = workflow.jobs.build.steps.find(
       (step: { name?: string }) => step.name === 'Validate preview artifacts'
     )
@@ -1482,7 +1496,7 @@ describe('release workflow gates', () => {
   })
 
   it('uploads one directly downloadable installer per preview architecture', () => {
-    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'preview-release.yml'), 'utf8'))
+    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'release.yml'), 'utf8'))
     const uploads = workflow.jobs.build.steps.filter((step: { uses?: string }) =>
       step.uses?.startsWith('actions/upload-artifact@')
     )
@@ -1515,7 +1529,7 @@ describe('release workflow gates', () => {
   })
 
   it.each([false, true])('summarizes available preview downloads when artifacts are empty: %s', async (empty) => {
-    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'preview-release.yml'), 'utf8'))
+    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'release.yml'), 'utf8'))
     const job = workflow.jobs.summary
     expect(job.needs).toContain('build')
     expect(job.if).toContain('always()')
@@ -1576,7 +1590,7 @@ describe('release workflow gates', () => {
     ['mac', 'macos-latest', 'mac', '.dmg'],
     ['linux', 'ubuntu-latest', 'linux', '.AppImage']
   ])('uploads only separate nightly installers for %s', (platform, runner, filePlatform, suffix) => {
-    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'nightly-build.yml'), 'utf8'))
+    const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'maintenance.yml'), 'utf8'))
     const steps = workflow.jobs['nightly-build'].steps
     const renameStep = steps.find((step: { name?: string }) => step.name === 'Rename artifacts with nightly format')
     const uploads = steps.filter((step: { uses?: string }) => step.uses?.startsWith('actions/upload-artifact@'))
@@ -1629,7 +1643,7 @@ describe('release workflow gates', () => {
   it.each(['all', 'partial', 'empty', 'unavailable'])(
     'summarizes nightly downloads with %s uploads',
     async (scenario) => {
-      const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'nightly-build.yml'), 'utf8'))
+      const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'maintenance.yml'), 'utf8'))
       const job = workflow.jobs['Build-Summary']
       expect(job.needs).toContain('nightly-build')
       expect(job.if).toContain('always()')
@@ -1743,8 +1757,8 @@ describe('release workflow gates', () => {
   it.skipIf(process.platform === 'win32')(
     'restores the frozen release head and keeps only prepared metadata changes',
     () => {
-      const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'prepare-release.yml'), 'utf8'))
-      const prepareSteps = workflow.jobs.prepare.steps
+      const workflow = parse(fs.readFileSync(path.join(workflowRoot, 'release.yml'), 'utf8'))
+      const prepareSteps = workflow.jobs['prepare-metadata'].steps
       const retainStep = prepareSteps.find(
         (step: { name?: string }) => step.name === 'Retain prepared release metadata'
       )

@@ -107,18 +107,10 @@ describe('validation selection', () => {
   it.each([
     [
       'packages/agent-runtime/src/contracts.ts',
-      [
-        'agent-runtime',
-        'agent-behavior',
-        'agent-runtime-pi-durable',
-        'agent-runtime-acp',
-        'agent-runtime-claude-code',
-        'main'
-      ]
+      ['agent-runtime', 'agent-behavior', 'agent-runtime-pi-durable', 'agent-runtime-acp', 'main']
     ],
     ['packages/agent-behavior/src/index.ts', ['agent-behavior', 'agent-runtime-pi-durable', 'main']],
     ['packages/agent-runtime-pi-durable/src/runtime.ts', ['agent-runtime-pi-durable']],
-    ['packages/agent-runtime-claude-code/src/runtime.ts', ['agent-runtime-claude-code']],
     ['packages/ai-sdk-provider/src/model.ts', ['ai-sdk-provider', 'aiCore', 'main', 'renderer']],
     ['packages/remote-protocol/src/agent.ts', ['remote-protocol', 'remote-transport', 'main', 'renderer']],
     ['packages/remote-transport/src/socket.ts', ['remote-transport', 'main', 'renderer']],
@@ -192,16 +184,12 @@ describe('validation selection', () => {
     expect(createPlan([file]).tasks).toContain('types-e2e')
     expect(createPlan([file]).tasks).toContain('theme')
   })
-  it.each([
-    'backport-release-fixes',
-    'auto-release-build',
-    'post-release',
-    'prepare-release',
-    'preview-release',
-    'release'
-  ])('runs script contracts for release-workflow-only changes: %s', (name) => {
-    expect(createPlan([`.github/workflows/${name}.yml`]).projects).toContain('scripts')
-  })
+  it.each(['backport-release-fixes', 'maintenance', 'release-target', 'release'])(
+    'runs script contracts for release-workflow-only changes: %s',
+    (name) => {
+      expect(createPlan([`.github/workflows/${name}.yml`]).projects).toContain('scripts')
+    }
+  )
   it('checks translation references after source changes and migration integrity after schema changes', () => {
     expect(createPlan(['src/renderer/pages/Chat.tsx']).tasks).toContain('i18n-unused')
     expect(createPlan(['src/main/data/db/schemas/messages.ts']).tasks).toContain('migrations')

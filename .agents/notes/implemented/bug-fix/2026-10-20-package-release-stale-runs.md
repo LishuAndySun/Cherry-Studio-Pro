@@ -10,7 +10,7 @@ Queued package release runs can retain changesets already consumed by a merged v
 
 ## Decision
 
-The [package release workflow](../../../../.github/workflows/release-packages.yml) checks out the triggering event SHA explicitly. Immediately before Changesets runs, it reads the live remote `main` ref and compares it with the checked-out commit. A mismatch skips both version PR generation and npm publication; a failed remote lookup fails the job without authorizing either operation. Workflow concurrency stays serialized with cancellation disabled so a new push cannot interrupt an ongoing npm publication.
+The [package release workflow](../../../../.github/workflows/release.yml) checks out the triggering event SHA explicitly. Immediately before Changesets runs, it reads the live remote `main` ref and compares it with the checked-out commit. A mismatch skips both version PR generation and npm publication; a failed remote lookup fails the job without authorizing either operation. Workflow concurrency stays serialized with cancellation disabled so a new push cannot interrupt an ongoing npm publication.
 
 ## Alternatives considered
 

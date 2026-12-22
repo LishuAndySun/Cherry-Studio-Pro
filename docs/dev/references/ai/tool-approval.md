@@ -7,10 +7,6 @@ sources:
   - src/main/ipc/handlers/ai.ts
   - src/renderer/pages/home/hooks/useToolApprovalBridge.ts
   - src/renderer/components/chat/messages/tools/hooks/useToolApproval.ts
-  - src/main/ai/runtime/claudeCode/settingsBuilder.ts
-  - src/main/ai/runtime/claudeCode/ClaudeCodeRuntimeDriver.ts
-  - src/main/ai/runtime/claudeCode/ToolApprovalRegistry.ts
-  - src/main/ai/runtime/claudeCode/hooks.ts
   - src/main/ai/toolApproval/ToolApprovalRegistry.ts
   - src/main/ai/toolApproval/builtinToolPolicyRegistry.ts
   - src/main/ai/toolApproval/commandPolicy/index.ts
@@ -30,7 +26,6 @@ sources:
   - src/main/ai/mcp/mcpRequestOptions.ts
   - src/main/ai/mcp/connections/ClientMcpConnection.ts
   - src/main/ai/mcp/connections/ExternalMcpConnection.ts
-  - src/main/ai/tools/adapters/claudeCode/agentTools.ts
   - src/shared/ai/tools/mcpSourcePolicy.ts
   - src/shared/ai/claudecode/toolRules.ts
   - src/renderer/components/composer/variants/PermissionRequestComposer.tsx

@@ -24,10 +24,11 @@
   "aiUsage": {
     "providerAvailability": {
       "openai": { "model": "openai/gpt-6-luna", "enabledByDefault": false },
-      "deepseek": "disabled_pending_explicit_approval",
-      "claude": "excluded"
+      "deepseek": "disabled_pending_explicit_approval"
     },
-    "spendingPolicy": "OpenAI Luna spending limits are managed by the API platform; no local monetary or daily request quota is applied.",
+    "dailyRequestLimit": 2,
+    "timeZone": "Asia/Tokyo",
+    "spendingPolicy": "Reserve one request per scheduled slot before sending. No retries or fallback. Monetary limits remain with the provider.",
     "usageMetering": "provider-specific telemetry required",
     "metrics": [
       "requestCount",

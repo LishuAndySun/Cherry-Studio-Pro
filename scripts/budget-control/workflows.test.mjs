@@ -5,7 +5,7 @@ import test from 'node:test'
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8')
 
 await test('Nightly cleanup is manually opt-in, scoped, serialized, and supports protected Artifact IDs', async () => {
-  const workflow = await read('.github/workflows/nightly-build.yml')
+  const workflow = await read('.github/workflows/maintenance.yml')
   assert.match(workflow, /cleanup_artifacts:[\s\S]*?default: false[\s\S]*?type: boolean/)
   assert.match(workflow, /inputs\.cleanup_artifacts && github\.repository == 'LishuAndySun\/Cherry-Studio-Pro'/)
   assert.match(workflow, /group: budget-control-\$\{\{ github\.repository \}\}[\s\S]*?cancel-in-progress: false/)
@@ -27,9 +27,9 @@ await test('CI required gate and existing duplicate-run cancellation policy rema
 })
 
 await test('reporting reuses CI Performance and workflow retention matches the policy', async () => {
-  const metrics = await read('.github/workflows/ci-metrics.yml')
-  const e2e = await read('.github/workflows/e2e-regression-test.yml')
-  const qa = await read('.github/workflows/qa-ondemand.yml')
+  const metrics = await read('.github/workflows/maintenance.yml')
+  const e2e = await read('.github/workflows/desktop-qa.yml')
+  const qa = e2e.slice(e2e.indexOf('  qa-test:'))
   assert.match(metrics, /workflow_run:[\s\S]*?workflows: \[CI\]/)
   assert.match(metrics, /scripts\/budget-control\/cli\.mjs report --repo LishuAndySun\/Cherry-Studio-Pro/)
   assert.match(metrics, /retention-days: 3/)
@@ -38,6 +38,6 @@ await test('reporting reuses CI Performance and workflow retention matches the p
     /name: e2e-build-\$\{\{ matrix\.platform \}\}-\$\{\{ steps\.build-identity\.outputs\.architecture \}\}/
   )
   assert.match(e2e, /retention-days: 90/)
-  assert.equal((e2e.match(/retention-days: 7/g) ?? []).length, 3)
+  assert.equal((e2e.slice(0, e2e.indexOf('  qa-resolve:')).match(/retention-days: 7/g) ?? []).length, 3)
   assert.match(qa, /retention-days: 7/)
 })

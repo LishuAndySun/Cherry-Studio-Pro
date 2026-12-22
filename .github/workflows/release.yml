@@ -1,17 +1,46 @@
 name: Release
-run-name: ${{ inputs.mode == 'sync-only' && format('GitCode sync {0} from run {1}', inputs.tag, inputs.run_id) || format('Release build {0} {1} @ {2}', inputs.platform, format('release/{0}', inputs.tag), inputs.expected_sha) }}
+run-name: ${{ inputs.mode == 'sync-only' && format('GitCode sync {0} from run {1}', inputs.tag, inputs.run_id) || inputs.mode != 'release' && format('Release · {0}', inputs.mode || github.event_name) || format('Release build {0} {1} @ {2}', inputs.platform, format('release/{0}', inputs.tag), inputs.expected_sha) }}
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".changeset/**"
+      - "packages/provider-registry/**"
+      - "packages/web-search/**"
+      - "packages/aiCore/**"
+      - "packages/ai-sdk-provider/**"
+      - "packages/extension-table-plus/**"
+      - "packages/file-preview/**"
+      - "packages/remote-protocol/**"
+      - "packages/remote-transport/**"
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       mode:
-        description: "Release build or sync an existing published release"
+        description: "Release operation"
         type: choice
         default: release
-        options: [release, sync-only]
+        options: [release, sync-only, prepare, preview, snapshot, packages]
+      branch:
+        description: Source branch for preview or snapshot
+        type: string
+        default: main
+      version:
+        description: Version for prepare (patch, minor, major or exact version)
+        type: string
+        default: patch
+      notes_en:
+        description: Reviewed English release notes for prepare
+        type: string
+      notes_zh:
+        description: Reviewed Chinese release notes for prepare
+        type: string
       tag:
-        description: "Release tag (required for both modes)"
-        required: true
+        description: "Release tag (required for release and sync-only)"
+        required: false
         type: string
       run_id:
         description: "Original all-platform release run ID (required for sync-only)"
@@ -45,8 +74,14 @@ permissions:
   pull-requests: read
 
 env:
+  RELEASE_METADATA_FILES: '["package.json","electron-builder.yml","resources/cherry-studio/release-history.json","resources/builtin-agents/cherry-assistant/product-manifest.json"]'
   RELEASE_SHA: ${{ inputs.expected_sha }}
   RELEASE_BRANCH: release/${{ inputs.tag }}
+
+concurrency:
+  group: ${{ inputs.mode == 'prepare' && 'release-state' || format('release-run-{0}', github.run_id) }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   prepare:
@@ -55,7 +90,7 @@ jobs:
       group: release-state
       cancel-in-progress: false
       queue: max
-    if: github.repository == 'CherryHQ/cherry-studio' && github.ref == 'refs/heads/main' && inputs.mode != 'sync-only'
+    if: github.repository == 'CherryHQ/cherry-studio' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'release'
     runs-on: ubuntu-latest
     permissions:
       # Draft releases are only visible to tokens with push access.
@@ -787,3 +822,1182 @@ jobs:
             python -m pip install tencentcloud-sdk-python-scf==3.1.100
           fi
           bash scripts/release/sync-gitcode.sh
+
+  resolve:
+    name: Resolve preview branch
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'preview' && (github.repository == 'CherryHQ/cherry-studio')
+    runs-on: ubuntu-latest
+    outputs:
+      asset_sha: ${{ steps.source.outputs.asset_sha }}
+      source_sha: ${{ steps.source.outputs.source_sha }}
+      targets: ${{ steps.targets.outputs.targets }}
+    steps:
+      - name: Resolve source branch
+        id: source
+        shell: bash
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          git check-ref-format --branch "$BRANCH"
+
+          REMOTE_REF="$(git ls-remote --refs "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$BRANCH")"
+          if [ -z "$REMOTE_REF" ]; then
+            echo "Branch $BRANCH does not exist in $GITHUB_REPOSITORY" >&2
+            exit 1
+          fi
+
+          SOURCE_SHA="${REMOTE_REF%%[[:space:]]*}"
+          echo "asset_sha=${SOURCE_SHA:0:7}" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "Resolved $BRANCH to $SOURCE_SHA"
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.workflow_sha }}
+      - name: Select preview targets
+        id: targets
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: echo "targets=$(node scripts/release/targets.js "$PLATFORM")" >> "$GITHUB_OUTPUT"
+
+      - name: Check out preview source interface
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ steps.source.outputs.source_sha }}
+          path: preview-source
+
+      - name: Validate preview tool preparation interface
+        shell: bash
+        run: |
+          node scripts/release/js-bundle.js check-source preview-source
+          node -e 'const tools = require("./preview-source/scripts/download-binaries.js"); if (tools.PACKAGING_DOWNLOAD_VERSION !== 1) throw new Error("Preview source does not support packaging tool assets v1"); require("node:fs").accessSync("preview-source/scripts/release/prepare-tools.js")'
+
+  preview-bundle:
+    name: Build JS bundle
+    needs: resolve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.source_sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@v5
+      - name: Locate pnpm store
+        id: store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        id: dependencies
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-pnpm-
+      - name: "Dependency cache: ${{ steps.dependencies.outputs.cache-hit == 'true' && 'exact-hit' || 'unknown' }}"
+        run: ":"
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Set preview version
+        shell: bash
+        run: |
+          BASE_VERSION="$(node -p "require('./package.json').version.split('-')[0]")"
+          PREVIEW_VERSION="$BASE_VERSION-preview-${{ needs.resolve.outputs.asset_sha }}"
+          npm version "$PREVIEW_VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
+          echo "Building preview version $PREVIEW_VERSION from ${{ needs.resolve.outputs.source_sha }}"
+
+      - name: Typecheck preview source
+        run: pnpm typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+      - name: Build JS bundle
+        run: pnpm run build:release
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          MAIN_VITE_CHERRYAI_CLIENT_SECRET: ${{ secrets.MAIN_VITE_CHERRYAI_CLIENT_SECRET }}
+          MAIN_VITE_CHERRY_CLOUD_CLIENT_SECRET: ${{ secrets.MAIN_VITE_CHERRY_CLOUD_CLIENT_SECRET }}
+          SENTRY_SOURCE_MAP_UPLOAD: "true"
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          MAIN_VITE_MINERU_API_KEY: ${{ secrets.MAIN_VITE_MINERU_API_KEY }}
+          RENDERER_VITE_AIHUBMIX_SECRET: ${{ secrets.RENDERER_VITE_AIHUBMIX_SECRET }}
+          RENDERER_VITE_PPIO_APP_SECRET: ${{ secrets.RENDERER_VITE_PPIO_APP_SECRET }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-js
+          path: |
+            out/
+            release-bundle.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+      - name: Save pnpm dependencies
+        if: steps.dependencies.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: ${{ steps.dependencies.outputs.cache-primary-key }}
+
+  build:
+    name: Build preview (${{ matrix.target.platform }}-${{ matrix.target.arch }})
+    needs: [resolve, preview-bundle]
+    runs-on: ${{ matrix.target.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.resolve.outputs.targets) }}
+
+    steps:
+      - name: Check out preview commit
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.source_sha }}
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+
+      - name: macos-latest dependencies fix
+        if: matrix.target.platform == 'mac'
+        run: brew install python-setuptools
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm dependencies
+        id: dependencies
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-pnpm-
+
+      - name: "Dependency cache: ${{ steps.dependencies.outputs.cache-hit == 'true' && 'exact-hit' || 'unknown' }}"
+        shell: bash
+        run: ":"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set preview version
+        shell: bash
+        run: |
+          BASE_VERSION="$(node -p "require('./package.json').version.split('-')[0]")"
+          PREVIEW_VERSION="$BASE_VERSION-preview-${{ needs.resolve.outputs.asset_sha }}"
+          npm version "$PREVIEW_VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
+          echo "Building preview version $PREVIEW_VERSION from ${{ needs.resolve.outputs.source_sha }}"
+
+      - name: Cache verified Linux SQLite artifacts
+        if: matrix.target.platform == 'linux'
+        uses: actions/cache@v6
+        with:
+          path: scripts/linux-native/prebuilt
+          key: linux-sqlite-${{ matrix.target.arch }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/linux-native/compat.js', 'scripts/linux-native/download.js', 'scripts/linux-native/release.json', 'patches/**') }}
+
+      - name: Clean preview output
+        shell: bash
+        run: |
+          node -e 'for (const directory of ["out", "dist"]) require("node:fs").rmSync(directory, { recursive: true, force: true })'
+
+      - name: Download JS bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: release-js
+      - name: Verify JS bundle
+        run: node scripts/release/js-bundle.js verify
+
+      - name: Locate bundled tool asset cache
+        id: tools
+        shell: bash
+        run: node scripts/release/prepare-tools.js cache-info ${{ matrix.target.platform }} ${{ matrix.target.arch }} >> "$GITHUB_OUTPUT"
+
+      - name: Restore bundled tool assets
+        id: tool-assets
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.tools.outputs.path }}
+          key: ${{ steps.tools.outputs.key }}
+          restore-keys: ${{ steps.tools.outputs.prefix }}
+
+      - name: Prepare bundled tools
+        run: node scripts/release/prepare-tools.js prepare ${{ matrix.target.platform }} ${{ matrix.target.arch }}
+        env:
+          CHERRY_BINARY_CACHE: ${{ steps.tools.outputs.root }}
+
+      - name: Save bundled tool assets
+        if: steps.tool-assets.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.tools.outputs.path }}
+          key: ${{ steps.tool-assets.outputs.cache-primary-key }}
+
+      - name: Enable Linux ARM64 addon builds
+        if: matrix.target.platform == 'linux' && matrix.target.arch == 'arm64'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Build Linux
+        if: matrix.target.platform == 'linux'
+        run: |
+          sudo apt-get install -y rpm libglib2.0-dev libgdk-pixbuf-2.0-dev libevdev-dev libxtst-dev libx11-dev libxfixes-dev libwayland-dev
+          pnpm exec electron-builder --linux --${{ matrix.target.arch }} --publish never
+        env:
+          CHERRY_BINARY_CACHE: ${{ steps.tools.outputs.root }}
+          NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Build Mac
+        if: matrix.target.platform == 'mac'
+        run: |
+          sudo -H pip install setuptools
+          pnpm exec electron-builder --mac --${{ matrix.target.arch }} --publish never
+        env:
+          CHERRY_BINARY_CACHE: ${{ steps.tools.outputs.root }}
+          CSC_FOR_PULL_REQUEST: true
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Build Windows
+        if: matrix.target.platform == 'windows'
+        run: pnpm exec electron-builder --win --x64 --arm64 --publish never
+        env:
+          CHERRY_BINARY_CACHE: ${{ steps.tools.outputs.root }}
+          ELECTRON_BUILDER_7Z_FILTER: BCJ
+          NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Validate preview artifacts
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.target.platform }}
+          ARCH: ${{ matrix.target.arch }}
+        run: |
+          node <<'NODE'
+          const { validateReleaseArtifacts } = require('./scripts/release/validate-release-artifacts')
+          validateReleaseArtifacts({
+            distDirectory: 'dist',
+            platform: process.env.PLATFORM,
+            architecture: process.env.ARCH === 'all' ? undefined : process.env.ARCH,
+            productName: 'Cherry Studio',
+            version: require('./package.json').version
+          })
+          NODE
+
+      - name: Upload preview x64 installer
+        if: matrix.target.arch == 'all' || matrix.target.arch == 'x64'
+        uses: actions/upload-artifact@v7
+        with:
+          path: |
+            dist/*-x64-setup.exe
+            dist/*-x64.dmg
+            dist/*-x64.AppImage
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload preview arm64 installer
+        if: matrix.target.arch == 'all' || matrix.target.arch == 'arm64'
+        uses: actions/upload-artifact@v7
+        with:
+          path: |
+            dist/*-arm64-setup.exe
+            dist/*-arm64.dmg
+            dist/*-arm64.AppImage
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Save pnpm dependencies
+        if: (matrix.target.platform == 'windows' || (matrix.target.platform == 'mac' && matrix.target.arch == 'x64')) && steps.dependencies.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ steps.dependencies.outputs.cache-primary-key }}
+
+  summary:
+    name: Preview downloads
+    needs: [resolve, preview-bundle, build]
+    if: always() && needs.resolve.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Summarize preview artifacts
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...context.repo,
+              run_id: context.runId,
+              per_page: 100
+            });
+            const platforms = { win: 'Windows', mac: 'macOS', linux: 'Linux' };
+            const rows = [];
+            for (const artifact of artifacts.sort((a, b) => a.name.localeCompare(b.name))) {
+              const match = /^Cherry-Studio-(\d+\.\d+\.\d+-preview-[0-9a-f]{7})-(win|mac|linux)-(x64|arm64)(?:-setup\.exe|\.dmg|\.AppImage)$/.exec(artifact.name);
+              if (artifact.expired || !match) continue;
+              const [, version, platform, arch] = match;
+              const size = `${(artifact.size_in_bytes / 1024 / 1024).toFixed(1)} MiB`;
+              const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}/artifacts/${artifact.id}`;
+              rows.push(`| ${platforms[platform]} | ${arch} | ${version} | ${size} | [Download](${url}) |`);
+            }
+            const lines = [
+              '## Preview downloads',
+              '',
+              'Installers are available for 3 days. Sign in to GitHub to download the original file without an extra ZIP archive.',
+              '',
+              'Only available uploads are listed; check the build jobs for failures.',
+              ''
+            ];
+            if (rows.length) {
+              lines.push('| Platform | Architecture | Version | Size | Download |',
+                '| --- | --- | --- | --- | --- |', ...rows);
+            } else {
+              lines.push('No preview installers are available. Check the build jobs for details.');
+            }
+            await core.summary.addRaw(lines.join('\n') + '\n').write();
+
+  packages:
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    concurrency:
+      group: release-packages-${{ github.ref }}
+      cancel-in-progress: false
+    name: Release Packages
+    if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'packages')) && (github.repository == 'CherryHQ/cherry-studio' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+        with:
+          # Changesets action resets its version branch to the triggering event SHA.
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+
+      - name: Cache pnpm dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install Dependencies
+        run: pnpm install
+
+      - name: Check changeset release policy
+        run: pnpm changeset:check
+
+      - name: Build Packages
+        run: pnpm packages:build
+
+      - name: Check Web Search Package
+        run: |
+          pnpm --filter @cherrystudio/web-search test
+          pnpm --filter @cherrystudio/web-search test:package
+
+      - name: Check Provider Registry Package
+        run: pnpm --filter @cherrystudio/provider-registry test:package
+
+      - name: Check Remote Packages
+        run: |
+          pnpm --filter '@cherrystudio/remote-*' typecheck
+          pnpm --filter '@cherrystudio/remote-*' test
+
+      - name: Check release commit is still current
+        id: release-head
+        shell: bash
+        run: |
+          release_head=$(git ls-remote --exit-code origin refs/heads/main)
+          if [[ "${release_head%%[[:space:]]*}" == "$(git rev-parse HEAD)" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping obsolete release commit; run Release Packages on main to process the latest changes."
+          fi
+
+      - name: Create Release Pull Request or Publish to npm
+        id: changesets
+        if: steps.release-head.outputs.current == 'true'
+        uses: changesets/action@v2
+        with:
+          create-github-releases: false
+          # Keep CLI tag events for publish outputs, but reserve remote tags for desktop releases.
+          push-git-tags: false
+          publish-script: pnpm changeset:publish
+          version-script: pnpm changeset:version
+          commit-message: "chore: version packages"
+          pr-title: "chore: version packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish Summary
+        if: steps.changesets.outputs.published == 'true'
+        run: |
+          echo "## Published Packages" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "The following packages were published:" >> $GITHUB_STEP_SUMMARY
+          echo "$PUBLISHED_PACKAGES" >> $GITHUB_STEP_SUMMARY
+        env:
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
+
+  snapshot:
+    permissions:
+      contents: write
+      id-token: write
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'snapshot'
+    name: Snapshot Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.branch }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+
+      - name: Cache pnpm dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install Dependencies
+        run: pnpm install
+
+      - name: Build Packages
+        run: pnpm packages:build
+
+      - name: Check Web Search Package
+        run: |
+          pnpm --filter @cherrystudio/web-search test
+          pnpm --filter @cherrystudio/web-search test:package
+
+      - name: Check Provider Registry Package
+        run: pnpm --filter @cherrystudio/provider-registry test:package
+
+      - name: Check Remote Packages
+        run: |
+          pnpm --filter '@cherrystudio/remote-*' typecheck
+          pnpm --filter '@cherrystudio/remote-*' test
+
+      - name: Version Snapshot
+        run: pnpm changeset version --snapshot snapshot
+
+      - name: Publish Snapshot
+        run: pnpm changeset publish --tag snapshot --no-git-tag
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Snapshot Summary
+        run: |
+          echo "## Snapshot Release" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Snapshot released from branch: $BRANCH" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Install with:" >> $GITHUB_STEP_SUMMARY
+          echo '```bash' >> $GITHUB_STEP_SUMMARY
+          echo 'pnpm add @cherrystudio/web-search@snapshot' >> $GITHUB_STEP_SUMMARY
+          echo 'pnpm add @cherrystudio/provider-registry@snapshot' >> $GITHUB_STEP_SUMMARY
+          echo 'pnpm add @cherrystudio/ai-core@snapshot' >> $GITHUB_STEP_SUMMARY
+          echo 'pnpm add @cherrystudio/ai-sdk-provider@snapshot' >> $GITHUB_STEP_SUMMARY
+          echo 'pnpm add @cherrystudio/extension-table-plus@snapshot' >> $GITHUB_STEP_SUMMARY
+          echo 'pnpm add @cherrystudio/file-preview@snapshot' >> $GITHUB_STEP_SUMMARY
+          echo 'pnpm add @cherrystudio/remote-protocol@snapshot' >> $GITHUB_STEP_SUMMARY
+          echo 'pnpm add @cherrystudio/remote-transport@snapshot' >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+        env:
+          BRANCH: ${{ github.event.inputs.branch }}
+
+  sync-release-metadata:
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: release-state
+      cancel-in-progress: false
+      queue: max
+    name: Sync published release metadata to main
+    if: github.event_name == 'release' && (github.repository == 'CherryHQ/cherry-studio')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve release tag
+        id: release-ref
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          export LC_ALL=C
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "Ignoring non-semver release tag: $TAG"
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
+          echo "sync-branch=release-sync/$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Check for an existing metadata pull request
+        id: existing-pr
+        if: steps.release-ref.outputs.eligible == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB_WRITE }}
+          REPO: ${{ github.repository }}
+          SYNC_BRANCH: ${{ steps.release-ref.outputs.sync-branch }}
+        run: |
+          PULL_REQUESTS="$(gh pr list --repo "$REPO" --base main --head "$SYNC_BRANCH" --state all --json mergedAt,state,url)"
+          EXISTING_PR="$(jq -r '[.[] | select(.state == "OPEN" or .mergedAt != null)][0].url // empty' <<< "$PULL_REQUESTS")"
+          if [ -n "$EXISTING_PR" ]; then
+            echo "Open or merged release metadata pull request already exists: $EXISTING_PR"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            CLOSED_PR="$(jq -r '[.[] | select(.state == "CLOSED" and .mergedAt == null)][0].url // empty' <<< "$PULL_REQUESTS")"
+            if [ -n "$CLOSED_PR" ]; then
+              echo "Retrying release metadata sync after closed pull request: $CLOSED_PR"
+            fi
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out latest main
+        if: steps.release-ref.outputs.eligible == 'true' && steps.existing-pr.outputs.exists == 'false'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Prepare published metadata changes
+        id: metadata
+        if: steps.release-ref.outputs.eligible == 'true' && steps.existing-pr.outputs.exists == 'false'
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+
+          mapfile -t FILES < <(jq -r '.[]' <<< "$RELEASE_METADATA_FILES")
+          for FILE in "${FILES[@]}"; do
+            if ! git cat-file -e "$TAG:$FILE"; then
+              echo "Published tag $TAG does not contain $FILE" >&2
+              exit 1
+            fi
+          done
+
+          echo "main-sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          METADATA_BASE="$(git merge-base HEAD "$TAG")"
+          PATCH_FILE="$RUNNER_TEMP/release-metadata.patch"
+          git diff --binary --full-index "$METADATA_BASE" "$TAG" -- "${FILES[@]}" > "$PATCH_FILE"
+
+          if [ ! -s "$PATCH_FILE" ]; then
+            echo "No release metadata changes need to be synchronized"
+            echo "has-changes=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! git apply --3way --index "$PATCH_FILE" || [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            git reset --hard HEAD
+            echo "Published metadata conflicts with changes made on main after the release branch was created" >&2
+            exit 1
+          fi
+
+          if git diff --cached --quiet; then
+            echo "No release metadata changes need to be synchronized"
+            echo "has-changes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Reset metadata sync branch to prepared main
+        if: steps.metadata.outputs.has-changes == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB_WRITE }}
+          MAIN_SHA: ${{ steps.metadata.outputs.main-sha }}
+          REPO: ${{ github.repository }}
+          SYNC_BRANCH: ${{ steps.release-ref.outputs.sync-branch }}
+        run: |
+          if gh api "repos/$REPO/git/ref/heads/$SYNC_BRANCH" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/$REPO/git/refs/heads/$SYNC_BRANCH" -f sha="$MAIN_SHA" -F force=true >/dev/null
+          else
+            gh api --method POST "repos/$REPO/git/refs" -f ref="refs/heads/$SYNC_BRANCH" -f sha="$MAIN_SHA" >/dev/null
+          fi
+
+      - name: Create signed metadata commit payload
+        if: steps.metadata.outputs.has-changes == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB_WRITE }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          REPO: ${{ github.repository }}
+          SYNC_BRANCH: ${{ steps.release-ref.outputs.sync-branch }}
+          SYNC_HEAD: ${{ steps.metadata.outputs.main-sha }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          AUTHOR_JSON="$(gh api user)"
+          export SIGNOFF_NAME="$(jq -r '.name // .login' <<< "$AUTHOR_JSON")"
+          export SIGNOFF_EMAIL="$(jq -r '"\(.id)+\(.login)@users.noreply.github.com"' <<< "$AUTHOR_JSON")"
+
+          node <<'NODE'
+          const { execFileSync } = require('node:child_process')
+          const fs = require('node:fs')
+          const path = require('node:path')
+
+          const changedPaths = execFileSync(
+            'git',
+            ['diff', '--cached', '--name-only', '--no-renames', '-z'],
+            { encoding: 'buffer' }
+          )
+            .toString('utf8')
+            .split('\0')
+            .filter(Boolean)
+          const additions = changedPaths.map((filePath) => ({
+            path: filePath,
+            contents: fs.readFileSync(filePath).toString('base64')
+          }))
+
+          const payload = {
+            query: `mutation($input: CreateCommitOnBranchInput!) {
+              createCommitOnBranch(input: $input) {
+                commit { oid url }
+              }
+            }`,
+            variables: {
+              input: {
+                branch: {
+                  repositoryNameWithOwner: process.env.REPO,
+                  branchName: process.env.SYNC_BRANCH
+                },
+                expectedHeadOid: process.env.SYNC_HEAD,
+                message: {
+                  headline: `chore(release): sync ${process.env.TAG} metadata`,
+                  body: `Sync metadata from the published ${process.env.TAG} release.\n\nRelease: ${process.env.RELEASE_URL}\n\nrelease-metadata-boundary: ${process.env.TAG}\n\nSigned-off-by: ${process.env.SIGNOFF_NAME} <${process.env.SIGNOFF_EMAIL}>`
+                },
+                fileChanges: { additions }
+              }
+            }
+          }
+
+          fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'release-metadata-commit.json'), JSON.stringify(payload))
+          NODE
+
+      - name: Commit release metadata
+        id: commit
+        if: steps.metadata.outputs.has-changes == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB_WRITE }}
+          REPO: ${{ github.repository }}
+        run: |
+          RESPONSE="$(gh api graphql --input "$RUNNER_TEMP/release-metadata-commit.json")"
+          COMMIT_SHA="$(jq -r '.data.createCommitOnBranch.commit.oid' <<< "$RESPONSE")"
+          VERIFIED="$(gh api "repos/$REPO/commits/$COMMIT_SHA" --jq '.commit.verification.verified')"
+
+          if [ "$VERIFIED" != "true" ]; then
+            echo "Release metadata commit $COMMIT_SHA was not verified" >&2
+            exit 1
+          fi
+
+          echo "sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Create release metadata pull request
+        if: steps.metadata.outputs.has-changes == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB_WRITE }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          REPO: ${{ github.repository }}
+          SYNC_BRANCH: ${{ steps.release-ref.outputs.sync-branch }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          BODY="$(printf '%s\n' \
+            '### What this PR does' \
+            '' \
+            'Before this PR:' \
+            '' \
+            "The published $TAG version metadata exists only on its release tag." \
+            '' \
+            'After this PR:' \
+            '' \
+            "Only the version, release notes, release history, and generated product manifest from $TAG are synchronized to \`main\`." \
+            '' \
+            'Fixes # N/A' \
+            '' \
+            '### Why we need it and why it was done in this way' \
+            '' \
+            'The following tradeoffs were made:' \
+            '' \
+            'Release code and cherry-picked backport commits remain isolated from this metadata-only synchronization.' \
+            '' \
+            'The following alternatives were considered:' \
+            '' \
+            'Merging the complete release branch was rejected because hotfix code already landed on `main` before being backported.' \
+            '' \
+            "Links to places where the discussion took place: $RELEASE_URL" \
+            '' \
+            '### Breaking changes' \
+            '' \
+            'None.' \
+            '' \
+            '### Special notes for your reviewer' \
+            '' \
+            "This PR was created automatically after $TAG was published. When squash-merging, set the commit title to exactly \`chore(release): sync $TAG metadata\` with only GitHub's optional PR-number suffix, and keep the boundary line below in the squash commit body." \
+            '' \
+            '### Checklist' \
+            '' \
+            '- [x] Branch: This PR targets `main`' \
+            '- [x] PR: The PR description is expressive enough and will help future contributors' \
+            '- [x] Code: This PR contains release metadata only' \
+            '- [ ] Refactor: Not applicable' \
+            '- [x] Upgrade: Impact on upgrade flows was considered' \
+            '- [x] Documentation: No user-guide update is required' \
+            '- [x] Self-review: The tag and release branch were verified to point to the same commit' \
+            '' \
+            '### Release note' \
+            '' \
+            '```release-note' \
+            'NONE' \
+            '```' \
+            '' \
+            "release-metadata-boundary: $TAG")"
+
+          gh pr create \
+            --repo "$REPO" \
+            --base main \
+            --head "$SYNC_BRANCH" \
+            --title "chore(release): sync $TAG metadata" \
+            --body "$BODY"
+
+  prepare-metadata:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'prepare' && (github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.release-version.outputs.version }}
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+
+      - name: Install Dependencies
+        run: pnpm install
+
+      - name: Verify published release baseline
+        id: release-baseline
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          git fetch origin --tags
+
+          CURRENT_VERSION="$(node -p "require('./package.json').version")"
+          if ! node -e "const semver = require('semver'); process.exit(semver.valid(process.argv[1]) ? 0 : 1)" "$CURRENT_VERSION"; then
+            echo "package.json contains an invalid semantic version: $CURRENT_VERSION" >&2
+            exit 1
+          fi
+
+          RELEASE_PAGES="$(gh api --paginate --slurp "repos/$REPO/releases?per_page=100")"
+          LATEST_PUBLISHED="$(jq -c '
+            [.[][] | select(
+              .draft == false and
+              .published_at != null and
+              (.tag_name | test("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"))
+            )] |
+            sort_by(.published_at) | last // empty
+          ' <<< "$RELEASE_PAGES")"
+          if [ -z "$LATEST_PUBLISHED" ]; then
+            echo "No published release exists to use as the preparation baseline" >&2
+            exit 1
+          fi
+
+          BASELINE_TAG="$(jq -r '.tag_name' <<< "$LATEST_PUBLISHED")"
+          if ! node -e "const semver = require('semver'); process.exit(semver.gte(process.argv[1], process.argv[2]) ? 0 : 1)" "$CURRENT_VERSION" "${BASELINE_TAG#v}"; then
+            echo "main records v$CURRENT_VERSION, but the latest published release is $BASELINE_TAG" >&2
+            echo "Merge the latest Post Release metadata pull request before preparing another release" >&2
+            exit 1
+          fi
+          if ! git rev-parse --verify "refs/tags/$BASELINE_TAG" >/dev/null; then
+            echo "Published baseline tag $BASELINE_TAG is missing from git" >&2
+            exit 1
+          fi
+
+          COLLECTION_BASE="$BASELINE_TAG"
+          if ! git merge-base --is-ancestor "$BASELINE_TAG" HEAD; then
+            MARKER="release-metadata-boundary: $BASELINE_TAG"
+            LEGACY_SUBJECT="chore(release): sync $BASELINE_TAG metadata"
+            BOUNDARY_SHA=""
+            while IFS= read -r COMMIT_SHA; do
+              if git show -s --format=%B "$COMMIT_SHA" | grep -Fqx "$MARKER"; then
+                BOUNDARY_SHA="$COMMIT_SHA"
+                break
+              fi
+              SUBJECT="$(git show -s --format=%s "$COMMIT_SHA")"
+              LEGACY_PREFIX="$LEGACY_SUBJECT (#"
+              LEGACY_PR_NUMBER="${SUBJECT#"$LEGACY_PREFIX"}"
+              LEGACY_PR_NUMBER="${LEGACY_PR_NUMBER%)}"
+              if [ "$SUBJECT" = "$LEGACY_SUBJECT" ] || \
+                 { [[ "$SUBJECT" == "$LEGACY_PREFIX"*")" ]] && [[ "$LEGACY_PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; }; then
+                BOUNDARY_SHA="$COMMIT_SHA"
+                break
+              fi
+            done < <(git log --format=%H HEAD)
+            if [ -z "$BOUNDARY_SHA" ]; then
+              echo "$BASELINE_TAG is not an ancestor of main and its metadata boundary is missing" >&2
+              exit 1
+            fi
+            COLLECTION_BASE="$BOUNDARY_SHA"
+          fi
+
+          {
+            echo "version=$CURRENT_VERSION"
+            echo "tag=$BASELINE_TAG"
+            echo "collection-base=$COLLECTION_BASE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Resolve requested version
+        id: release-version
+        shell: bash
+        env:
+          CURRENT_VERSION: ${{ steps.release-baseline.outputs.version }}
+          REQUESTED_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          TARGET_VERSION="$(node <<'NODE'
+          const semver = require('semver')
+          const currentVersion = process.env.CURRENT_VERSION
+          const requestedVersion = process.env.REQUESTED_VERSION.trim()
+          const exactVersionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
+
+          let targetVersion
+          if (['patch', 'minor', 'major'].includes(requestedVersion)) {
+            targetVersion = semver.inc(currentVersion, requestedVersion)
+          } else if (exactVersionPattern.test(requestedVersion) && semver.valid(requestedVersion)) {
+            targetVersion = requestedVersion
+          }
+
+          if (!targetVersion) {
+            throw new Error(`Invalid release version intent: ${requestedVersion}`)
+          }
+          if (!semver.gt(targetVersion, currentVersion)) {
+            throw new Error(`Release version ${targetVersion} must be greater than ${currentVersion}`)
+          }
+          process.stdout.write(targetVersion)
+          NODE
+          )"
+
+          echo "version=$TARGET_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved $REQUESTED_VERSION to $TARGET_VERSION"
+
+      - name: Apply reviewed bilingual release notes
+        env:
+          TARGET_VERSION: ${{ steps.release-version.outputs.version }}
+          NOTES_EN: ${{ inputs.notes_en }}
+          NOTES_ZH: ${{ inputs.notes_zh }}
+        run: node scripts/release/prepare-metadata.js
+
+      - name: Retain prepared release metadata
+        shell: bash
+        env:
+          RELEASE_HEAD: ${{ github.sha }}
+        run: |
+          RELEASE_PATCH="$RUNNER_TEMP/prepared-release.patch"
+          git diff --binary --full-index "$RELEASE_HEAD" -- \
+            package.json \
+            electron-builder.yml > "$RELEASE_PATCH"
+
+          git reset --hard "$RELEASE_HEAD"
+          git clean -fd
+          if [ -s "$RELEASE_PATCH" ]; then
+            git apply "$RELEASE_PATCH"
+          fi
+
+      - name: Format prepared release metadata
+        run: pnpm exec oxfmt --write package.json electron-builder.yml
+
+      - name: Sync release history from prepared release notes
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ steps.release-version.outputs.version }}
+        run: |
+          node scripts/release/sync-release-history.js --target-version "$REQUESTED_VERSION"
+
+      - name: Validate prepared release metadata
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ steps.release-version.outputs.version }}
+        run: |
+          node scripts/release/validate-prepared-release.js --target-version "$REQUESTED_VERSION"
+
+      - name: Generate product manifest
+        run: pnpm build:builtin-knowledge
+
+      - name: Stage prepared release files
+        uses: actions/upload-artifact@v7
+        with:
+          name: prepared-release-${{ github.sha }}
+          path: |
+            package.json
+            electron-builder.yml
+            resources/cherry-studio/release-history.json
+            resources/builtin-agents/cherry-assistant/product-manifest.json
+          if-no-files-found: error
+          retention-days: 1
+
+  create-branch:
+    name: Create release branch
+    needs: prepare-metadata
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out exact main commit
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".node-version"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+
+      - name: Install validation dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Download prepared release files
+        uses: actions/download-artifact@v8
+        with:
+          name: prepared-release-${{ github.sha }}
+          path: ${{ runner.temp }}/prepared-release
+
+      - name: Validate prepared release artifact
+        id: release-files
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ needs.prepare-metadata.outputs.version }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const path = require('node:path')
+
+          const artifactRoot = path.resolve(process.env.RUNNER_TEMP, 'prepared-release')
+          const releaseFiles = [
+            'electron-builder.yml',
+            'package.json',
+            'resources/builtin-agents/cherry-assistant/product-manifest.json',
+            'resources/cherry-studio/release-history.json'
+          ]
+
+          for (const filePath of releaseFiles) {
+            const sourcePath = path.join(artifactRoot, filePath)
+            if (!fs.existsSync(sourcePath) || !fs.lstatSync(sourcePath).isFile()) {
+              throw new Error(`Prepared release artifact is missing a regular file: ${filePath}`)
+            }
+            fs.copyFileSync(sourcePath, filePath)
+          }
+          NODE
+
+          node scripts/release/validate-prepared-release.js --target-version "$REQUESTED_VERSION" --include-generated-manifest
+
+          node <<'NODE'
+          const { execFileSync } = require('node:child_process')
+          const fs = require('node:fs')
+          const path = require('node:path')
+
+          const releaseFiles = [
+            'electron-builder.yml',
+            'package.json',
+            'resources/builtin-agents/cherry-assistant/product-manifest.json',
+            'resources/cherry-studio/release-history.json'
+          ]
+          const changedFiles = execFileSync(
+            'git',
+            ['diff', 'HEAD', '--name-only', '--no-renames', '-z', '--', ...releaseFiles],
+            { encoding: 'utf8' }
+          ).split('\0').filter(Boolean)
+          const additions = changedFiles.map((filePath) => ({
+            path: filePath,
+            contents: fs.readFileSync(filePath).toString('base64')
+          }))
+          fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'prepare-release-files.json'), JSON.stringify(additions))
+          NODE
+
+          RELEASE_VERSION="$REQUESTED_VERSION"
+          RELEASE_BRANCH="release/v$RELEASE_VERSION"
+          echo "branch=$RELEASE_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve release publisher identity
+        id: publisher
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB_WRITE }}
+        run: |
+          AUTHOR_JSON="$(gh api user)"
+          echo "name=$(jq -r '.name // .login' <<< "$AUTHOR_JSON")" >> "$GITHUB_OUTPUT"
+          echo "email=$(jq -r '"\(.id)+\(.login)@users.noreply.github.com"' <<< "$AUTHOR_JSON")" >> "$GITHUB_OUTPUT"
+
+      - name: Create release commit payload
+        id: release-commit
+        shell: bash
+        env:
+          RELEASE_BRANCH: ${{ steps.release-files.outputs.branch }}
+          RELEASE_HEAD: ${{ github.sha }}
+          RELEASE_VERSION: ${{ steps.release-files.outputs.version }}
+          REPO: ${{ github.repository }}
+          SIGNOFF_EMAIL: ${{ steps.publisher.outputs.email }}
+          SIGNOFF_NAME: ${{ steps.publisher.outputs.name }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const path = require('node:path')
+          const additions = JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP, 'prepare-release-files.json')))
+          const payload = {
+            query: `mutation($input: CreateCommitOnBranchInput!) {
+              createCommitOnBranch(input: $input) {
+                commit { oid url }
+              }
+            }`,
+            variables: {
+              input: {
+                branch: {
+                  repositoryNameWithOwner: process.env.REPO,
+                  branchName: process.env.RELEASE_BRANCH
+                },
+                expectedHeadOid: process.env.RELEASE_HEAD,
+                message: {
+                  headline: `chore(release): prepare v${process.env.RELEASE_VERSION}`,
+                  body: `Signed-off-by: ${process.env.SIGNOFF_NAME} <${process.env.SIGNOFF_EMAIL}>`
+                },
+                fileChanges: { additions }
+              }
+            }
+          }
+
+          fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'prepare-release-commit.json'), JSON.stringify(payload))
+          NODE
+
+          echo "branch=$RELEASE_BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Create signed release commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GITHUB_WRITE }}
+          REPO: ${{ github.repository }}
+          RELEASE_BRANCH: ${{ steps.release-commit.outputs.branch }}
+          RELEASE_HEAD: ${{ github.sha }}
+          SIGNOFF_EMAIL: ${{ steps.publisher.outputs.email }}
+          SIGNOFF_NAME: ${{ steps.publisher.outputs.name }}
+        run: |
+          TARGET_TAG="${RELEASE_BRANCH#release/}"
+          gh api --paginate --slurp "repos/$REPO/releases?per_page=100" | \
+            TAG="$TARGET_TAG" node scripts/release/validate-release-state.js prepare
+
+          if gh api "repos/$REPO/git/ref/heads/$RELEASE_BRANCH" >/dev/null 2>&1; then
+            echo "Release branch $RELEASE_BRANCH already exists" >&2
+            exit 1
+          fi
+
+          gh api --method POST "repos/$REPO/git/refs" \
+            -f ref="refs/heads/$RELEASE_BRANCH" \
+            -f sha="$RELEASE_HEAD" >/dev/null
+
+          COMMIT_SHA=""
+          cleanup_release_branch() {
+            STATUS=$?
+            trap - EXIT
+            CURRENT_SHA="$(gh api "repos/$REPO/git/ref/heads/$RELEASE_BRANCH" --jq '.object.sha' 2>/dev/null || true)"
+            if [ "$CURRENT_SHA" = "$RELEASE_HEAD" ] || { [ -n "$COMMIT_SHA" ] && [ "$CURRENT_SHA" = "$COMMIT_SHA" ]; }; then
+              gh api --method DELETE "repos/$REPO/git/refs/heads/$RELEASE_BRANCH" >/dev/null || true
+            else
+              echo "Refusing to clean up $RELEASE_BRANCH because it moved unexpectedly" >&2
+            fi
+            exit "$STATUS"
+          }
+          trap cleanup_release_branch EXIT
+
+          RESPONSE="$(gh api graphql --input "$RUNNER_TEMP/prepare-release-commit.json")"
+          COMMIT_SHA="$(jq -r '.data.createCommitOnBranch.commit.oid' <<< "$RESPONSE")"
+          COMMIT_URL="$(jq -r '.data.createCommitOnBranch.commit.url' <<< "$RESPONSE")"
+          COMMIT_JSON="$(gh api "repos/$REPO/commits/$COMMIT_SHA")"
+          VERIFIED="$(jq -r '.commit.verification.verified' <<< "$COMMIT_JSON")"
+
+          if [ "$VERIFIED" != "true" ]; then
+            echo "Release commit $COMMIT_SHA was not verified" >&2
+            exit 1
+          fi
+
+          if ! jq -r '.commit.message' <<< "$COMMIT_JSON" | grep -Fqx "Signed-off-by: $SIGNOFF_NAME <$SIGNOFF_EMAIL>"; then
+            echo "Release commit $COMMIT_SHA is missing the expected DCO sign-off" >&2
+            exit 1
+          fi
+
+          trap - EXIT
+          echo "Created $RELEASE_BRANCH at $COMMIT_URL"

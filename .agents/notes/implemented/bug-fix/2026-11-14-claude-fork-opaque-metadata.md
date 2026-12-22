@@ -10,7 +10,7 @@ Claude fork preparation recursively remapped every string and object key in `com
 
 ## Decision
 
-The [Claude worker](../../../../src/main/ai/runtime/claudeCode/forkWorker.ts) delegates compaction metadata interpretation and remapping to the SDK. It does not project or recursively scan that metadata. Before staging, SDK history read-back still requires the selected checkpoint and the same ordered message identities, types and contents under the SDK's UUID mapping.
+The Claude worker delegates compaction metadata interpretation and remapping to the SDK. It does not project or recursively scan that metadata. Before staging, SDK history read-back still requires the selected checkpoint and the same ordered message identities, types and contents under the SDK's UUID mapping.
 
 Duplicate-UUID checks, content-replacement checks, inherited checkpoint mapping, source-file consistency, cancellation and publication ownership remain in their existing layers. This is a local compatibility repair, not a new native history implementation.
 

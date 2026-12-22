@@ -12,7 +12,7 @@ PR 并发策略只有在另一个 PR 事件启动 CI 时才会替换旧运行。
 
 [CI 工作流](../../../../.github/workflows/ci.yml) 按事件及 PR 编号或完整 ref 划分并发组。PR 运行会替换同一 PR 的旧运行，手动运行会替换同一 ref 的旧手动运行。Push 和定时全量验证保留不取消已有运行的并发组，并与手动验证隔离。
 
-[关闭 PR 后的清理工作流](../../../../.github/workflows/ci-cancel-closed-pr.yml) 使用 `pull_request_target: closed`，只授予 Actions 写入和 PR 读取权限。它执行内联 GitHub API 调用，不检出仓库代码。它只请求取消与已关闭 PR 的 head 仓库和分支匹配、创建于 PR 创建至关闭期间、尚未完成的 `ci.yml` PR 运行或功能分支手动运行。取消前会检查当前状态；同一 head 仍有其他开放 PR 时保留该分支的运行。只有确认运行已完成后，才接受取消操作返回的冲突。
+[关闭 PR 后的清理工作流](../../../../.github/workflows/maintenance.yml) 使用 `pull_request_target: closed`，只授予 Actions 写入和 PR 读取权限。它执行内联 GitHub API 调用，不检出仓库代码。它只请求取消与已关闭 PR 的 head 仓库和分支匹配、创建于 PR 创建至关闭期间、尚未完成的 `ci.yml` PR 运行或功能分支手动运行。取消前会检查当前状态；同一 head 仍有其他开放 PR 时保留该分支的运行。只有确认运行已完成后，才接受取消操作返回的冲突。
 
 ## Alternatives considered
 
@@ -29,4 +29,4 @@ PR 并发策略只有在另一个 PR 事件启动 CI 时才会替换旧运行。
 ## Verification
 
 - Regression — `pnpm test:scripts scripts/__tests__/ciCancellation.test.ts scripts/__tests__/validationWorkflow.test.ts`，使用隔离的 Git 配置：取消、事件/ref 隔离、fork 身份、受保护分支、重新打开、共享分支、完成竞态和现有受影响验证门禁均通过。
-- Regression — `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml .github/workflows/ci-cancel-closed-pr.yml`：工作流语法、表达式和权限校验通过。
+- Regression — `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml .github/workflows/maintenance.yml`：工作流语法、表达式和权限校验通过。
