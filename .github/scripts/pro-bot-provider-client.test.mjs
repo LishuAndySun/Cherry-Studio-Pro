@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { createServer } from 'node:http'
 import test from 'node:test'
 
 import {
@@ -216,28 +215,27 @@ await test('malformed role output fails without a second provider request', asyn
   assert.equal(calls, 1)
 })
 
-await test('native fetch timeout is bounded and handled', async () => {
-  const server = createServer((request, response) => {
-    if (request.url === '/chat/completions') return
-    response.writeHead(404).end()
-  })
-  await new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', resolve)
-  })
-
+await test('request timeout aborts a stalled mocked fetch without retrying', async () => {
+  let calls = 0
+  const fetchImplementation = async (_url, { signal }) => {
+    calls += 1
+    return await new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+    })
+  }
+  // Keep the event loop alive for AbortSignal.timeout's unref'ed timer.
+  const keepAlive = setTimeout(() => {}, 1000)
   try {
-    const address = server.address()
     await assert.rejects(
       requestCompletion(
-        { name: 'Mock', baseUrl: `http://127.0.0.1:${address.port}`, apiKey: 'synthetic-test-key' },
+        { name: 'Mock', baseUrl: 'https://mock.invalid', apiKey: 'synthetic-test-key' },
         {},
-        { maxRetries: 0, requestTimeoutMs: 80 }
+        { fetchImplementation, maxRetries: 0, requestTimeoutMs: 80 }
       ),
       (error) => error.message === 'Mock: request failed or timed out; details suppressed'
     )
+    assert.equal(calls, 1)
   } finally {
-    server.closeAllConnections()
-    await new Promise((resolve) => server.close(resolve))
+    clearTimeout(keepAlive)
   }
 })
