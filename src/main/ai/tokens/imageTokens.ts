@@ -17,6 +17,13 @@ export interface ImageDims {
 
 export type ImageTokensFn = (dims?: ImageDims) => number
 
+/** Anthropic: `ceil(w·h / 750)` after clamping longest edge ≤1568px and ≤1.15 MP. */
+export const anthropicImageTokens: ImageTokensFn = (dims) => {
+  if (!dims) return 1590
+  const { width, height } = clampToBudget(dims, 1568, 1_150_000)
+  return Math.ceil((width * height) / 750)
+}
+
 /** OpenAI high-detail: `85 + 170·tiles`, tiles over 512px after fitting 2048² then shortest side 768. */
 export const openaiImageTokens: ImageTokensFn = (dims) => {
   if (!dims) return 765
@@ -36,6 +43,24 @@ export const geminiImageTokens: ImageTokensFn = (dims) => {
 
 /** Ollama: no public per-pixel scheme → flat constant. */
 export const ollamaImageTokens: ImageTokensFn = () => 1000
+
+/** Scale down preserving aspect ratio so the longest edge ≤ maxEdge and total px ≤ maxPixels. */
+function clampToBudget(dims: ImageDims, maxEdge: number, maxPixels: number): ImageDims {
+  let { width, height } = dims
+  const longest = Math.max(width, height)
+  if (longest > maxEdge) {
+    const scale = maxEdge / longest
+    width *= scale
+    height *= scale
+  }
+  const pixels = width * height
+  if (pixels > maxPixels) {
+    const scale = Math.sqrt(maxPixels / pixels)
+    width *= scale
+    height *= scale
+  }
+  return { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) }
+}
 
 /** OpenAI high-detail fit: into a 2048² box, then shortest side down to 768px. */
 function fitOpenAi(dims: ImageDims): ImageDims {

@@ -16,6 +16,7 @@ export const junieCli = {
   credentialEnvironment: [
     'JUNIE_API_KEY',
     'JUNIE_LLM_PROVIDER',
+    'JUNIE_ANTHROPIC_API_KEY',
     'JUNIE_OPENAI_API_KEY',
     'JUNIE_GOOGLE_API_KEY',
     'JUNIE_GROK_API_KEY',

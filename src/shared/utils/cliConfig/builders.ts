@@ -3,6 +3,9 @@ import {
   applyManagedJsonSettings,
   applyWritableTomlSettings,
   applyCodexOptions,
+  CLAUDE_MANAGED_ENV_KEYS,
+  CLAUDE_MANAGED_PERMISSION_KEYS,
+  CLAUDE_MANAGED_TOP_LEVEL_KEYS,
   applyOpenCodeOptions,
   QWEN_WRITABLE_SETTINGS_KEYS
 } from './managedKeys'
@@ -20,6 +23,42 @@ function openCodeProviderRequestOptions(options: Record<string, any>): Record<st
     Object.entries(asRecord(options.providerHeaders)).filter(([, value]) => typeof value === 'string')
   )
   return Object.keys(headers).length > 0 ? { headers } : {}
+}
+
+export function buildClaudeConfig(
+  existing: Record<string, any>,
+  userBlob: Record<string, any>,
+  resolved: { apiKey: string; baseUrl: string; model: string; writePrimaryModel?: boolean }
+): Record<string, any> {
+  const configEnv = { ...asRecord(userBlob.env) }
+  const envBlock: Record<string, any> = { ...configEnv }
+  if (resolved.baseUrl) envBlock.ANTHROPIC_BASE_URL = resolved.baseUrl
+  if (resolved.apiKey) envBlock.ANTHROPIC_AUTH_TOKEN = resolved.apiKey
+  if (resolved.writePrimaryModel === false) delete envBlock.ANTHROPIC_MODEL
+  else if (resolved.model) envBlock.ANTHROPIC_MODEL = resolved.model
+
+  const existingEnv =
+    existing.env && typeof existing.env === 'object' ? { ...(existing.env as Record<string, any>) } : null
+  if (existingEnv) {
+    for (const key of CLAUDE_MANAGED_ENV_KEYS) {
+      if (!(key in envBlock)) delete existingEnv[key]
+    }
+  }
+
+  const merged: Record<string, any> = { ...existing, ...userBlob }
+  for (const key of CLAUDE_MANAGED_TOP_LEVEL_KEYS) {
+    if (!(key in userBlob)) delete merged[key]
+  }
+  const nextPermissions = { ...asRecord(existing.permissions) }
+  for (const key of CLAUDE_MANAGED_PERMISSION_KEYS) delete nextPermissions[key]
+  const userPermissions = asRecord(userBlob.permissions)
+  for (const key of CLAUDE_MANAGED_PERMISSION_KEYS) {
+    if (userPermissions[key] !== undefined) nextPermissions[key] = userPermissions[key]
+  }
+  if (Object.keys(nextPermissions).length > 0) merged.permissions = nextPermissions
+  else delete merged.permissions
+  merged.env = existingEnv ? { ...existingEnv, ...envBlock } : { ...envBlock }
+  return merged
 }
 
 /**
@@ -102,6 +141,14 @@ function buildOpenCodeModelOptions(
   npmInfo: OpenCodeNpmInfo,
   options: Record<string, any>
 ): void {
+  if (npmInfo.providerType === 'anthropic') {
+    if (options.reasoning === true) {
+      modelConfig.reasoning = true
+      modelConfig.options = { thinking: { budgetTokens: 10000, type: 'enabled' } }
+    }
+    return
+  }
+
   if (npmInfo.providerType === 'google') {
     if (options.reasoning === true) {
       modelConfig.reasoning = true

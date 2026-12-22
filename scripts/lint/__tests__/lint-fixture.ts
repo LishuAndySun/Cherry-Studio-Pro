@@ -16,6 +16,7 @@ const repositoryFiles = [
   'packages/agent-runtime/package.json',
   'packages/agent-behavior/package.json',
   'packages/agent-runtime-pi-durable/package.json',
+  'packages/agent-runtime-claude-code/package.json',
   'packages/agent-behavior/src/index.ts',
   'packages/agent-behavior/src/core/facts.ts'
 ]

@@ -10,6 +10,8 @@ export { CliConfigError, parseJsonOrThrow } from './file'
 export { createCliGatewayProvider } from './gatewayProvider'
 export type { CliConfigFileReader, CliConfigReadFile, CliConfigReadFiles } from './file'
 export {
+  CLAUDE_PERMISSION_MODES,
+  CLAUDE_REASONING_EFFORTS,
   CODEX_PERMISSION_MODES,
   CODEX_REASONING_EFFORTS,
   KIMI_PERMISSION_MODES,
@@ -18,6 +20,7 @@ export {
 } from './permissionModes'
 export {
   CHERRY_PROVIDER_PREFIX,
+  CLAUDE_SETTINGS_PATH,
   CLI_CONFIG_FILE_SPECS,
   CLI_CONFIG_TARGET_IDS,
   CODEX_AUTH_PATH,

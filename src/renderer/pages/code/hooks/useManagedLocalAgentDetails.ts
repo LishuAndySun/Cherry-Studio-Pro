@@ -65,7 +65,7 @@ export function useManagedLocalAgentDetails(selectedCliTool: CodeCli.OPENCLAW | 
     !selectedProvider && !currentProviderIsPending && showGatewayCard ? apiGatewayBundle?.provider : undefined
   const savedGatewayConfig = defaultGatewayProvider ? providerConfigs[defaultGatewayProvider.id] : undefined
   const hasSavedGatewayContext = defaultGatewayProvider
-    ? !!resolveCliConfigApplyContext(selectedCliTool, defaultGatewayProvider.id, savedGatewayConfig)
+    ? !!resolveCliConfigApplyContext(selectedCliTool, defaultGatewayProvider.id, savedGatewayConfig, gatewayModelsById)
     : false
   const defaultGatewayConfig = useMemo(
     () =>

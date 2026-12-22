@@ -9,6 +9,7 @@ import { app } from 'electron'
 import { application } from '@application'
 import { antigravityTerminalArgs } from '@cherrystudio/agent-runtime-antigravity-acp/terminal'
 import { loggerService } from '@logger'
+import { getClaudeSdkFallback } from '@main/ai/runtime/cli/installedCli'
 import { skillService } from '@main/ai/skills/SkillService'
 import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
 import { isMac, isWin } from '@main/core/platform'
@@ -17,7 +18,7 @@ import { toAsarUnpackedPath } from '@main/utils/asar'
 import { appendBundledGitPathTail, mergeBinaryExecutionEnv } from '@main/utils/binaryEnv'
 import { findAllCommandsInEnv } from '@main/utils/commandResolver'
 import { removeEnvProxy } from '@main/utils/processRunner'
-import { getRawShellEnv } from '@main/utils/shellEnv'
+import { getRawShellEnv, getShellEnv } from '@main/utils/shellEnv'
 import {
   CODE_CLI_TOOL_PRESET_BY_EXECUTABLE,
   CODE_CLI_TOOL_PRESET_MAP,
@@ -78,6 +79,7 @@ export class CodeCliService extends BaseService {
     timestamp: number
   } | null = null
   private readonly TERMINALS_CACHE_DURATION = 1000 * 60 * 5 // 5 minutes cache for terminals
+  private loginQuery: { controller: AbortController; promise: Promise<boolean>; users: number } | null = null
   private readonly launchScripts = new Map<string, ReturnType<typeof setTimeout>>()
 
   protected async onInit(): Promise<void> {
@@ -134,6 +136,7 @@ export class CodeCliService extends BaseService {
   async reconcileCliSkills(): Promise<void> {
     for (const [folder, namespace] of [
       ['code-mate-gemini', 'code-cli:gemini-cli'],
+      ['code-mate-claude-code', 'code-cli:claude-code'],
       ['code-mate-codex', 'code-cli:openai-codex'],
       ['code-mate-opencode', 'code-cli:opencode']
     ]) {
@@ -185,7 +188,83 @@ export class CodeCliService extends BaseService {
     }
   }
 
+  /**
+   * Read-only probe of whether the user already has a Claude Code CLI
+   * subscription login (Claude Pro/Max OAuth) usable by the Agent SDK. Never
+   * reads or stores the credential value itself — only its presence.
+   *
+   * macOS: the OAuth token lives in the global login Keychain under the generic
+   * password service `Claude Code-credentials` (independent of CLAUDE_CONFIG_DIR);
+   * we query existence without `-w` so no secret is read and no ACL prompt fires.
+   * Linux/Windows: it lives in `<CLAUDE_CONFIG_DIR>/.credentials.json` (default
+   * `~/.claude`). A present token may still be expired — the SDK refreshes on use;
+   * this is a best-effort "is the user signed in" hint for the settings UI.
+   */
+  public async checkClaudeLogin(signal?: AbortSignal): Promise<boolean> {
+    signal?.throwIfAborted()
+    if (!this.loginQuery || this.loginQuery.controller.signal.aborted) {
+      const controller = new AbortController()
+      const query = { controller, users: 0, promise: this.probeClaudeLogin(controller.signal) }
+      this.loginQuery = query
+      void query.promise
+        .finally(() => {
+          if (this.loginQuery === query) this.loginQuery = null
+        })
+        .catch(() => undefined)
+    }
+    const query = this.loginQuery
+    query.users += 1
+    let onAbort: (() => void) | undefined
+    try {
+      return await new Promise<boolean>((resolve, reject) => {
+        onAbort = () => reject(signal?.reason)
+        signal?.addEventListener('abort', onAbort, { once: true })
+        query.promise.then(resolve, reject)
+      })
+    } finally {
+      if (onAbort) signal?.removeEventListener('abort', onAbort)
+      query.users -= 1
+      if (query.users === 0) query.controller.abort()
+    }
+  }
+
+  private async probeClaudeLogin(signal: AbortSignal): Promise<boolean> {
+    if (isMac) {
+      try {
+        await execFileAsync('security', ['find-generic-password', '-s', 'Claude Code-credentials'], {
+          timeout: 3000,
+          signal,
+          killSignal: 'SIGKILL'
+        })
+        return true
+      } catch (error) {
+        signal.throwIfAborted()
+        if ((error as { code?: unknown }).code === 44) return false
+        throw error
+      }
+    }
+    try {
+      // Resolve from the same source the runtime uses (settingsBuilder reads the
+      // shell CLAUDE_CONFIG_DIR), not raw process.env: a GUI-launched Electron
+      // process does not inherit rc-exported vars, so probing process.env alone
+      // falsely reports "not signed in".
+      const shellEnv = await getShellEnv(signal)
+      const configDir =
+        shellEnv.CLAUDE_CONFIG_DIR ||
+        process.env.CLAUDE_CONFIG_DIR ||
+        path.join(application.getPath('sys.home'), '.claude')
+      await fs.promises.access(path.join(configDir, '.credentials.json'))
+      signal.throwIfAborted()
+      return true
+    } catch (error) {
+      signal.throwIfAborted()
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+      throw error
+    }
+  }
+
   protected async onStop(): Promise<void> {
+    this.loginQuery?.controller.abort()
     await this.configWriteQueue.catch(() => {})
     for (const file of this.launchScripts.keys()) this.removeLaunchScript(file)
     this.terminalsCache = null
@@ -489,6 +568,7 @@ export class CodeCliService extends BaseService {
     }
 
     const normal = input.mode === 'normal' ? input : null
+    const isLoginFlow = input.mode === 'login-flow'
     const isProviderlessCli = cliTool === CodeCli.QODER_CLI || cliTool === CodeCli.GITHUB_COPILOT_CLI
     // "Own login" run: the CLI uses its own stored account login, so no Cherry
     // provider/model is injected (the renderer already cleared any prior config).
@@ -496,12 +576,12 @@ export class CodeCliService extends BaseService {
     const isOwnLoginRun = input.mode === 'own-login' && LOGIN_CAPABLE_CLI_TOOLS.has(cliTool)
     // The IPC schema already enforces non-empty ids on the normal arm; these
     // guards keep the friendly messages for direct (test/service) callers.
-    if (!isProviderlessCli && !isOwnLoginRun && !normal?.providerId.trim()) {
+    if (!isProviderlessCli && !isLoginFlow && !isOwnLoginRun && !normal?.providerId.trim()) {
       const message = `Provider ID is required for ${cliTool}`
       logger.error(message)
       return { success: false, message }
     }
-    if (!isProviderlessCli && !isOwnLoginRun && !normal?.model.trim()) {
+    if (!isProviderlessCli && !isLoginFlow && !isOwnLoginRun && !normal?.model.trim()) {
       const message = `Model is required for ${cliTool}`
       logger.error(message)
       return { success: false, message }
@@ -523,6 +603,7 @@ export class CodeCliService extends BaseService {
     // Reuse existing installations; missing CLIs install into the user's system environment.
     const binaryManager = application.get('BinaryManager')
     let { availability } = (await binaryManager.getToolSnapshots([executableName]))[executableName]
+    if (availability.source === 'none') availability = getClaudeSdkFallback(executableName) ?? availability
 
     if (availability.source === 'none') {
       logger.info(`${cliTool} not installed, installing globally...`)
@@ -614,6 +695,15 @@ export class CodeCliService extends BaseService {
       const geminiDirArg = platform === 'win32' ? `"${directory.replace(/%/g, '%%')}"` : posixQuote(directory)
       const modelArg = platform === 'win32' ? `"${model}"` : posixQuote(model)
       baseCommand = `${baseCommand} ${geminiDirArg} ${selector} ${modelArg}`
+    }
+
+    // The Claude Code settings panel lands its terminal on the login flow rather
+    // than a bare REPL. Modeled as a fixed boolean, NOT a free-form arg string:
+    // this command is assembled into a shell string (and a Windows .bat), and
+    // a renderer-supplied string would
+    // be a shell-injection surface. A plain launch from the CLI page is unaffected.
+    if (isLoginFlow) {
+      baseCommand = `${baseCommand} /login`
     }
 
     return this.launchTerminal({

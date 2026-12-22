@@ -520,7 +520,7 @@ describe('adjustMaxOutputTokensForReasoning', () => {
 describe('sampling settings that do not come from an assistant', () => {
   it("are gated by model capability just like an assistant's", () => {
     // Anthropic ids are the id-based `isMaxTemperatureOneModel` fallback.
-    const model = makeModel({ id: 'openai::gpt-4o', providerId: 'anthropic' })
+    const model = makeModel({ id: 'anthropic::claude-3-5-sonnet', providerId: 'anthropic' })
 
     expect(getTemperature(makeSampling({ temperature: 1.5 }), model, OMIT_REASONING)).toBe(1)
   })

@@ -101,7 +101,7 @@ vi.mock('@data/services/AgentChannelService', () => ({
 const SESSION = {
   id: 'session-1',
   agentId: 'agent-1',
-  agentType: 'local',
+  agentType: 'claude-code',
   model: 'openai::gpt-4',
   workspace: { path: '/tmp/test-workspace' },
   configuration: {}

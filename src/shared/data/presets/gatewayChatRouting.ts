@@ -1,10 +1,9 @@
-import { isRetiredModelOrProvider } from '@cherrystudio/provider-registry'
 import { ENDPOINT_TYPE, type EndpointType, type Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import { SystemProviderIds } from '@shared/utils/systemProviderId'
 
-export type AihubmixChatFamily = 'gemini' | 'openai-responses' | 'openai-chat' | 'compat'
-export type DmxapiChatFamily = 'openai-compat' | 'openai' | 'gemini'
+export type AihubmixChatFamily = 'anthropic' | 'gemini' | 'openai-responses' | 'openai-chat' | 'compat'
+export type DmxapiChatFamily = 'openai-compat' | 'openai' | 'anthropic' | 'gemini'
 
 const isOpenAILLM = (modelId: string): boolean => {
   const id = modelId.toLowerCase()
@@ -22,7 +21,7 @@ const isOpenAIChatCompletionOnly = (modelId: string): boolean => {
 }
 
 export function resolveAihubmixChatFamily(modelId: string): AihubmixChatFamily {
-  if (isRetiredModelOrProvider(modelId)) throw new Error('This model has been retired')
+  if (modelId.startsWith('claude')) return 'anthropic'
   if (
     (modelId.startsWith('gemini') || modelId.startsWith('imagen')) &&
     !modelId.endsWith('no-think') &&
@@ -36,6 +35,7 @@ export function resolveAihubmixChatFamily(modelId: string): AihubmixChatFamily {
 }
 
 const AIHUBMIX_ENDPOINT: Record<AihubmixChatFamily, EndpointType> = {
+  anthropic: ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
   gemini: ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
   'openai-responses': ENDPOINT_TYPE.OPENAI_RESPONSES,
   'openai-chat': ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
@@ -43,6 +43,7 @@ const AIHUBMIX_ENDPOINT: Record<AihubmixChatFamily, EndpointType> = {
 }
 
 const AIHUBMIX_OPTIONS_KEY: Record<AihubmixChatFamily, string> = {
+  anthropic: 'anthropic',
   gemini: 'google',
   'openai-responses': 'openai',
   'openai-chat': 'openai',
@@ -57,22 +58,24 @@ const DMXAPI_FAMILIES: Array<{
   family: Exclude<DmxapiChatFamily, 'openai-compat'>
   match: (modelId: string) => boolean
 }> = [
+  { family: 'anthropic', match: (id) => /claude/i.test(id) },
   { family: 'gemini', match: (id) => /^gemini-/i.test(id) && !/(image|imagen|tts|audio|embedding)/i.test(id) },
   { family: 'openai', match: (id) => /^(gpt-|o\d)/i.test(id) && !/(image|dall-e)/i.test(id) }
 ]
 
 export function resolveDmxapiChatFamily(modelId: string): DmxapiChatFamily {
-  if (isRetiredModelOrProvider(modelId)) throw new Error('This model has been retired')
   return DMXAPI_FAMILIES.find((entry) => entry.match(modelId))?.family ?? 'openai-compat'
 }
 
 const DMXAPI_ENDPOINT: Record<DmxapiChatFamily, EndpointType> = {
+  anthropic: ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
   gemini: ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
   openai: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
   'openai-compat': ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS
 }
 
 const DMXAPI_OPTIONS_KEY: Record<DmxapiChatFamily, string> = {
+  anthropic: 'anthropic',
   gemini: 'google',
   openai: 'openai',
   'openai-compat': 'dmxapi'

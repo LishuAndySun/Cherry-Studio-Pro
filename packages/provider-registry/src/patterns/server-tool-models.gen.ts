@@ -19,6 +19,24 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
     'web-search': [
       {
         ids: [
+          'claude-fable-5',
+          'claude-fable-5-1',
+          'claude-fable-5-2',
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-opus-5',
+          'claude-opus-5-5',
+          'claude-opus-5-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
           'gemini-2-5-computer-use-preview-10-2025',
           'gemini-2-5-flash',
           'gemini-2-5-flash-lite',
@@ -100,6 +118,24 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
     'url-context': [
       {
         ids: [
+          'claude-fable-5',
+          'claude-fable-5-1',
+          'claude-fable-5-2',
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-opus-5',
+          'claude-opus-5-5',
+          'claude-opus-5-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
           'gemini-2-5-computer-use-preview-10-2025',
           'gemini-2-5-flash',
           'gemini-2-5-flash-image',
@@ -136,10 +172,104 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
       }
     ]
   },
+  anthropic: {
+    'web-search': [
+      {
+        ids: [
+          'claude-haiku-4-5',
+          'claude-haiku-5-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-opus-5-5',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
+          'claude-sonnet-5-5'
+        ]
+      }
+    ],
+    'url-context': [
+      {
+        ids: [
+          'claude-haiku-4-5',
+          'claude-haiku-5-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-opus-5-5',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
+          'claude-sonnet-5-5'
+        ]
+      }
+    ]
+  },
+  'aws-bedrock': {
+    'web-search': [
+      {
+        ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6'
+        ]
+      }
+    ],
+    'url-context': [
+      {
+        ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6'
+        ]
+      }
+    ]
+  },
   'azure-openai': {
     'web-search': [
       {
         ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
           'gpt-4-1',
           'gpt-4-1-mini',
           'gpt-4-1-nano',
@@ -182,12 +312,42 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
           'o4-mini'
         ]
       }
+    ],
+    'url-context': [
+      {
+        ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6'
+        ]
+      }
     ]
   },
   cherryin: {
     'web-search': [
       {
         ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
           'gemini-2-5-computer-use-preview-10-2025',
           'gemini-2-5-flash',
           'gemini-2-5-flash-lite',
@@ -258,6 +418,18 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
     'url-context': [
       {
         ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
           'gemini-2-5-computer-use-preview-10-2025',
           'gemini-2-5-flash',
           'gemini-2-5-flash-image',
@@ -287,6 +459,28 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
           'gemini-flash-latest',
           'gemini-flash-lite-latest',
           'gemini-pro-latest'
+        ]
+      }
+    ]
+  },
+  'claude-code': {
+    'url-context': [
+      {
+        ids: [
+          'claude-haiku-4-5',
+          'claude-haiku-5-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
+          'claude-sonnet-5-5'
         ]
       }
     ]
@@ -338,6 +532,29 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
           'qwq-plus'
         ],
         endpointTypes: ['openai-chat-completions', 'openai-responses']
+      },
+      {
+        ids: [
+          'deepseek-v4-1-flash',
+          'deepseek-v4-flash',
+          'deepseek-v4-pro',
+          'glm-5-2',
+          'kimi-k3',
+          'qwen3-5-flash',
+          'qwen3-5-flash-02-23',
+          'qwen3-5-plus',
+          'qwen3-5-plus-02-15',
+          'qwen3-6-flash',
+          'qwen3-6-plus',
+          'qwen3-7-flash',
+          'qwen3-7-max',
+          'qwen3-7-plus',
+          'qwen3-8-2-4t-a95b',
+          'qwen3-8-27b',
+          'qwen3-8-flash',
+          'qwen3-8-max'
+        ],
+        endpointTypes: ['anthropic-messages']
       }
     ],
     'url-context': [
@@ -364,6 +581,29 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
           'qwen3-max-preview'
         ],
         endpointTypes: ['openai-chat-completions', 'openai-responses']
+      },
+      {
+        ids: [
+          'deepseek-v4-1-flash',
+          'deepseek-v4-flash',
+          'deepseek-v4-pro',
+          'glm-5-2',
+          'kimi-k3',
+          'qwen3-5-flash',
+          'qwen3-5-flash-02-23',
+          'qwen3-5-plus',
+          'qwen3-5-plus-02-15',
+          'qwen3-6-flash',
+          'qwen3-6-plus',
+          'qwen3-7-flash',
+          'qwen3-7-max',
+          'qwen3-7-plus',
+          'qwen3-8-2-4t-a95b',
+          'qwen3-8-27b',
+          'qwen3-8-flash',
+          'qwen3-8-max'
+        ],
+        endpointTypes: ['anthropic-messages']
       }
     ]
   },
@@ -536,6 +776,18 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
     'web-search': [
       {
         ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
           'gemini-2-5-computer-use-preview-10-2025',
           'gemini-2-5-flash',
           'gemini-2-5-flash-lite',
@@ -605,6 +857,18 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
     'url-context': [
       {
         ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
           'gemini-2-5-computer-use-preview-10-2025',
           'gemini-2-5-flash',
           'gemini-2-5-flash-image',
@@ -703,6 +967,18 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
     'web-search': [
       {
         ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
           'deepseek-r1',
           'deepseek-r1-distill-llama-70b',
           'deepseek-r1-distill-llama-8b',
@@ -912,6 +1188,16 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
       {
         ids: ['deepseek-v4-1-flash', 'deepseek-v4-flash', 'deepseek-v4-pro', 'glm-5-2', 'kimi-k3'],
         endpointTypes: ['openai-responses']
+      },
+      {
+        ids: ['deepseek-v4-1-flash', 'qwen3-8-max'],
+        endpointTypes: ['anthropic-messages']
+      }
+    ],
+    'url-context': [
+      {
+        ids: ['deepseek-v4-1-flash', 'qwen3-8-max'],
+        endpointTypes: ['anthropic-messages']
       }
     ]
   },
@@ -919,6 +1205,18 @@ export const PROVIDER_SERVER_TOOL_MODEL_IDS: Readonly<
     'web-search': [
       {
         ids: [
+          'claude-haiku-4-5',
+          'claude-opus-4',
+          'claude-opus-4-1',
+          'claude-opus-4-5',
+          'claude-opus-4-6',
+          'claude-opus-4-6-v1',
+          'claude-opus-4-7',
+          'claude-opus-4-8',
+          'claude-opus-4-8-fast',
+          'claude-sonnet-4',
+          'claude-sonnet-4-5',
+          'claude-sonnet-4-6',
           'gemini-2-5-computer-use-preview-10-2025',
           'gemini-2-5-flash',
           'gemini-2-5-flash-lite',

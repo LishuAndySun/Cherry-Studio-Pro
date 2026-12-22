@@ -5,6 +5,7 @@ export default openaiCompatible({
   name: '302.AI',
   availableInEditions: ['global'],
   baseUrl: 'https://api.302.ai',
+  anthropic: 'https://api.302.ai',
   website: {
     apiKey: 'https://dash.302.ai/apis/list',
     docs: 'https://302ai.apifox.cn/api-147522039',

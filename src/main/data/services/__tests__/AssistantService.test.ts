@@ -222,7 +222,7 @@ describe('AssistantDataService', () => {
     })
 
     it('should embed modelName resolved from user_model', async () => {
-      await seedAssistantRow({ id: 'ast-1', name: 'test', modelId: 'openai::gpt-4o' })
+      await seedAssistantRow({ id: 'ast-1', name: 'test', modelId: 'anthropic::claude-3' })
 
       const result = assistantDataService.getById('ast-1')
       expect(result.modelName).toBe('Claude 3')
@@ -255,7 +255,7 @@ describe('AssistantDataService', () => {
     it('should return all assistants with relation ids', async () => {
       await seedAssistantRow([
         { id: 'ast-1', name: 'first', modelId: 'openai::gpt-4', createdAt: 100 },
-        { id: 'ast-2', name: 'second', modelId: 'openai::gpt-4o', createdAt: 200 }
+        { id: 'ast-2', name: 'second', modelId: 'anthropic::claude-3', createdAt: 200 }
       ])
       await seedMcpServer()
       await dbh.db.insert(assistantMcpServerTable).values({ assistantId: 'ast-2', mcpServerId: 'srv-1' })
@@ -1028,9 +1028,9 @@ describe('AssistantDataService', () => {
       const before = assistantDataService.getById('ast-1')
       expect(before.modelName).toBe('GPT-4')
 
-      const result = assistantDataService.update('ast-1', { modelId: 'openai::gpt-4o' })
+      const result = assistantDataService.update('ast-1', { modelId: 'anthropic::claude-3' })
 
-      expect(result.modelId).toBe('openai::gpt-4o')
+      expect(result.modelId).toBe('anthropic::claude-3')
       expect(result.modelName).toBe('Claude 3')
     })
 
@@ -1045,7 +1045,7 @@ describe('AssistantDataService', () => {
       })
 
       try {
-        const result = assistantDataService.update('ast-1', { modelId: 'openai::gpt-4o' })
+        const result = assistantDataService.update('ast-1', { modelId: 'anthropic::claude-3' })
 
         expect(result.modelName).toBe('Claude 3')
       } finally {

@@ -6,7 +6,6 @@ export function supportsHistoryImport(type: string): boolean {
 
 export const HISTORY_IMPORT_BATCH_SIZE = 100
 
-// Retain the retired source key so previously imported history remains readable.
 export const HistorySourceSchema = z.enum(['claude-code', 'codex', 'opencode', 'workbuddy', 'dsh'])
 export type HistorySource = z.infer<typeof HistorySourceSchema>
 

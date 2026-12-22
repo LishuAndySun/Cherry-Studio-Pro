@@ -289,7 +289,7 @@ describe('translateService.resolveRequestParameters', () => {
     enableAll()
     MockMainPreferenceServiceUtils.setPreferenceValue('feature.translate.reasoning_effort', 'high')
     const model = makeModel({
-      id: 'openai::gpt-4o',
+      id: 'anthropic::claude-sonnet-4-5',
       providerId: 'anthropic',
       capabilities: [MODEL_CAPABILITY.REASONING],
       reasoning: { controls: [{ kind: 'toggle' }], selectableEfforts: ['none', 'auto'] }
@@ -305,7 +305,7 @@ describe('translateService.resolveRequestParameters', () => {
     enableAll()
     MockMainPreferenceServiceUtils.setPreferenceValue('feature.translate.reasoning_effort', 'auto')
     const model = makeModel({
-      id: 'openai::gpt-4o',
+      id: 'anthropic::claude-sonnet-4-5',
       providerId: 'anthropic',
       capabilities: [MODEL_CAPABILITY.REASONING],
       reasoning: { controls: [{ kind: 'budget', min: 1024, max: 8192 }], selectableEfforts: ['low', 'medium', 'high'] }
@@ -318,7 +318,7 @@ describe('translateService.resolveRequestParameters', () => {
     enableAll()
     MockMainPreferenceServiceUtils.setPreferenceValue('feature.translate.reasoning_effort', 'high')
     const model = makeModel({
-      id: 'openai::gpt-4o',
+      id: 'anthropic::claude-sonnet-4-5',
       providerId: 'anthropic',
       capabilities: [MODEL_CAPABILITY.REASONING],
       reasoning: { controls: [{ kind: 'effort', values: ['low', 'medium'] }], selectableEfforts: ['low', 'medium'] }

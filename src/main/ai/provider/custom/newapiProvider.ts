@@ -2,6 +2,7 @@
  * NewAPI Provider
  *
  * Multi-backend API gateway (One API / New API) that routes models by endpoint_type:
+ * - anthropic -> Anthropic SDK
  * - gemini -> Google SDK
  * - openai-response -> OpenAI Responses SDK
  * - openai / image-generation -> OpenAI Chat SDK
@@ -11,6 +12,7 @@
  *
  * The endpointType is set per-request via provider settings, based on the model's endpoint_type field.
  */
+import { AnthropicMessagesLanguageModel } from '@ai-sdk/anthropic/internal'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { GoogleGenerativeAILanguageModel } from '@ai-sdk/google/internal'
 import {
@@ -30,6 +32,7 @@ export const NEWAPI_PROVIDER_NAME = 'newapi' as const
 export type NewApiEndpointType =
   | 'openai'
   | 'openai-response'
+  | 'anthropic'
   | 'gemini'
   | 'image-generation'
   | 'jina-rerank'
@@ -69,6 +72,23 @@ export function createNewApi(options: NewApiProviderSettings = {}): NewApiProvid
 
   const url = ({ path }: { path: string; modelId: string }) => `${withoutTrailingSlash(baseURL)}${path}`
 
+  const createAnthropicModel = (modelId: string) => {
+    const headers = authHeaders()
+    return new AnthropicMessagesLanguageModel(modelId, {
+      provider: `${NEWAPI_PROVIDER_NAME}.anthropic`,
+      baseURL,
+      headers: () => ({ ...headers, 'x-api-key': resolveApiKey() }),
+      fetch: customFetch,
+      supportedUrls: () => ({ 'image/*': [/^https?:\/\/.*$/] }),
+      // NewAPI may route Claude models to Vertex/Bedrock backends, which reject the
+      // `structured-outputs-2025-11-13` beta header added by @ai-sdk/anthropic for
+      // claude-opus-4-6 / claude-sonnet-4-6 / claude-*-4-5 / claude-opus-4-1. Falling
+      // back to function-tool-based structured outputs keeps tool use (incl. MCP) working
+      // across all downstream backends. See issue #14375.
+      supportsNativeStructuredOutput: false
+    })
+  }
+
   const createGeminiModel = (modelId: string) => {
     const headers = authHeaders()
     return new GoogleGenerativeAILanguageModel(modelId, {
@@ -100,6 +120,8 @@ export function createNewApi(options: NewApiProviderSettings = {}): NewApiProvid
 
   const createChatModel = (modelId: string): LanguageModelV3 => {
     switch (endpointType) {
+      case 'anthropic':
+        return createAnthropicModel(modelId)
       case 'gemini':
         return createGeminiModel(modelId)
       case 'openai-response':

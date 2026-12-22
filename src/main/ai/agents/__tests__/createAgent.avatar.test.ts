@@ -38,7 +38,7 @@ const { createAgent } = await import('../createAgent')
 describe('Agent creation with a managed image', () => {
   const dbh = setupTestDatabase()
   const request = {
-    type: 'local' as const,
+    type: 'claude-code' as const,
     model: 'avatar-test::model' as const,
     name: 'Image draft',
     configuration: { avatar: '🤖' }

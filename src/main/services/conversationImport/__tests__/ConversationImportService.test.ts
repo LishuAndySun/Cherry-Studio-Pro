@@ -44,7 +44,7 @@ describe('local history atomic import', () => {
       .values([
         { id: 'pi', type: 'pi-durable', name: 'Same name', instructions: 'Keep these instructions', orderKey: 'a0' },
         { id: 'other', type: 'pi-durable', name: 'Same name', instructions: 'Other instructions', orderKey: 'a1' },
-        { id: 'claude', type: 'local', name: 'Claude target', instructions: '', orderKey: 'a2' }
+        { id: 'claude', type: 'claude-code', name: 'Claude target', instructions: '', orderKey: 'a2' }
       ])
       .run()
   })
@@ -836,7 +836,7 @@ describe('local history atomic import', () => {
   it('does not let a target change create an orphan workspace', async () => {
     await source()
     const p = await preview()
-    dbh.db.update(agentTable).set({ type: 'local' }).where(eq(agentTable.id, 'pi')).run()
+    dbh.db.update(agentTable).set({ type: 'claude-code' }).where(eq(agentTable.id, 'pi')).run()
     expect((await service.commit('window', p.previewId, [p.items[0].ref]))[0]).toMatchObject({
       status: 'failed',
       reason: 'target_changed'

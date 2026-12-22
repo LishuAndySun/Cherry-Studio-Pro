@@ -14,11 +14,11 @@ import {
   readDraftFileText
 } from './draftFiles'
 import { parseTomlOrThrow, CliConfigError, readValidatedTomlOrNull, requireReadFile } from './file'
-import { resolveSupportedEndpointType } from './resolvers'
+import { resolveClaudeBaseUrl, resolveSupportedEndpointType } from './resolvers'
 import { type CliConfigWriteFile, getCliConfigTargets } from './targets'
 import { cliProviderKeyName, stringValue } from './values'
 
-const ENDPOINTS: EndpointType[] = ['openai-responses', 'openai-chat-completions']
+const ENDPOINTS: EndpointType[] = ['anthropic-messages', 'openai-responses', 'openai-chat-completions']
 const API_KEY_ENV = 'CHERRY_VIBE_API_KEY'
 
 function entries(config: Record<string, any>, key: 'providers' | 'models'): Record<string, any>[] {
@@ -37,7 +37,7 @@ export const vibeAdapter: CliConfigAdapter = {
   providerBaseUrls: (provider) =>
     ENDPOINTS.flatMap((type) => {
       const url = provider.endpointConfigs?.[type]?.baseUrl
-      return url ? [formatApiHost(url)] : []
+      return url ? [type === 'anthropic-messages' ? resolveClaudeBaseUrl(provider) : formatApiHost(url)] : []
     }),
   sanitize: () => ({}),
   async buildDraft(args, { provider, apiKey, model, modelLabel, modelRecord }, reader) {
@@ -59,8 +59,16 @@ export const vibeAdapter: CliConfigAdapter = {
             {
               name,
               backend: 'generic',
-              api_style: endpoint === 'openai-responses' ? 'openai-responses' : 'openai',
-              api_base: formatApiHost(provider.endpointConfigs?.[endpoint]?.baseUrl),
+              api_style:
+                endpoint === 'anthropic-messages'
+                  ? 'anthropic'
+                  : endpoint === 'openai-responses'
+                    ? 'openai-responses'
+                    : 'openai',
+              api_base:
+                endpoint === 'anthropic-messages'
+                  ? resolveClaudeBaseUrl(provider)
+                  : formatApiHost(provider.endpointConfigs?.[endpoint]?.baseUrl),
               api_key_env_var: API_KEY_ENV,
               ...(provider.settings?.extraHeaders ? { extra_headers: provider.settings.extraHeaders } : {})
             }

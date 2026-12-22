@@ -4,11 +4,11 @@ import { formatApiHost } from '@shared/utils/api'
 import type { CliConfigAdapter } from './adapters'
 import { getDraftFile, makeDraftFile, readAndParseDraftFile, readConfigFilesForDraft } from './draftFiles'
 import { parseJsonOrThrow, CliConfigError, readValidatedJsonOrNull, renderJsonFile } from './file'
-import { resolveSupportedEndpointType } from './resolvers'
+import { resolveClaudeBaseUrl, resolveSupportedEndpointType } from './resolvers'
 import { getCliConfigTargets } from './targets'
 import { asRecord, stringValue } from './values'
 
-const ENDPOINTS: EndpointType[] = ['openai-responses', 'openai-chat-completions']
+const ENDPOINTS: EndpointType[] = ['anthropic-messages', 'openai-responses', 'openai-chat-completions']
 const LABEL_PREFIX = '[Cherry Studio] '
 
 function modelEntries(config: Record<string, any>): Record<string, any>[] {
@@ -27,12 +27,15 @@ export const factoryAdapter: CliConfigAdapter = {
   providerBaseUrls: (provider) =>
     ENDPOINTS.flatMap((type) => {
       const url = provider.endpointConfigs?.[type]?.baseUrl
-      return url ? [formatApiHost(url)] : []
+      return url ? [type === 'anthropic-messages' ? resolveClaudeBaseUrl(provider) : formatApiHost(url)] : []
     }),
   sanitize: () => ({}),
   async buildDraft(args, { provider, apiKey, model, modelLabel, modelRecord }, reader) {
     const endpoint = resolveSupportedEndpointType(provider, modelRecord?.endpointTypes, ENDPOINTS, ENDPOINTS[0])
-    const baseUrl = formatApiHost(provider.endpointConfigs?.[endpoint]?.baseUrl)
+    const baseUrl =
+      endpoint === 'anthropic-messages'
+        ? resolveClaudeBaseUrl(provider)
+        : formatApiHost(provider.endpointConfigs?.[endpoint]?.baseUrl)
     const read = await readConfigFilesForDraft(reader, this.targets, args.files)
     const settings = readAndParseDraftFile('factory-settings', parseJsonOrThrow, args.files, read)
     const retained = modelEntries(settings).filter((entry) => !managed(entry))
@@ -44,7 +47,12 @@ export const factoryAdapter: CliConfigAdapter = {
       displayName: `${LABEL_PREFIX}${modelLabel ?? model}`,
       baseUrl,
       apiKey,
-      provider: endpoint === 'openai-responses' ? 'openai' : 'generic-chat-completion-api',
+      provider:
+        endpoint === 'anthropic-messages'
+          ? 'anthropic'
+          : endpoint === 'openai-responses'
+            ? 'openai'
+            : 'generic-chat-completion-api',
       ...(modelRecord?.maxOutputTokens ? { maxOutputTokens: modelRecord.maxOutputTokens } : {}),
       ...(modelRecord?.maxInputTokens ? { maxContextLimit: modelRecord.maxInputTokens } : {})
     }

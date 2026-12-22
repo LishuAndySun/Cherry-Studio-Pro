@@ -108,7 +108,7 @@ describe('AgentChatContextProvider', () => {
     vi.clearAllMocks()
     runtimeDriverRegistry.clearForTest()
     runtimeDriverRegistry.register({
-      type: 'local',
+      type: 'claude-code',
       connect: vi.fn(),
       validateSession: mocks.runtimeValidateSession
     })
@@ -117,7 +117,7 @@ describe('AgentChatContextProvider', () => {
     mocks.getAgent.mockReturnValue({
       id: 'agent-1',
       name: 'My Agent',
-      type: 'local',
+      type: 'claude-code',
       model: 'anthropic::claude-sonnet',
       modelName: 'Claude Sonnet'
     })
@@ -222,7 +222,7 @@ describe('AgentChatContextProvider', () => {
     mocks.getAgent.mockReturnValue({
       id: 'agent-1',
       name: 'My Agent',
-      type: 'local',
+      type: 'claude-code',
       model: 'anthropic::claude-sonnet',
       modelName: 'Claude Sonnet',
       configuration: { avatar: '🌟' },
@@ -293,7 +293,7 @@ describe('AgentChatContextProvider', () => {
       sessionId: 'session-1',
       topicId: 'agent-session:session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       modelId: 'anthropic::claude-sonnet',
       reasoningEffort: 'default',
       serviceTier: 'standard',
@@ -440,7 +440,7 @@ describe('AgentChatContextProvider', () => {
     mocks.getAgent.mockReturnValue({
       id: 'agent-1',
       name: 'My Agent',
-      type: 'local',
+      type: 'claude-code',
       model: 'anthropic::claude-sonnet',
       modelName: 'Claude Sonnet',
       configuration: { reasoning_effort: 'high', service_tier: 'flex' }
@@ -460,7 +460,7 @@ describe('AgentChatContextProvider', () => {
     mocks.getAgent.mockReturnValue({
       id: 'agent-1',
       name: 'My Agent',
-      type: 'local',
+      type: 'claude-code',
       model: 'anthropic::claude-sonnet',
       modelName: 'Claude Sonnet',
       configuration: { reasoning_effort: 'high', service_tier: 'flex' }
@@ -503,7 +503,7 @@ describe('AgentChatContextProvider', () => {
     mocks.getAgent.mockReturnValue({
       id: 'agent-1',
       name: 'My Agent',
-      type: 'local',
+      type: 'claude-code',
       model: 'anthropic::claude-sonnet',
       modelName: 'Claude Sonnet',
       updatedAt: '2026-01-01T00:00:00.000Z'
@@ -520,7 +520,7 @@ describe('AgentChatContextProvider', () => {
       id: 'agent-1',
       updatedAt: '2026-01-01T00:00:00.000Z',
       model: 'anthropic::claude-sonnet',
-      type: 'local'
+      type: 'claude-code'
     })
   })
 
@@ -616,7 +616,7 @@ describe('AgentChatContextProvider', () => {
     })
     mocks.getAgent.mockReturnValue({
       id: 'agent-1',
-      type: 'local',
+      type: 'claude-code',
       model: 'anthropic::claude-sonnet',
       localRuntime: { presetId: 'openclaw', providerId: 'provider-openclaw', enabled: true, args: [], env: {} }
     })

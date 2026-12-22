@@ -28,7 +28,7 @@ const logger = loggerService.withContext('ProviderSettings:ConnectionCheck')
 export function useProviderConnectionCheck(providerId: string, credentialsState: ModelCheckCredentialsState) {
   const { provider, enableProvider } = useProvider(providerId)
   const { models } = useModels({ providerId }, { swrOptions: PROVIDER_SETTINGS_MODEL_SWR_OPTIONS })
-  const { apiHost } = useProviderEndpoints(provider)
+  const { apiHost, anthropicApiHost } = useProviderEndpoints(provider)
   const { i18n } = useTranslation()
   const { credentialChangeVersion, prepareCredentials } = credentialsState
   const [isSingleModelChecking, setIsSingleModelChecking] = useState(false)
@@ -39,7 +39,7 @@ export function useProviderConnectionCheck(providerId: string, credentialsState:
     () => ({ active: true }),
     // Each connection/credential scope owns the callbacks retained by its toasts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [providerId, apiHost, credentialChangeVersion]
+    [providerId, apiHost, anthropicApiHost, credentialChangeVersion]
   )
   useEffect(() => {
     feedbackScope.active = true
@@ -179,7 +179,7 @@ export function useProviderConnectionCheck(providerId: string, credentialsState:
     abortInFlightCheck()
     setIsSingleModelChecking(false)
     setSingleModelResult(null)
-  }, [abortInFlightCheck, apiHost, provider?.id])
+  }, [abortInFlightCheck, anthropicApiHost, apiHost, provider?.id])
 
   useEffect(() => {
     abortInFlightCheck()

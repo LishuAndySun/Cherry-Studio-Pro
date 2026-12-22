@@ -66,7 +66,7 @@ describe('heartbeat commands', () => {
       .values({
         id: 'a1',
         name: 'Test',
-        type: 'local',
+        type: 'claude-code',
         instructions: '',
         orderKey: 'a0',
         configuration: { heartbeat_enabled: true }

@@ -101,7 +101,7 @@ describe(`Agent lifecycle workspace persistence (${process.platform})`, () => {
     lifecycle = new AgentLifecycleService()
     dbh.db
       .insert(agentTable)
-      .values({ id: 'agent', name: 'Agent', type: 'local', instructions: '', orderKey: 'a0' })
+      .values({ id: 'agent', name: 'Agent', type: 'claude-code', instructions: '', orderKey: 'a0' })
       .run()
     for (const type of ['system', 'user'] as const) {
       const workspace = path.join(root, '2026-10-12', type)
@@ -240,7 +240,7 @@ describe(`Agent lifecycle workspace persistence (${process.platform})`, () => {
     async (type) => {
       dbh.db
         .insert(agentTable)
-        .values({ id: 'replacement', name: 'Replacement', type: 'local', instructions: '', orderKey: 'a1' })
+        .values({ id: 'replacement', name: 'Replacement', type: 'claude-code', instructions: '', orderKey: 'a1' })
         .run()
       const childId = createChild(type)
       agentSessionService.update(type, { agentId: 'replacement' })
@@ -438,7 +438,7 @@ describe(`Agent lifecycle workspace persistence (${process.platform})`, () => {
     await writeFile(path.join(nested, 'keep.txt'), 'created after archival')
     dbh.db
       .insert(agentTable)
-      .values({ id: 'other-agent', name: 'Other', type: 'local', instructions: '', orderKey: 'a1' })
+      .values({ id: 'other-agent', name: 'Other', type: 'claude-code', instructions: '', orderKey: 'a1' })
       .run()
     const workspace = await registerWorkspace(nested)
     const otherSession = agentSessionService.create({

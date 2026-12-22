@@ -40,6 +40,8 @@ export const moonshotServerTools: ProviderServerToolConfig[] = [
     id: 'web-search',
     modelScope: 'model-dependent',
     // The formula-backed delivery is implemented by the Moonshot OpenAI-compatible extension.
+    // The Anthropic mirror uses the Anthropic adapter and has no compatible Moonshot-native search
+    // contract yet, so advertising this capability there would route the wrong hosted-search tool.
     endpointTypes: ['openai-chat-completions'],
     modelIdPrefixes: ['kimi-k2', 'kimi-k3', 'kimi-latest'],
     vendors: ['kimi']
@@ -49,9 +51,12 @@ export const moonshotServerTools: ProviderServerToolConfig[] = [
 export const moonshotOverrides = [
   ...['kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed'].map<NonNullable<Provider['overrides']>[number]>((apiModelId) => ({
     apiModelId,
-    endpointTypes: ['openai-chat-completions'],
+    endpointTypes: ['openai-chat-completions', 'anthropic-messages'],
     reasoningContracts: {
-      'openai-chat-completions': { wire: K31_EFFORT_WIRE }
+      'openai-chat-completions': { wire: K31_EFFORT_WIRE },
+      'anthropic-messages': {
+        wire: modeWire('effort', { auto: EFFORT, effort: EFFORT }, { autoEffort: 'max' })
+      }
     }
   })),
   // Moonshot fixes temperature and top_p (0.95) for these models and rejects other
@@ -80,6 +85,7 @@ export default openaiCompatible({
   availableInEditions: ['global', 'cn'],
   baseUrl: 'https://api.moonshot.cn',
   reasoningFormat: moonshotReasoningFormat,
+  anthropic: 'https://api.moonshot.cn/anthropic',
   serverTools: moonshotServerTools,
   website: {
     apiKey: 'https://platform.moonshot.cn/console/api-keys',

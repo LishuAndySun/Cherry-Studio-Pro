@@ -137,7 +137,7 @@ describe('Agent stats', () => {
   const dbh = setupTestDatabase()
 
   function seedAgent(id: string) {
-    dbh.db.insert(agentTable).values({ id, type: 'local', name: id, instructions: '', orderKey: id }).run()
+    dbh.db.insert(agentTable).values({ id, type: 'claude-code', name: id, instructions: '', orderKey: id }).run()
   }
 
   function seedWorkspace() {

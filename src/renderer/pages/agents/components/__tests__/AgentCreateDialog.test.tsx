@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 const wizardValues = {
   avatar: '🤖',
   name: 'New',
-  agentType: 'local' as const,
+  agentType: 'claude-code' as const,
   permissionMode: 'auto' as const,
   modelId: 'p::m',
   description: 'desc',
@@ -53,7 +53,7 @@ describe('AgentCreateDialog', () => {
 
     await waitFor(() =>
       expect(mocks.createAgent).toHaveBeenCalledWith({
-        type: 'local',
+        type: 'claude-code',
         name: 'New',
         model: 'p::m',
         planModel: 'p::m',

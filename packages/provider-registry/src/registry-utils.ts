@@ -87,9 +87,10 @@ export function buildPersistedEndpointConfigs(
  * Default AI SDK adapter family per endpoint type. Used when the catalog
  * doesn't specify one and no more-specific signal (e.g. legacy provider type)
  * is available. The mapping is purely protocol-derived — any endpoint that
- * speaks the Google format uses the Google adapter by default.
+ * speaks anthropic-messages format needs the `anthropic` adapter, etc.
  */
 const ENDPOINT_TYPE_TO_DEFAULT_ADAPTER_FAMILY: Partial<Record<EndpointType, string>> = {
+  [ENDPOINT_TYPE.ANTHROPIC_MESSAGES]: 'anthropic',
   [ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT]: 'google',
   [ENDPOINT_TYPE.OLLAMA_CHAT]: 'ollama',
   [ENDPOINT_TYPE.OLLAMA_GENERATE]: 'ollama',
@@ -103,9 +104,9 @@ const ENDPOINT_TYPE_TO_DEFAULT_ADAPTER_FAMILY: Partial<Record<EndpointType, stri
  * write-time value; the runtime resolver only reads it.
  *
  *   1. Catalog `adapterFamily` wins when present (encodes vendor-specific
- *      relay routing like `aihubmix` on AiHubMix).
+ *      relay routing like `aihubmix` for anthropic-messages on AiHubMix).
  *   2. Otherwise, fall back to the endpoint-type default
- *      (`google-generate-content` → `google`, etc.).
+ *      (`anthropic-messages` → `anthropic`, etc.).
  *   3. Final fallback `openai-compatible` covers `openai-chat-completions`
  *      and any future openai-protocol endpoint without a more specific match.
  */

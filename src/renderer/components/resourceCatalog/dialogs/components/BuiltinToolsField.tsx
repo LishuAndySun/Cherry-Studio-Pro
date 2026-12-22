@@ -6,11 +6,29 @@ import { Button } from '@cherrystudio/ui'
 import { usePreference } from '@data/hooks/usePreference'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { BROWSER_TOOL_GROUP } from '@shared/ai/browserTools'
+import { CLAUDE_TOOL_CATEGORIES, type ClaudeToolCategory } from '@shared/ai/claudecode/toolRegistry'
 import { COMPUTER_USE_TOOL_GROUP } from '@shared/ai/computerUseTools'
 import type { AgentType } from '@shared/data/types/agent'
 
 import { getAgentBuiltinTools } from './builtinTools'
 import { CapabilityRow } from './CapabilityList'
+
+const CATEGORY_LABEL_KEYS: Record<ClaudeToolCategory, string> = {
+  file: 'library.config.agent.section.tools.category.file',
+  shell: 'library.config.agent.section.tools.category.shell',
+  search: 'library.config.agent.section.tools.category.search',
+  context: 'library.config.agent.section.tools.category.context',
+  orchestration: 'library.config.agent.section.tools.category.orchestration',
+  media: 'library.config.agent.section.tools.category.media'
+}
+const CATEGORY_LABEL_FALLBACKS: Record<ClaudeToolCategory, string> = {
+  file: 'File',
+  shell: 'Shell',
+  search: 'Search',
+  context: 'Context',
+  orchestration: 'Orchestration',
+  media: 'Media'
+}
 
 const toolIcon = <Wrench size={13} strokeWidth={1.5} className="text-muted-foreground" />
 
@@ -40,21 +58,18 @@ export function BuiltinToolsField({
 
   const sections = useMemo(() => {
     const tools = getAgentBuiltinTools(agentType, hasKnowledgeScope)
-    const categories = [...new Set(tools.map((tool) => tool.category))]
-    return categories
-      .map((category) => ({
-        category,
-        label: category[0]?.toUpperCase() + category.slice(1),
-        items: tools
-          .filter((tool) => tool.category === category)
-          .map((tool) => ({
-            id: tool.id,
-            name: t(tool.labelKey, tool.labelFallback ?? tool.id),
-            description: t(tool.descriptionKey, tool.descriptionFallback ?? ''),
-            icon: toolIcon
-          }))
-      }))
-      .filter((section) => section.items.length > 0)
+    return CLAUDE_TOOL_CATEGORIES.map((category) => ({
+      category,
+      label: t(CATEGORY_LABEL_KEYS[category], CATEGORY_LABEL_FALLBACKS[category]),
+      items: tools
+        .filter((tool) => tool.category === category)
+        .map((tool) => ({
+          id: tool.id,
+          name: t(tool.labelKey, tool.labelFallback ?? tool.id),
+          description: t(tool.descriptionKey, tool.descriptionFallback ?? ''),
+          icon: toolIcon
+        }))
+    })).filter((section) => section.items.length > 0)
   }, [agentType, hasKnowledgeScope, t])
 
   const groups = [

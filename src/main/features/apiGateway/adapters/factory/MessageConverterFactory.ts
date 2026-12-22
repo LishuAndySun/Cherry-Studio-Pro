@@ -5,7 +5,10 @@
  * Uses generics for type-safe converter creation.
  */
 
+import type { MessageCreateParams } from '@anthropic-ai/sdk/resources/messages'
+
 import type { ReasoningCacheReaders } from '../../reasoningCache'
+import { AnthropicMessageConverter } from '../converters/AnthropicMessageConverter'
 import { type GeminiGenerateContentRequest, GeminiMessageConverter } from '../converters/GeminiMessageConverter'
 import { type ExtendedChatCompletionCreateParams, OpenAiMessageConverter } from '../converters/OpenAiMessageConverter'
 import {
@@ -19,6 +22,7 @@ import type { IMessageConverter, InputFormat } from '../interfaces'
  */
 export type InputParamsMap = {
   openai: ExtendedChatCompletionCreateParams
+  anthropic: MessageCreateParams
   'openai-responses': ResponsesCreateParams
   gemini: GeminiGenerateContentRequest
 }
@@ -30,7 +34,7 @@ export type InputParamsMap = {
  *
  * @example
  * ```typescript
- * const converter = MessageConverterFactory.create('openai', {
+ * const converter = MessageConverterFactory.create('anthropic', {
  *   googleReasoningCache,
  *   openRouterReasoningCache
  * })
@@ -43,15 +47,14 @@ export class MessageConverterFactory {
   /**
    * Create a message converter for the specified input format
    *
-   * @param format - A supported input format.
+   * @param format - The input format ('openai' | 'anthropic')
    * @param options - Optional converter options
    * @returns A typed message converter instance
    */
   static create<T extends InputFormat>(
     format: T,
-    _options: ReasoningCacheReaders = {}
+    options: ReasoningCacheReaders = {}
   ): IMessageConverter<InputParamsMap[T]> {
-    void _options
     if (format === 'openai') {
       return new OpenAiMessageConverter() as IMessageConverter<InputParamsMap[T]>
     }
@@ -61,7 +64,7 @@ export class MessageConverterFactory {
     if (format === 'gemini') {
       return new GeminiMessageConverter() as IMessageConverter<InputParamsMap[T]>
     }
-    throw new Error('Unsupported input format')
+    return new AnthropicMessageConverter(options) as IMessageConverter<InputParamsMap[T]>
   }
 }
 

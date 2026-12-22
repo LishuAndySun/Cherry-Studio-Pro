@@ -53,7 +53,7 @@ describe('Agent Session archive persistence', () => {
 
     await dbh.db.insert(agentTable).values({
       id: AGENT_ID,
-      type: 'local',
+      type: 'claude-code',
       name: 'Archive persistence Agent',
       instructions: 'Test instructions',
       orderKey: 'a0'

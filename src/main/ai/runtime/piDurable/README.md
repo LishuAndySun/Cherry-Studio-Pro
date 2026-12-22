@@ -12,7 +12,7 @@ the backend model registry and are restored before native execution resumes. Eac
 request options and usage callbacks even when their Cherry Provider is the same.
 For roots and children, the gateway binding (`gatewayModelBinding.ts`) relays typed
 transport failures from Cherry's AI execution layer (using `ProviderConfig`-compatible protocols:
-`openai-completions`, `openai-responses`, and `google-generative-ai` over in-process
+`anthropic-messages`, `openai-completions`, `openai-responses`, and `google-generative-ai` over in-process
 object transports, while recording the serving route so signed thinking blocks survive reopening and
 foreign history strips stale replay state). That layer sets the retry budget and delay for
 resets and interruptions, and keeps planning attempts while the network is explicitly offline or

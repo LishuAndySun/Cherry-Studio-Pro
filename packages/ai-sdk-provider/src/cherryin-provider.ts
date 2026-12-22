@@ -1,3 +1,4 @@
+import { AnthropicMessagesLanguageModel } from '@ai-sdk/anthropic/internal'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { GoogleGenerativeAILanguageModel } from '@ai-sdk/google/internal'
 import type { OpenAIProviderSettings } from '@ai-sdk/openai'
@@ -15,6 +16,7 @@ import {
   type ImageModelV3,
   type JSONValue,
   type LanguageModelV3,
+  type LanguageModelV3CallOptions,
   type ProviderV3,
   type RerankingModelV3,
   type SpeechModelV3,
@@ -27,8 +29,10 @@ import { applyReasoningModelMaxTokensConversion } from './reasoningModelTransfor
 
 export const CHERRYIN_PROVIDER_NAME = 'cherryin' as const
 export const DEFAULT_CHERRYIN_BASE_URL = 'https://open.cherryin.net/v1'
+export const DEFAULT_CHERRYIN_ANTHROPIC_BASE_URL = 'https://open.cherryin.net/v1'
 export const DEFAULT_CHERRYIN_GEMINI_BASE_URL = 'https://open.cherryin.net/v1beta/models'
 
+const ANTHROPIC_PREFIX = /^anthropic\//i
 const GEMINI_PREFIX = /^google\//i
 // const GEMINI_EXCLUDED_SUFFIXES = ['-nothink', '-search']
 
@@ -54,6 +58,12 @@ export interface CherryInProviderSettings {
    */
   baseURL?: string
   /**
+   * Base URL for Anthropic-compatible endpoints.
+   *
+   * Defaults to `https://open.cherryin.net/anthropic`.
+   */
+  anthropicBaseURL?: string
+  /**
    * Base URL for Gemini-compatible endpoints.
    *
    * Defaults to `https://open.cherryin.net/gemini/v1beta`.
@@ -67,7 +77,14 @@ export interface CherryInProviderSettings {
    * Optional endpoint type to distinguish different endpoint behaviors.
    * "image-generation" is also openai endpoint, but specifically for image generation.
    */
-  endpointType?: 'openai' | 'openai-response' | 'gemini' | 'image-generation' | 'jina-rerank' | 'embedding'
+  endpointType?:
+    | 'openai'
+    | 'openai-response'
+    | 'anthropic'
+    | 'gemini'
+    | 'image-generation'
+    | 'jina-rerank'
+    | 'embedding'
 }
 
 export interface CherryInProvider extends ProviderV3 {
@@ -94,6 +111,7 @@ const resolveApiKey = (options: CherryInProviderSettings): string =>
     description: 'CherryIN'
   })
 
+const isAnthropicModel = (modelId: string) => ANTHROPIC_PREFIX.test(modelId)
 const isGeminiModel = (modelId: string) => GEMINI_PREFIX.test(modelId)
 const isQwenImageModel = (modelId: string) => {
   const normalized = modelId.toLowerCase()
@@ -231,9 +249,62 @@ const createAuthHeadersGetter = (options: CherryInProviderSettings): (() => Reco
   })
 }
 
+// CherryIN's Anthropic upstream rejects input_examples (#21994).
+function omitToolInputExamples(options: LanguageModelV3CallOptions): LanguageModelV3CallOptions {
+  if (!options.tools?.some((tool) => tool.type === 'function' && tool.inputExamples != null)) return options
+
+  return {
+    ...options,
+    tools: options.tools.map((tool) => {
+      if (tool.type !== 'function' || tool.inputExamples == null) return tool
+      const { inputExamples, ...rest } = tool
+      void inputExamples
+      return rest
+    })
+  }
+}
+
+class CherryInAnthropicMessagesLanguageModel extends AnthropicMessagesLanguageModel {
+  private prepareOptions(options: LanguageModelV3CallOptions): LanguageModelV3CallOptions {
+    const prepared = omitToolInputExamples(options)
+    if (!/^(?:anthropic\/)?claude-sonnet-4[.-]5(?:-\d{8})?$/i.test(this.modelId)) return prepared
+
+    // CherryIN's Bedrock route for Sonnet 4.5 rejects the per-tool wire field.
+    return {
+      ...prepared,
+      providerOptions: {
+        ...prepared.providerOptions,
+        [CHERRYIN_PROVIDER_NAME]: {
+          ...prepared.providerOptions?.[CHERRYIN_PROVIDER_NAME],
+          toolStreaming: false
+        }
+      },
+      tools: prepared.tools?.map((tool) => {
+        if (tool.type !== 'function' || tool.providerOptions?.anthropic?.eagerInputStreaming !== true) return tool
+        return {
+          ...tool,
+          providerOptions: {
+            ...tool.providerOptions,
+            anthropic: { ...tool.providerOptions.anthropic, eagerInputStreaming: false }
+          }
+        }
+      })
+    }
+  }
+
+  override doGenerate(options: LanguageModelV3CallOptions) {
+    return super.doGenerate(this.prepareOptions(options))
+  }
+
+  override doStream(options: LanguageModelV3CallOptions) {
+    return super.doStream(this.prepareOptions(options))
+  }
+}
+
 export const createCherryIn = (options: CherryInProviderSettings = {}): CherryInProvider => {
   const {
     baseURL = DEFAULT_CHERRYIN_BASE_URL,
+    anthropicBaseURL = DEFAULT_CHERRYIN_ANTHROPIC_BASE_URL,
     geminiBaseURL = DEFAULT_CHERRYIN_GEMINI_BASE_URL,
     fetch,
     endpointType
@@ -243,6 +314,25 @@ export const createCherryIn = (options: CherryInProviderSettings = {}): CherryIn
   const getAuthHeaders = createAuthHeadersGetter(options)
 
   const url = ({ path }: { path: string; modelId: string }) => `${withoutTrailingSlash(baseURL)}${path}`
+
+  const createAnthropicModel = (modelId: string) =>
+    new CherryInAnthropicMessagesLanguageModel(modelId, {
+      provider: `${CHERRYIN_PROVIDER_NAME}.anthropic`,
+      baseURL: anthropicBaseURL,
+      supportsStrictTools: false,
+      headers: () => {
+        const headers = getJsonHeaders()
+        const apiKey = toBearerToken(headers.Authorization)
+        return {
+          ...headers,
+          'x-api-key': apiKey
+        }
+      },
+      fetch,
+      supportedUrls: () => ({
+        'image/*': [/^https?:\/\/.*$/]
+      })
+    })
 
   const createGeminiModel = (modelId: string) =>
     new GoogleGenerativeAILanguageModel(modelId, {
@@ -273,6 +363,9 @@ export const createCherryIn = (options: CherryInProviderSettings = {}): CherryIn
     })
 
   const createChatModelByModelId = (modelId: string, settings: OpenAIProviderSettings = {}) => {
+    if (isAnthropicModel(modelId)) {
+      return createAnthropicModel(modelId)
+    }
     if (isGeminiModel(modelId)) {
       return createGeminiModel(modelId)
     }
@@ -290,6 +383,8 @@ export const createCherryIn = (options: CherryInProviderSettings = {}): CherryIn
   const createChatModel = (modelId: string, settings: OpenAIProviderSettings = {}) => {
     if (!endpointType) return createChatModelByModelId(modelId, settings)
     switch (endpointType) {
+      case 'anthropic':
+        return createAnthropicModel(modelId)
       case 'gemini':
         return createGeminiModel(modelId)
       case 'openai':

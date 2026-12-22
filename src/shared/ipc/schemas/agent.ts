@@ -45,6 +45,7 @@ export const AgentSystemPromptDraftSchema = z.strictObject({
   agentId: z.string().min(1).max(200).optional(),
   sessionId: z.string().min(1).max(200).optional(),
   agentType: AgentTypeSchema.optional(),
+  claudeCodeNativePromptEnabled: z.boolean().optional(),
   instructions: z.string(),
   /** As `configuration.language`: a label, `null` for none, absent to follow the global setting. */
   language: z.string().nullable().optional(),

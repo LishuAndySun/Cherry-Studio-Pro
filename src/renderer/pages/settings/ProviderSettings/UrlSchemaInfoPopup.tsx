@@ -89,6 +89,9 @@ function resolveTransportHost(baseUrl: string, endpointType: EndpointType): stri
 /** Endpoint the deep-link import hook writes the imported base URL to for this type. */
 function importEndpointType(type?: ProviderType): EndpointType {
   switch (type) {
+    case 'anthropic':
+    case 'vertex-anthropic':
+      return ENDPOINT_TYPE.ANTHROPIC_MESSAGES
     case 'openai-response':
       return ENDPOINT_TYPE.OPENAI_RESPONSES
     case 'gemini':

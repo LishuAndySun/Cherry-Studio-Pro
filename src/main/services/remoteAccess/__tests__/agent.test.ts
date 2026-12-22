@@ -362,7 +362,7 @@ describe('remote agent access', () => {
     await service._doInit()
     await dbh.db.insert(agentTable).values({
       id: 'agent-1',
-      type: 'local',
+      type: 'claude-code',
       name: 'Agent',
       instructions: '',
       model: null,
@@ -1572,7 +1572,7 @@ describe('remote agent access', () => {
           agentId: 'agent-1',
           parentMessageId: capturedParentId,
           agentUpdatedAt: new Date().toISOString(),
-          agentType: 'local',
+          agentType: 'claude-code',
           agentName: 'Agent',
           agentDefaultModel: null,
           uniqueModelId: 'revision-provider::model',
@@ -1667,7 +1667,7 @@ describe('remote agent access', () => {
         agentId: 'agent-1',
         parentMessageId: agentSessionMessageService.captureHead(sessionId),
         agentUpdatedAt: new Date().toISOString(),
-        agentType: 'local',
+        agentType: 'claude-code',
         agentName: 'Agent',
         agentDefaultModel: null,
         uniqueModelId: 'reservation-provider::model',

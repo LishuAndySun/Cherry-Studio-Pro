@@ -42,7 +42,7 @@ Cherry Studio AI Core 是一个基于 Vercel AI SDK 的统一 AI Provider 接口
 - 🔄 动态导入支持
 - 🛠️ TypeScript 支持
 - 📦 强大的插件系统
-- 🌍 内置webSearch(Openai,Google,xAI)
+- 🌍 内置webSearch(Openai,Google,Anthropic,xAI)
 - 🎯 多种使用模式（函数式/实例式/静态工厂）
 - 🔌 可扩展的 Provider 注册系统
 - 🧩 完整的中间件支持
@@ -55,6 +55,7 @@ Cherry Studio AI Core 是一个基于 Vercel AI SDK 的统一 AI Provider 接口
 **核心 Providers（内置支持）:**
 
 - OpenAI
+- Anthropic
 - Google Generative AI
 - OpenAI-Compatible
 - xAI (Grok)
@@ -93,7 +94,7 @@ module.exports = config
 还需要安装你要使用的 AI SDK provider:
 
 ```bash
-npm install @ai-sdk/openai @ai-sdk/google
+npm install @ai-sdk/openai @ai-sdk/anthropic @ai-sdk/google
 ```
 
 ## 使用示例
@@ -142,6 +143,7 @@ import { AiCore } from '@cherrystudio/ai-core'
 
 // 支持多种 AI providers
 const openaiExecutor = AiCore.create('openai', { apiKey: 'openai-key' })
+const anthropicExecutor = AiCore.create('anthropic', { apiKey: 'anthropic-key' })
 const googleExecutor = AiCore.create('google', { apiKey: 'google-key' })
 const xaiExecutor = AiCore.create('xai', { apiKey: 'xai-key' })
 ```
@@ -195,6 +197,7 @@ const executor = AiCore.create('openai', { apiKey: 'your-key' }, [
     openai: {
       /* OpenAI 搜索配置 */
     },
+    anthropic: { maxUses: 5 },
     google: {
       /* Google 搜索配置 */
     },
@@ -281,12 +284,12 @@ const executor = AiCore.create('openai', { apiKey: 'your-key' }, [customPlugin])
 import { createClient } from '@cherrystudio/ai-core'
 import { createProviderRegistry } from 'ai'
 import { createOpenAI } from '@ai-sdk/openai'
-import { google } from '@ai-sdk/google'
+import { anthropic } from '@ai-sdk/anthropic'
 
 // 1. 创建 AI SDK 原生注册表
 export const registry = createProviderRegistry({
   // register provider with prefix and default setup:
-  google,
+  anthropic,
 
   // register provider with prefix and custom setup:
   openai: createOpenAI({
@@ -318,7 +321,7 @@ await client.generateObject({
 })
 
 await client.streamObject({
-  model: registry.languageModel('google:gemini-2.5-flash'),
+  model: registry.languageModel('anthropic:claude-3-opus-20240229'),
   schema: z.object({ items: z.array(z.string()) }),
   messages: [{ role: 'user', content: 'Generate a list' }]
 })
@@ -332,7 +335,7 @@ await client.streamObject({
 import { PluginEnabledAiClient } from '@cherrystudio/ai-core'
 import { createProviderRegistry } from 'ai'
 import { createOpenAI } from '@ai-sdk/openai'
-import { google } from '@ai-sdk/google'
+import { anthropic } from '@ai-sdk/anthropic'
 
 // 1. 创建带插件的客户端
 const client = PluginEnabledAiClient.create(
@@ -346,7 +349,7 @@ const client = PluginEnabledAiClient.create(
 // 2. 创建自定义注册表
 const registry = createProviderRegistry({
   openai: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-  google
+  anthropic: anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 })
 
 // 3. 方式1：使用内建逻辑 + 完整插件系统
@@ -356,8 +359,8 @@ await client.streamText('gpt-4', {
 
 // 4. 方式2：使用自定义注册表 + 有限插件支持
 await client.streamText({
-  model: registry.languageModel('google:gemini-2.5-flash'),
-  messages: [{ role: 'user', content: 'Hello from Gemini!' }]
+  model: registry.languageModel('anthropic:claude-3-opus-20240229'),
+  messages: [{ role: 'user', content: 'Hello from Claude!' }]
 })
 
 // 5. 支持的方法

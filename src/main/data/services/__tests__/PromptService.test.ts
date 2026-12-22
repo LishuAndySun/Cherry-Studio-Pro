@@ -42,7 +42,7 @@ describe('PromptService', () => {
   async function seedAgent() {
     await dbh.db.insert(agentTable).values({
       id: AGENT_ID,
-      type: 'local',
+      type: 'claude-code',
       name: 'Agent',
       instructions: 'Help',
       orderKey: 'a0'

@@ -18,6 +18,12 @@ const webSearchModelPrefixes = [
   'qwen-turbo',
   'qwq-plus',
   'qwen-plus-character',
+  'claude-opus-4',
+  'claude-sonnet-4',
+  'claude-haiku-4',
+  'claude-3-5-haiku',
+  'claude-3-5-sonnet',
+  'claude-3-7-sonnet',
   'deepseek-v4-pro',
   'deepseek-v4-flash',
   'deepseek-v3-2',
@@ -74,6 +80,18 @@ const thinkingBudgetWire: ReasoningWireProfile = {
   }
 }
 
+// Poe's Responses emulation breaks Claude streams, so official bots prefer Anthropic.
+// The 4.5 line uses budget thinking; later models use effort controls.
+const claudeModels: { apiModelId: string; modelId: string }[] = [
+  { apiModelId: 'Claude-Opus-4.8', modelId: 'claude-opus-4-8' },
+  { apiModelId: 'Claude-Opus-4.7', modelId: 'claude-opus-4-7' },
+  { apiModelId: 'Claude-Opus-4.6', modelId: 'claude-opus-4-6' },
+  { apiModelId: 'Claude-Sonnet-4.6', modelId: 'claude-sonnet-4-6' },
+  { apiModelId: 'claude-opus-4.5', modelId: 'claude-opus-4-5' },
+  { apiModelId: 'claude-sonnet-4.5', modelId: 'claude-sonnet-4-5' },
+  { apiModelId: 'claude-haiku-4.5', modelId: 'claude-haiku-4-5' }
+]
+
 export default defineProvider({
   id: 'poe',
   name: 'Poe',
@@ -92,6 +110,10 @@ export default defineProvider({
       // stay fail-closed until their custom parameter contract is known.
       reasoningFormat: { type: 'openai-chat', wire: { disabled: true } },
       dialect: { developerRole: false }
+    },
+    'anthropic-messages': {
+      adapterFamily: 'anthropic',
+      baseUrl: 'https://api.poe.com'
     }
   },
   metadata: {
@@ -125,6 +147,14 @@ export default defineProvider({
       reasoningContracts: {
         'openai-chat-completions': { wire: thinkingBudgetWire }
       }
-    }
+    },
+    ...claudeModels.map(({ apiModelId, modelId }) => ({
+      apiModelId,
+      modelId,
+      endpointTypes: ['anthropic-messages' as const, 'openai-chat-completions' as const],
+      reasoningContracts: {
+        'openai-chat-completions': { wire: thinkingBudgetWire }
+      }
+    }))
   ]
 })

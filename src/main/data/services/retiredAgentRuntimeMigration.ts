@@ -16,10 +16,10 @@ export function queueRetiredAgentRuntimeMigration(db: DbType): void {
       const agents = tx
         .select()
         .from(agentTable)
-        .where(inArray(agentTable.type, ['dsh', 'pi', 'claude-code', 'cherry-claw']))
+        .where(inArray(agentTable.type, ['dsh', 'pi']))
         .all()
       for (const agent of agents) {
-        if (agent.type === 'dsh' || agent.type === 'claude-code' || agent.type === 'cherry-claw') {
+        if (agent.type === 'dsh') {
           const configuration = { ...agent.configuration }
           if (configuration.permission_mode === 'plan') configuration.permission_mode = 'default'
           const disabledTools = [
@@ -30,11 +30,7 @@ export function queueRetiredAgentRuntimeMigration(db: DbType): void {
                 if (PI_FILE_SHELL_TOOLS.has(nativeName)) return [nativeName]
                 if (nativeName === 'read_image') return ['read']
                 if (nativeName === 'pwsh') return ['bash']
-                return name.startsWith('mcp__') && agent.type === 'dsh'
-                  ? [`${LEGACY_DSH_TOOL_PREFIX}${name}`]
-                  : agent.type === 'dsh'
-                    ? []
-                    : [name]
+                return name.startsWith('mcp__') ? [`${LEGACY_DSH_TOOL_PREFIX}${name}`] : []
               })
             )
           ]

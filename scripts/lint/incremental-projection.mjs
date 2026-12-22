@@ -101,6 +101,12 @@ export const overrides = [
     }
   },
   {
+    files: ['packages/agent-runtime-claude-code/src/observation.ts'],
+    rules: {
+      'incremental-projection/addressed-writes': ['error', ['publish']]
+    }
+  },
+  {
     files: ['src/main/ai/agentSession/ThreadMessageProjection.ts'],
     rules: {
       'incremental-projection/addressed-writes': ['error', ['stageParts']]
@@ -110,6 +116,12 @@ export const overrides = [
     files: ['src/main/ai/streamManager/TopicMessageProjection.ts'],
     rules: {
       'incremental-projection/addressed-writes': ['error', ['relayAgentPart']]
+    }
+  },
+  {
+    files: ['packages/agent-runtime-claude-code/src/projection.ts'],
+    rules: {
+      'incremental-projection/addressed-writes': ['error', ['partial', 'applyResult', 'deny', 'spawnCall']]
     }
   },
   {

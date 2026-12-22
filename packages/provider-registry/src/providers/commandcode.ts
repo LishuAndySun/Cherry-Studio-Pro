@@ -6,6 +6,10 @@ export default defineProvider({
   availableInEditions: ['global'],
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
+    'anthropic-messages': {
+      adapterFamily: 'anthropic',
+      baseUrl: 'https://api.commandcode.ai/provider/v1'
+    },
     'openai-chat-completions': {
       adapterFamily: 'openai-compatible',
       baseUrl: 'https://api.commandcode.ai/provider/v1',

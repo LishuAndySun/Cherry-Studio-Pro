@@ -40,7 +40,7 @@ describe('session_rename persisted contract', () => {
       .values(
         ['rename-owner', 'rename-other'].map((id) => ({
           id,
-          type: 'local' as const,
+          type: 'claude-code' as const,
           name: id,
           instructions: '',
           orderKey: id

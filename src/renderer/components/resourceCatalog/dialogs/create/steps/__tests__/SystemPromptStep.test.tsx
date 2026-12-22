@@ -111,7 +111,7 @@ function Harness({
       avatar: '💬',
       name,
       description: '',
-      agentType: 'local',
+      agentType: 'claude-code',
       permissionMode: 'default',
       modelId,
       prompt,

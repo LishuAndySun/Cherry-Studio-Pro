@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer, type ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -14,11 +15,14 @@ import { isLivePartInput, runtimeId, ThreadFeed } from '@cherrystudio/agent-runt
 import { createAcpRuntime, type AcpThreadHandle } from '../src/v1'
 import { confirmed } from './fixture'
 
-export type NativeHarness = 'gemini'
-const versions = { gemini: '0.67.0' }
+export type NativeHarness = 'claude' | 'gemini'
+const versions = { claude: '0.101.0', gemini: '0.67.0' }
 
 function reply(res: ServerResponse, harness: NativeHarness, model: string) {
+  let index = 0
   let started = false
+  const send = (type: string, value: object) =>
+    res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`)
   const google = (parts: object[], finish = false) =>
     res.write(
       `data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts }, ...(finish && { finishReason: 'STOP' }), index: 0 }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, totalTokenCount: 15 }, modelVersion: model })}\n\n`
@@ -27,19 +31,59 @@ function reply(res: ServerResponse, harness: NativeHarness, model: string) {
     if (started) return
     started = true
     res.writeHead(200, { 'Content-Type': 'text/event-stream', Connection: 'close' })
+    if (harness === 'claude')
+      send('message_start', {
+        message: {
+          id: `msg_${randomUUID()}`,
+          type: 'message',
+          role: 'assistant',
+          model,
+          content: [],
+          stop_reason: null,
+          stop_sequence: null,
+          usage: { input_tokens: 10, output_tokens: 0 }
+        }
+      })
   }
   return {
     text(text: string) {
       start()
-      google([{ text }])
+      if (harness === 'gemini') google([{ text }])
+      else {
+        send('content_block_start', { index, content_block: { type: 'text', text: '' } })
+        send('content_block_delta', { index, delta: { type: 'text_delta', text } })
+        send('content_block_stop', { index: index++ })
+      }
     },
     tool(file: string) {
       start()
-      google([{ functionCall: { name: 'write_file', args: { file_path: file, content: 'native tool evidence' } } }])
+      if (harness === 'gemini')
+        google([{ functionCall: { name: 'write_file', args: { file_path: file, content: 'native tool evidence' } } }])
+      else {
+        send('content_block_start', {
+          index,
+          content_block: { type: 'tool_use', id: `tool_${randomUUID()}`, name: 'Write', input: {} }
+        })
+        send('content_block_delta', {
+          index,
+          delta: {
+            type: 'input_json_delta',
+            partial_json: JSON.stringify({ file_path: file, content: 'native tool evidence' })
+          }
+        })
+        send('content_block_stop', { index: index++ })
+      }
     },
-    end() {
+    end(tool = false) {
       start()
-      google([], true)
+      if (harness === 'gemini') google([], true)
+      else {
+        send('message_delta', {
+          delta: { stop_reason: tool ? 'tool_use' : 'end_turn', stop_sequence: null },
+          usage: { output_tokens: 5 }
+        })
+        send('message_stop', {})
+      }
       res.end()
     }
   }
@@ -81,7 +125,11 @@ export async function nativeFixture(harness: NativeHarness, executable: string) 
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ totalTokens: 10 }))
         return
       }
-      if (req.url?.includes('generateContent') || req.url?.includes('streamGenerateContent')) {
+      if (
+        req.url?.includes('/messages') ||
+        req.url?.includes('generateContent') ||
+        req.url?.includes('streamGenerateContent')
+      ) {
         const body: unknown = JSON.parse(Buffer.concat(bytes).toString())
         const model = z.object({ model: z.string().optional() }).passthrough().parse(body).model ?? 'gemini-2.5-flash'
         const details = z
@@ -101,7 +149,14 @@ export async function nativeFixture(harness: NativeHarness, executable: string) 
           last: JSON.stringify(details.messages?.at(-1))?.slice(0, 500)
         })
         const response = reply(res, harness, model)
-        requests.push({ body, response })
+        if (
+          harness === 'claude' &&
+          (!JSON.stringify(body).includes('ACP native') ||
+            JSON.stringify(details.system).includes('You are naming a coding session'))
+        ) {
+          response.text('Fixture probe')
+          response.end()
+        } else requests.push({ body, response })
       } else res.writeHead(404).end('{}')
     })().catch((error: unknown) => {
       errors.push(error)
@@ -118,7 +173,12 @@ export async function nativeFixture(harness: NativeHarness, executable: string) 
   let stderr = ''
   const configuration = {
     cwd,
-    mcpServers: []
+    mcpServers: [],
+    ...(harness === 'claude' && {
+      _meta: {
+        claudeCode: { options: { settingSources: [], model: 'claude-sonnet-4-6', tools: ['Write'], maxTurns: 4 } }
+      }
+    })
   }
   const runtime = () => {
     const result = createAcpRuntime({
@@ -133,7 +193,7 @@ export async function nativeFixture(harness: NativeHarness, executable: string) 
         }
       },
       connect: async () => {
-        const child = spawn(process.execPath, [executable, '--acp'], {
+        const child = spawn(process.execPath, [executable, ...(harness === 'gemini' ? ['--acp'] : [])], {
           cwd,
           detached: true,
           stdio: ['pipe', 'pipe', 'pipe'],
@@ -142,6 +202,10 @@ export async function nativeFixture(harness: NativeHarness, executable: string) 
             TMPDIR: tmpdir(),
             HOME: directory,
             XDG_CONFIG_HOME: config,
+            CLAUDE_CONFIG_DIR: config,
+            ANTHROPIC_API_KEY: 'local-acp-fixture',
+            ANTHROPIC_BASE_URL: endpoint,
+            CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
             GEMINI_API_KEY: 'local-acp-fixture',
             GOOGLE_GEMINI_BASE_URL: endpoint,
             NO_COLOR: '1'

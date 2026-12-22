@@ -3,11 +3,12 @@
  *
  * Normalizes reasoning controls from each gateway input dialect, then routes
  * them through the same descriptor-driven builders as Cherry's native chat
- * path. Native Gemini requests keep a lossless fast path when
+ * path. Native Anthropic and Gemini requests keep a lossless fast path when
  * the target speaks the same dialect.
  */
 
 import type { ProviderOptions } from '@ai-sdk/provider-utils'
+import type { MessageCreateParams } from '@anthropic-ai/sdk/resources/messages'
 
 import type { ReasoningEffort } from '@cherrystudio/openai/resources'
 import { projectRuntimeReasoning, providerRegistryService } from '@data/services/ProviderRegistryService'
@@ -28,6 +29,7 @@ export type { ReasoningEffort }
 
 type GatewayReasoningEffort = ReasoningEffortOption
 type GeminiThinkingConfig = { includeThoughts?: boolean; thinkingBudget?: number; thinkingLevel?: string }
+type AnthropicThinkingConfig = NonNullable<MessageCreateParams['thinking']>
 
 function resolveProviderReasoningContext(
   provider: Provider,
@@ -68,6 +70,69 @@ function buildProviderOptions(
   }) as ProviderOptions
 }
 
+/** Emit a native effort only when the resolved wire carries an effort field, projected through the descriptor pipeline. */
+function resolveNativeAnthropicEffort(
+  context: ProviderReasoningContext,
+  effort: GatewayReasoningEffort | null | undefined,
+  maxTokens?: number
+): GatewayReasoningEffort | undefined {
+  if (effort == null || effort === 'default') return undefined
+  const invocation = resolveReasoningInvocation({
+    selection: effort,
+    model: context.invocationModel,
+    profile: context.reasoningProfile.wire,
+    maxTokens
+  })
+  const emission = invocation.emissions.find((candidate) => candidate.target === 'effort')
+  return typeof emission?.value === 'string' ? (emission.value as GatewayReasoningEffort) : undefined
+}
+
+function canPassThroughAnthropicReasoning(
+  context: ProviderReasoningContext,
+  config: AnthropicThinkingConfig | undefined
+): boolean {
+  if (context.providerOptionsKey !== 'anthropic' || !config) return context.providerOptionsKey === 'anthropic'
+
+  const matchesThinkingType = (mode: 'off' | 'auto' | 'effort') =>
+    context.reasoningProfile.wire[mode]?.operations.some(
+      (operation) =>
+        operation.target === 'thinking.type' &&
+        operation.value.source === 'literal' &&
+        operation.value.value === config.type
+    ) ?? false
+
+  if (config.type === 'enabled') {
+    return (
+      matchesThinkingType('effort') &&
+      context.reasoningProfile.wire.effort?.operations.some(
+        (operation) => operation.target === 'thinking.budgetTokens' && operation.value.source === 'budget'
+      ) === true
+    )
+  }
+  return matchesThinkingType('off') || matchesThinkingType('auto') || matchesThinkingType('effort')
+}
+
+/** Keep Anthropic-native thinking envelopes byte-for-byte equivalent; effort arrives pre-projected. */
+function passThroughAnthropicReasoning(
+  config: AnthropicThinkingConfig | undefined,
+  effort: GatewayReasoningEffort | null | undefined
+): ProviderOptions | undefined {
+  if (!config && effort == null) return undefined
+  return {
+    anthropic: {
+      ...(config
+        ? {
+            thinking:
+              config.type === 'enabled'
+                ? { type: 'enabled', budgetTokens: config.budget_tokens }
+                : { type: config.type }
+          }
+        : {}),
+      ...(effort != null ? { effort } : {})
+    }
+  }
+}
+
 /** Keep Gemini sentinels and optional fields exactly as supplied. */
 function passThroughGeminiThinking(thinkingConfig: GeminiThinkingConfig): ProviderOptions | undefined {
   const { includeThoughts, thinkingBudget, thinkingLevel } = thinkingConfig
@@ -77,6 +142,57 @@ function passThroughGeminiThinking(thinkingConfig: GeminiThinkingConfig): Provid
   if (typeof thinkingLevel === 'string') nativeThinkingConfig.thinkingLevel = thinkingLevel
   if (Object.keys(nativeThinkingConfig).length === 0) return undefined
   return { google: { thinkingConfig: nativeThinkingConfig } }
+}
+
+/** Map an Anthropic thinking configuration to the resolved model's target dialect. */
+export function mapAnthropicThinkingToProviderOptions(
+  provider: Provider,
+  model: Model,
+  config: MessageCreateParams['thinking'],
+  effort?: GatewayReasoningEffort | null,
+  maxTokens?: number
+): ProviderOptions | undefined {
+  const resolvedEndpoint = resolveEffectiveEndpoint(provider, model)
+  const { endpointType } = resolvedEndpoint
+  let context: ProviderReasoningContext | undefined
+  if (endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
+    context = resolveProviderReasoningContext(provider, model, resolvedEndpoint)
+    if (canPassThroughAnthropicReasoning(context, config)) {
+      return passThroughAnthropicReasoning(config, resolveNativeAnthropicEffort(context, effort, maxTokens))
+    }
+  }
+  // Ollama's ChatHandler 400s when `think` is true for a model that lacks
+  // thinking capability. The SDK default ({type:'adaptive'}) would map to
+  // think:true, breaking agent mode for non-thinking models. Only emit think
+  // when the user explicitly enabled thinking or set a reasoning effort.
+  if (endpointType === ENDPOINT_TYPE.OLLAMA_CHAT) {
+    if (config?.type !== 'disabled' && effort == null && config?.type !== 'enabled') return undefined
+    const context = resolveProviderReasoningContext(provider, model, resolvedEndpoint)
+    if (config?.type === 'disabled') return buildProviderOptions(context, 'none', maxTokens)
+    if (effort != null) return buildProviderOptions(context, effort, maxTokens)
+    if (config?.type === 'enabled') {
+      const budgetEffort =
+        nearestEffortForBudget(config.budget_tokens, context.invocationModel.reasoning?.thinkingTokenLimits) ?? 'high'
+      return buildProviderOptions(context, budgetEffort, maxTokens)
+    }
+    return undefined
+  }
+
+  if (effort != null) {
+    return buildProviderOptions(
+      context ?? resolveProviderReasoningContext(provider, model, resolvedEndpoint),
+      effort,
+      maxTokens
+    )
+  }
+  if (!config) return undefined
+  context ??= resolveProviderReasoningContext(provider, model, resolvedEndpoint)
+  if (config.type === 'disabled') return buildProviderOptions(context, 'none', maxTokens)
+  if (config.type !== 'enabled') return buildProviderOptions(context, 'auto', maxTokens)
+
+  const budgetEffort =
+    nearestEffortForBudget(config.budget_tokens, context.invocationModel.reasoning?.thinkingTokenLimits) ?? 'high'
+  return buildProviderOptions(context, budgetEffort, maxTokens)
 }
 
 /** Map a Gemini-native thinking configuration to the resolved model's target dialect. */

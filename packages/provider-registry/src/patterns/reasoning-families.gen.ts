@@ -46,6 +46,87 @@ export const REASONING_FAMILY_RULES: readonly ReasoningFamilyRule[] = [
   { pattern: '^(?!.*(?:coder|instruct))qwen-?3-(?:vl|omni|next)' },
   // amazon
   { pattern: '^nova-2' },
+  // anthropic
+  {
+    pattern: '^(?:(?:[\\w-]+\\.)?anthropic\\.)?claude-haiku-5[.-]5(?:$|[\\[ @:-])',
+    effort: ['low', 'medium', 'high', 'xhigh', 'max'],
+    toggle: true,
+    wireDialect: 'effort'
+  },
+  {
+    pattern: '^(?:(?:[\\w-]+\\.)?anthropic\\.)?claude-sonnet-5[.-]5(?:$|[\\[ @:-])',
+    effort: ['low', 'medium', 'high', 'xhigh', 'max'],
+    toggle: true,
+    wireDialect: 'adaptive-between-tools'
+  },
+  {
+    pattern: '^(?:(?:[\\w-]+\\.)?anthropic\\.)?claude-opus-5[.-]5(?:$|[\\[ @:-])',
+    effort: ['low', 'medium', 'high', 'xhigh', 'max'],
+    toggle: false,
+    wireDialect: 'adaptive-always'
+  },
+  {
+    pattern: '^(?:(?:[\\w-]+\\.)?anthropic\\.)?claude-fable-5[.-]2(?:$|[\\[ @:-])',
+    effort: ['low', 'medium', 'high', 'xhigh', 'max'],
+    toggle: false,
+    wireDialect: 'adaptive-always'
+  },
+  {
+    pattern: '^(?:anthropic\\.)?claude-fable',
+    effort: ['low', 'medium', 'high', 'max'],
+    toggle: false,
+    wireDialect: 'effort'
+  },
+  {
+    pattern:
+      '^(?:anthropic\\.)?claude-(?:(?:opus|sonnet|haiku)-(?:4[.-][6-9]|[5-9])(?!\\d)|(?:opus|sonnet|haiku)-latest)',
+    effort: ['low', 'medium', 'high', 'max'],
+    toggle: true,
+    wireDialect: 'effort'
+  },
+  { pattern: '^(?:anthropic\\.)?claude', toggle: true, wireDialect: 'budget', template: true },
+  {
+    pattern: '(?:anthropic\\.)?claude-opus-4[.-]7(?:[@\\-:][\\w\\-:]+)?$',
+    budget: { min: 1024, max: 128000 },
+    template: true
+  },
+  {
+    pattern: '(?:anthropic\\.)?claude-opus-4[.-]6(?:[@\\-:][\\w\\-:]+)?$',
+    budget: { min: 1024, max: 128000 },
+    template: true
+  },
+  {
+    pattern: '(?:anthropic\\.)?claude-(:?sonnet|haiku)-4[.-]6.*(?:-v\\d+:\\d+)?$',
+    budget: { min: 1024, max: 64000 },
+    template: true
+  },
+  {
+    pattern: '(?:anthropic\\.)?claude-(:?haiku|sonnet|opus)-4[.-]5.*(?:-v\\d+:\\d+)?$',
+    budget: { min: 1024, max: 64000 },
+    template: true
+  },
+  {
+    pattern: '(?:anthropic\\.)?claude-opus-4[.-]1.*(?:-v\\d+:\\d+)?$',
+    budget: { min: 1024, max: 32000 },
+    template: true
+  },
+  {
+    pattern: '(?:anthropic\\.)?claude-sonnet-4(?:[.-]0)?(?:[@-](?:\\d{4,}|[a-z][\\w-]*))?(?:-v\\d+:\\d+)?$',
+    budget: { min: 1024, max: 64000 },
+    template: true
+  },
+  {
+    pattern: '(?:anthropic\\.)?claude-opus-4(?:[.-]0)?(?:[@-](?:\\d{4,}|[a-z][\\w-]*))?(?:-v\\d+:\\d+)?$',
+    budget: { min: 1024, max: 32000 },
+    template: true
+  },
+  {
+    pattern: '(?:anthropic\\.)?claude-3[.-]7.*sonnet.*(?:-v\\d+:\\d+)?$',
+    budget: { min: 1024, max: 64000 },
+    template: true
+  },
+  { pattern: 'claude-3-7-sonnet|claude-3\\.7-sonnet' },
+  { pattern: 'claude-(?:sonnet|opus|haiku)-4' },
   // baichuan
   { pattern: 'baichuan-m2$', budget: { min: 0, max: 30000 }, template: true },
   { pattern: 'baichuan-m3$', budget: { min: 0, max: 30000 }, template: true },

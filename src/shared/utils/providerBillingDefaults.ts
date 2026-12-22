@@ -17,6 +17,7 @@ export function getDefaultProviderBilling(
     model.endpointTypes?.[0],
     provider.defaultChatEndpoint,
     ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+    ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
     ENDPOINT_TYPE.OPENAI_RESPONSES,
     ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
     ENDPOINT_TYPE.OLLAMA_CHAT

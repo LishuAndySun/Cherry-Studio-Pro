@@ -224,7 +224,7 @@ describe('ChannelMessageHandler', () => {
     const session = {
       id: 'session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       model: 'openai::gpt-4',
       workspace: { path: '/tmp/test-workspace' },
       configuration: {}
@@ -303,7 +303,7 @@ describe('ChannelMessageHandler', () => {
     const session = {
       id: 'session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       model: 'openai::gpt-4',
       workspace: { path: '/tmp/test-workspace' },
       configuration: {}
@@ -344,7 +344,7 @@ describe('ChannelMessageHandler', () => {
     const session = {
       id: 'session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       model: 'openai::gpt-4',
       workspace: { path: '/tmp/test-workspace' },
       configuration: {}
@@ -380,7 +380,7 @@ describe('ChannelMessageHandler', () => {
     const session = {
       id: 'session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       model: 'openai::gpt-4',
       workspace: { path: '/tmp/test-workspace' },
       configuration: {}
@@ -404,7 +404,7 @@ describe('ChannelMessageHandler', () => {
     const session = {
       id: 'session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       model: 'openai::gpt-4',
       workspaceId: 'workspace-1',
       workspace: {
@@ -540,7 +540,7 @@ describe('ChannelMessageHandler', () => {
       const session = {
         id: 'session-1',
         agentId: 'agent-1',
-        agentType: 'local',
+        agentType: 'claude-code',
         model: 'openai::gpt-4',
         workspace: { path: workDir },
         configuration: {}
@@ -574,7 +574,7 @@ describe('ChannelMessageHandler', () => {
     const session = {
       id: 'session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       model: 'openai::gpt-4',
       workspace: { path: '/tmp/test-workspace' },
       configuration: {}
@@ -600,7 +600,7 @@ describe('ChannelMessageHandler', () => {
     const session = {
       id: 'session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       model: 'openai::gpt-4',
       workspace: { path: '/tmp/test-workspace' },
       configuration: {}
@@ -666,7 +666,7 @@ describe('ChannelMessageHandler', () => {
     const session = {
       id: 'session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       model: 'openai::gpt-4',
       workspace: { path: '/tmp/test-workspace' },
       configuration: {}
@@ -829,7 +829,7 @@ describe('ChannelMessageHandler', () => {
     const session1 = {
       id: 'session-1',
       agentId: 'agent-1',
-      agentType: 'local',
+      agentType: 'claude-code',
       model: 'openai::gpt-4',
       workspace: { path: '/tmp/test-workspace' },
       configuration: {}

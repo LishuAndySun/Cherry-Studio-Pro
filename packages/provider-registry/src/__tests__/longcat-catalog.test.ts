@@ -20,7 +20,7 @@ describe('stable LongCat 2.5 catalog', () => {
     })
     expect(registry.findOverride('longcat', 'LongCat-2.5')).toMatchObject({
       apiModelId: 'LongCat-2.5',
-      endpointTypes: ['openai-chat-completions', 'openai-responses'],
+      endpointTypes: ['openai-chat-completions', 'anthropic-messages', 'openai-responses'],
       parameterSupport: { temperature: { supported: false } },
       reasoningContracts: {
         'openai-responses': {
@@ -37,6 +37,9 @@ describe('stable LongCat 2.5 catalog', () => {
 
   it('preserves LongCat 2.0 limits and endpoints', () => {
     expect(registry.findModel('LongCat-2.0')?.maxOutputTokens).toBe(131_072)
-    expect(registry.findOverride('longcat', 'LongCat-2.0')?.endpointTypes).toEqual(['openai-chat-completions'])
+    expect(registry.findOverride('longcat', 'LongCat-2.0')?.endpointTypes).toEqual([
+      'openai-chat-completions',
+      'anthropic-messages'
+    ])
   })
 })

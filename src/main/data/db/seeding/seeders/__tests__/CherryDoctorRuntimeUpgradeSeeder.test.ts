@@ -19,7 +19,7 @@ describe('CherryDoctorRuntimeUpgradeSeeder', () => {
       .values({
         name: 'System Doctor',
         instructions: '',
-        type: 'local',
+        type: 'claude-code',
         configuration: { builtin_role: 'doctor', permission_mode: 'bypassPermissions' },
         orderKey: 'a0',
         ...overrides

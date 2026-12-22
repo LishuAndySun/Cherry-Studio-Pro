@@ -5,6 +5,7 @@ import type { AcpYamlModelProfile } from '@cherrystudio/agent-runtime-acp/profil
 import { gooseCli } from './cli'
 
 const providers = {
+  anthropic: { host: 'ANTHROPIC_HOST', key: 'ANTHROPIC_API_KEY', path: '/v1/messages' },
   openai: { host: 'OPENAI_HOST', key: 'OPENAI_API_KEY', path: '/v1/chat/completions' }
 } as const
 
@@ -42,7 +43,7 @@ export function clearGooseConnection(doc: Document) {
 }
 
 export function readGooseConnection(doc: Record<string, unknown>) {
-  const { host, key, path } = providers.openai
+  const { host, key, path } = doc.GOOSE_PROVIDER === 'anthropic' ? providers.anthropic : providers.openai
   return { baseUrl: doc[host], apiKey: doc[key], model: doc.GOOSE_MODEL, path }
 }
 
@@ -64,7 +65,8 @@ const profile = {
     if (doc.errors.length || doc.get('CHERRY_MANAGED') !== true) return
     const provider = doc.get('GOOSE_PROVIDER')
     const fields = ['GOOSE_PROVIDER', 'GOOSE_MODEL']
-    if (provider === 'openai') fields.push(providers.openai.host, providers.openai.key)
+    if (provider === 'anthropic' || provider === 'openai')
+      fields.push(providers[provider].host, providers[provider].key)
     for (const key of fields) {
       const value = doc.get(key)
       if (typeof value === 'string' && value) env[key] = value

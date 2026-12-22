@@ -372,7 +372,7 @@ describe('remote ws route', () => {
       })
       dbh.db
         .insert(agentTable)
-        .values({ id: 'agent-1', type: 'local', name: 'Agent', instructions: '', orderKey: 'a0' })
+        .values({ id: 'agent-1', type: 'claude-code', name: 'Agent', instructions: '', orderKey: 'a0' })
         .run()
       workspaceId = dbh.db.transaction((tx) =>
         agentWorkspaceService.findOrCreateByPathTx(tx, '/tmp/remote-page-budget')
@@ -751,7 +751,7 @@ describe('remote ws route', () => {
         const ids = Array.from({ length: 101 }, (_, i) => `catalog-${String(i).padStart(3, '0')}`)
         dbh.db
           .insert(agentTable)
-          .values(ids.map((id) => ({ id, type: 'local', name: id, instructions: '', orderKey: id })))
+          .values(ids.map((id) => ({ id, type: 'claude-code', name: id, instructions: '', orderKey: id })))
           .run()
         const all = ['agent-1', ...ids]
         const count = limit ?? 20
@@ -828,7 +828,7 @@ describe('remote ws route', () => {
       const ids = Array.from({ length: 35 }, (_, i) => `large-${String(i).padStart(3, '0')}`)
       dbh.db
         .insert(agentTable)
-        .values(ids.map((id) => ({ id, type: 'local', name: 'a'.repeat(4096), instructions: '', orderKey: id })))
+        .values(ids.map((id) => ({ id, type: 'claude-code', name: 'a'.repeat(4096), instructions: '', orderKey: id })))
         .run()
       dbh.db
         .insert(agentWorkspaceTable)

@@ -27,6 +27,6 @@ OpenAI Codex 提供商此前未发送客户端 `version` 请求头。Issue #2653
 ## Verification
 
 - Regression — [请求头测试](../../../../src/main/ai/provider/__tests__/codex.test.ts)检查兼容版本及现有请求标记。
-- Regression — [ErrorBlock 测试](../../../../src/renderer/components/chat/messages/blocks/ErrorBlock.tsx)分别在有无提供商标识的情况下渲染同一条 HTTP 400 拒绝消息，并检查诊断、升级控件和设置入口的目的页面。
+- Regression — [ErrorBlock 测试](../../../../src/renderer/components/chat/messages/blocks/__tests__/ErrorBlock.test.tsx)分别在有无提供商标识的情况下渲染同一条 HTTP 400 拒绝消息，并检查诊断、升级控件和设置入口的目的页面。
 
 要在聊天和 Pi 中验证 GPT-6.2 的访问情况和一个此前可用的模型，需要在变更前后使用同一个有资格访问 GPT-6.2 的 ChatGPT 账号。

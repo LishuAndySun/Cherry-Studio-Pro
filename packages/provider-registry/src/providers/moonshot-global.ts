@@ -9,6 +9,7 @@ export default openaiCompatible({
   availableInEditions: ['global'],
   baseUrl: 'https://api.moonshot.ai',
   reasoningFormat: moonshotReasoningFormat,
+  anthropic: 'https://api.moonshot.ai/anthropic',
   serverTools: moonshotServerTools,
   website: {
     apiKey: 'https://platform.moonshot.ai/console/api-keys',

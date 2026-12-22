@@ -21,7 +21,7 @@ import {
   updateCliConfigDraftConfig
 } from '@renderer/services/codeCliConfig'
 import { toast } from '@renderer/services/toast'
-import { CodeCli } from '@shared/types/codeCli'
+import { CLI_OWN_LOGIN_PROVIDER_ID, CodeCli } from '@shared/types/codeCli'
 import { type CliConfigFileDraft, validateCliConfigDraftForWrite } from '@shared/utils/cliConfig'
 import { CLI_CONFIG_FILE_SPECS, getCliConfigTargets, isFileConfiguredCli } from '@shared/utils/cliConfig'
 
@@ -130,10 +130,14 @@ export function LocalAgentCliConfig({ tool }: { tool: string }) {
   const connection = extractConnectionFromCliConfigDraft(tool, files)
   const config = extractConfigFromCliConfigDraft(tool, files) ?? {}
   const toolFields =
-    isModelConfiguredCli(tool) && tool !== 'codebuddy-code' && connection?.model && connection.baseUrl
+    isModelConfiguredCli(tool) &&
+    tool !== 'codebuddy-code' &&
+    ((tool === CodeCli.CLAUDE_CODE && connection) || (connection?.model && connection.baseUrl))
       ? renderToolFields({
           cliTool: tool,
           config,
+          providerId: CLI_OWN_LOGIN_PROVIDER_ID,
+          modelFilter: () => true,
           section: 'basic',
           onChange: (next) => {
             try {

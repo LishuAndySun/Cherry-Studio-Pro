@@ -22,6 +22,7 @@ describe('LOGIN_CAPABLE_CLI_TOOLS', () => {
   it('covers the tools that support launching with existing CLI credentials', () => {
     expect([...LOGIN_CAPABLE_CLI_TOOLS].sort()).toEqual(
       [
+        CodeCli.CLAUDE_CODE,
         CodeCli.OPENAI_CODEX,
         CodeCli.ANTIGRAVITY_CLI,
         CodeCli.QWEN_CODE,
@@ -37,14 +38,15 @@ describe('Hermes provider support', () => {
   const provider = (partial: Record<string, unknown>): Provider =>
     ({ id: 'provider', name: 'Provider', endpointConfigs: {}, ...partial }) as unknown as Provider
 
-  it('offers OpenAI-compatible providers', () => {
+  it('offers the Unified Gateway plus Anthropic and OpenAI-compatible providers', () => {
     expect(GATEWAY_CAPABLE_CLI_TOOLS.has(CodeCli.HERMES)).toBe(true)
     const supported = CLI_TOOL_PROVIDER_MAP[CodeCli.HERMES]([
+      provider({ id: 'anthropic', endpointConfigs: { 'anthropic-messages': { baseUrl: 'https://api.example' } } }),
       provider({ id: 'chat', endpointConfigs: { 'openai-chat-completions': { baseUrl: 'https://api.example/v1' } } }),
       provider({ id: 'gemini', endpointConfigs: { 'google-generate-content': { baseUrl: 'https://api.example' } } })
     ])
 
-    expect(supported.map((item) => item.id)).toEqual(['chat'])
+    expect(supported.map((item) => item.id)).toEqual(['anthropic', 'chat'])
   })
 })
 
@@ -52,15 +54,16 @@ describe('MiniMax Code provider support', () => {
   const provider = (partial: Record<string, unknown>): Provider =>
     ({ id: 'provider', name: 'Provider', endpointConfigs: {}, ...partial }) as unknown as Provider
 
-  it('offers OpenAI-compatible providers', () => {
+  it('offers the Unified Gateway plus Anthropic and OpenAI-compatible providers', () => {
     expect(GATEWAY_CAPABLE_CLI_TOOLS.has(CodeCli.MINIMAX_CODE)).toBe(true)
     expect(LOGIN_CAPABLE_CLI_TOOLS.has(CodeCli.MINIMAX_CODE)).toBe(true)
     const supported = CLI_TOOL_PROVIDER_MAP[CodeCli.MINIMAX_CODE]([
+      provider({ id: 'anthropic', endpointConfigs: { 'anthropic-messages': { baseUrl: 'https://api.example' } } }),
       provider({ id: 'responses', endpointConfigs: { 'openai-responses': { baseUrl: 'https://api.example/v1' } } }),
       provider({ id: 'gemini', endpointConfigs: { 'google-generate-content': { baseUrl: 'https://api.example' } } })
     ])
 
-    expect(supported.map((item) => item.id)).toEqual(['responses'])
+    expect(supported.map((item) => item.id)).toEqual(['anthropic', 'responses'])
   })
 })
 
@@ -71,7 +74,8 @@ describe('Antigravity provider support', () => {
         id: 'gemini',
         endpointConfigs: { 'google-generate-content': { baseUrl: 'https://google.example' } }
       },
-      { id: 'aihubmix', endpointConfigs: {} }
+      { id: 'aihubmix', endpointConfigs: {} },
+      { id: 'anthropic', endpointConfigs: { 'anthropic-messages': { baseUrl: 'https://anthropic.example' } } }
     ] as unknown as Provider[]
 
     const antigravityIds = CLI_TOOL_PROVIDER_MAP[CodeCli.ANTIGRAVITY_CLI](providers).map((provider) => provider.id)
@@ -106,7 +110,7 @@ describe('DeepSeek Harness provider support', () => {
       provider({
         id: 'keyless',
         authOptional: true,
-        endpointConfigs: { 'openai-chat-completions': { baseUrl: 'http://127.0.0.1:11434' } }
+        endpointConfigs: { 'anthropic-messages': { baseUrl: 'http://127.0.0.1:11434' } }
       }),
       provider({
         id: 'missing-key',
@@ -116,7 +120,7 @@ describe('DeepSeek Harness provider support', () => {
         id: 'oauth-with-api-key',
         authType: 'oauth',
         apiKeys: [{ id: 'key', isEnabled: true }],
-        endpointConfigs: { 'openai-chat-completions': { baseUrl: 'https://api.example/v1' } }
+        endpointConfigs: { 'anthropic-messages': { baseUrl: 'https://api.example' } }
       }),
       provider({
         id: 'oauth-only',
@@ -124,7 +128,7 @@ describe('DeepSeek Harness provider support', () => {
         authMethods: ['oauth'],
         authOptional: true,
         apiKeys: [{ id: 'stale-key', isEnabled: true }],
-        endpointConfigs: { 'openai-chat-completions': { baseUrl: 'https://api.example/v1' } }
+        endpointConfigs: { 'anthropic-messages': { baseUrl: 'https://api.example' } }
       }),
       provider({
         id: 'gemini-only',
@@ -133,10 +137,10 @@ describe('DeepSeek Harness provider support', () => {
       })
     ])
 
-    expect(supported.map((item) => item.id)).toEqual(['api-key'])
+    expect(supported.map((item) => item.id)).toEqual(['api-key', 'keyless', 'oauth-with-api-key'])
   })
 
-  it('excludes providers without developer role', () => {
+  it('excludes providers without developer role and without an Anthropic fallback', () => {
     const supported = CLI_TOOL_PROVIDER_MAP[CodeCli.DEEPSEEK_HARNESS]([
       provider({
         id: 'openai-only-no-developer-role',
@@ -151,9 +155,21 @@ describe('DeepSeek Harness provider support', () => {
         endpointConfigs: {
           'openai-chat-completions': { baseUrl: 'https://api.example/v1', dialect: { developerRole: true } }
         }
+      }),
+      provider({
+        id: 'no-developer-role-but-has-anthropic-fallback',
+        apiKeys: [{ id: 'key', isEnabled: true }],
+        defaultChatEndpoint: 'openai-chat-completions',
+        endpointConfigs: {
+          'openai-chat-completions': { baseUrl: 'https://api.example/v1' },
+          'anthropic-messages': { baseUrl: 'https://api.example/anthropic' }
+        }
       })
     ])
 
-    expect(supported.map((item) => item.id)).toEqual(['openai-only-with-developer-role'])
+    expect(supported.map((item) => item.id)).toEqual([
+      'openai-only-with-developer-role',
+      'no-developer-role-but-has-anthropic-fallback'
+    ])
   })
 })

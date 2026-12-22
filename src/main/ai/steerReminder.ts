@@ -3,10 +3,12 @@ import { defangSystemReminderTags } from './untrustedContent'
 /**
  * Wrap a steer message — one the user sent while the assistant was already working — so the model
  * treats it as a mid-task redirect rather than a fresh prompt (invariant 7). Mirrors opencode's
- * `insertReminders`. Chat wraps it into the rebuilt model history.
+ * `insertReminders`. Shared by both runtimes: chat wraps it into the rebuilt model history; the
+ * claudeCode driver wraps it on a native mid-turn submission.
  */
 const SYSTEM_REMINDER_OPEN = '<system-reminder>'
 const SYSTEM_REMINDER_CLOSE = '</system-reminder>'
+export const CLAUDE_CODE_RUNTIME_CONTEXT_PREFIX = 'Context from Claude Code runtime:\n'
 
 export function wrapSteerReminder(text: string): string {
   // Defang any literal <system-reminder> open/close tags in the user text by escaping their `<`, so a

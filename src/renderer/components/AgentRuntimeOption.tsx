@@ -2,16 +2,19 @@ import type { TFunction } from 'i18next'
 
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@cherrystudio/ui'
 import { type IconComponent, PiCli } from '@cherrystudio/ui/icons'
+import { ClaudeCode } from '@cherrystudio/ui/icons/providers'
 import { cn } from '@cherrystudio/ui/lib/utils'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
 import type { AgentType } from '@shared/data/types/agent'
 
 const RUNTIME_ICONS = {
+  'claude-code': ClaudeCode,
   local: PiCli,
   'pi-durable': PiCli
 } satisfies Record<AgentType, IconComponent>
 
 const COMPACT_RUNTIME_ICON_CLASS: Record<AgentType, string> = {
+  'claude-code': 'size-6',
   local: 'size-4',
   'pi-durable': 'size-4'
 }
@@ -19,6 +22,7 @@ const COMPACT_RUNTIME_ICON_CLASS: Record<AgentType, string> = {
 const RUNTIME_DESCRIPTION_KEYS: Record<AgentType, string> = {
   local: 'local_agents.description',
   // t('library.config.agent.field.runtime.option_description.claude_code')
+  'claude-code': 'library.config.agent.field.runtime.option_description.claude_code',
   // t('library.config.agent.field.runtime.option_description.pi_durable')
   'pi-durable': 'library.config.agent.field.runtime.option_description.pi_durable'
 }

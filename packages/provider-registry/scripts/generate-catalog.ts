@@ -7,8 +7,7 @@
  *   MODELSDEV_CACHE=/tmp/md.json OPENROUTER_CACHE=/tmp/or.json \
  *     OPENROUTER_IMAGE_CACHE=/tmp/or-images.json \
  *     tsx scripts/generate-catalog.ts            # dry run (prints summary)
- *     tsx scripts/generate-catalog.ts --write    # write all JSON files
- *     tsx scripts/generate-catalog.ts --write --prune-bundled # offline removal of retired entries
+ *     tsx scripts/generate-catalog.ts --write    # write both JSON files
  *     tsx scripts/generate-catalog.ts --report   # also dump /tmp/gen-*.txt review files
  *     tsx scripts/generate-catalog.ts --write --model gemini-4-argon # refresh one canonical model
  */
@@ -29,12 +28,11 @@ import {
 import { matchReasoningMembership } from '../src/patterns/reasoning-membership'
 import { PROVIDERS } from '../src/providers'
 import type { ProviderEntry } from '../src/providers/types'
-import { ENDPOINT_TYPE, SERVER_TOOL, type ServerTool } from '../src/schemas/enums'
+import { SERVER_TOOL, type ServerTool } from '../src/schemas/enums'
 import type { ReasoningFamilyRule } from '../src/schemas/model'
 import { ReasoningFamilyRuleSchema } from '../src/schemas/model'
 import { stripHostReprefix } from '../src/utils/normalize'
 import { deriveLegacyReasoningFields } from '../src/utils/reasoningControls'
-import { isRetiredModelOrProvider } from '../src/utils/retired'
 import { getServiceTierCatalogErrors } from '../src/utils/serviceTierCatalog'
 import { canonOf, deriveOverrideModelId, isModelsDevRoutingAlias, prefixHit } from './canonicalize'
 import { sortKeys, stampAndSerialize } from './catalogSerialization.mjs'
@@ -66,7 +64,6 @@ const { values: args } = parseArgs({
     write: { type: 'boolean' },
     report: { type: 'boolean' },
     model: { type: 'string', multiple: true },
-    'prune-bundled': { type: 'boolean' },
     'providers-only': { type: 'boolean' }
   }
 })
@@ -453,8 +450,8 @@ function buildModels(index: Index, claimed: Map<string, string>): Map<string, an
     if (controls) m.reasoning = { controls }
   }
   // Completion passes — models.dev frequently reports only the on/off toggle
-  // for models whose family has richer knobs (glm's budget,
-  // effort tiers on the -latest aliases). A missing knob makes the request path
+  // for models whose family has richer knobs (glm's budget, claude-5.x's
+  // effort tiers, the -latest aliases). A missing knob makes the request path
   // inert or budget-less, so merge the family-rule knowledge in when the
   // declaration lacks that control KIND (declared kinds always win).
   for (const m of models.values()) {
@@ -657,36 +654,7 @@ function buildProviderModels(
   return { overrides: rows }
 }
 
-// Reuse previously enriched data during an offline retirement. Do not invent
-// prices or capabilities for the surviving models, or restore removed routes.
-function pruneBundledCatalog() {
-  const { models } = JSON.parse(fs.readFileSync(MODELS_PATH, 'utf8'))
-  const { overrides } = JSON.parse(fs.readFileSync(PROVIDER_MODELS_PATH, 'utf8'))
-  const endpoints = new Set<string>(Object.values(ENDPOINT_TYPE))
-  const providers = new Set(PROVIDERS.map((p) => p.id))
-  const kept: any[] = []
-  for (const row of overrides) {
-    if (!providers.has(row.providerId)) continue
-    const supports = (endpoint: string) => endpoints.has(endpoint)
-    if (row.endpointTypes) {
-      row.endpointTypes = row.endpointTypes.filter(supports)
-      if (row.endpointTypes.length === 0) continue
-    }
-    if (row.reasoningContracts) {
-      for (const key of Object.keys(row.reasoningContracts)) {
-        if (!supports(key)) delete row.reasoningContracts[key]
-      }
-      if (Object.keys(row.reasoningContracts).length === 0) delete row.reasoningContracts
-    }
-    kept.push(row)
-  }
-  return {
-    models: new Map<string, any>(models.map((model: { id: string }) => [model.id, model])),
-    pm: { overrides: kept }
-  }
-}
-
-async function refreshCatalog() {
+void (async () => {
   if (args['providers-only']) {
     if (WRITE) {
       const { models } = JSON.parse(fs.readFileSync(MODELS_PATH, 'utf8'))
@@ -748,22 +716,6 @@ async function refreshCatalog() {
     fs.writeFileSync('/tmp/gen-assigned.txt', [...models.keys()].sort().join('\n') + '\n')
   }
 
-  return { models, pm }
-}
-
-void (async () => {
-  if (args['prune-bundled'] && (args['providers-only'] || args.model)) {
-    throw new Error('--prune-bundled cannot be combined with a partial refresh')
-  }
-  const catalog = args['prune-bundled'] ? pruneBundledCatalog() : await refreshCatalog()
-  if (!catalog) return
-  const { models, pm } = catalog
-  for (const [id, model] of models) {
-    if ([id, model.ownedBy, model.name].some(isRetiredModelOrProvider)) models.delete(id)
-  }
-  pm.overrides = pm.overrides.filter(
-    (row) => ![row.providerId, row.modelId, row.apiModelId, row.name].some(isRetiredModelOrProvider)
-  )
   if (!WRITE) {
     console.log('\nDRY RUN — re-run with --write to generate, --report for /tmp review files.')
     return

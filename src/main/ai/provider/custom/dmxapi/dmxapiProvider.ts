@@ -1,3 +1,4 @@
+import { AnthropicMessagesLanguageModel } from '@ai-sdk/anthropic/internal'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { GoogleGenerativeAILanguageModel } from '@ai-sdk/google/internal'
 import { createOpenAI } from '@ai-sdk/openai'
@@ -95,6 +96,8 @@ export function createDmxapiProvider(settings: DmxapiProviderSettings = {}): Dmx
   const chatBaseURL = settings.endpointBaseURLs?.[ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS] ?? baseURL
   const compatUrl = ({ path }: { path: string; modelId: string }) => `${withoutTrailingSlash(chatBaseURL)}${path}`
   const nativeBaseURL = withoutTrailingApiVersion(baseURL)
+  const anthropicBaseURL =
+    settings.endpointBaseURLs?.[ENDPOINT_TYPE.ANTHROPIC_MESSAGES] ?? formatApiHost(nativeBaseURL, true)
   const geminiBaseURL =
     settings.endpointBaseURLs?.[ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT] ?? formatApiHost(nativeBaseURL, true, 'v1beta')
   const openaiBaseURL =
@@ -123,6 +126,15 @@ export function createDmxapiProvider(settings: DmxapiProviderSettings = {}): Dmx
 
   const createChatModel = (modelId: string): LanguageModelV3 => {
     switch (resolveDmxapiChatFamily(modelId)) {
+      case 'anthropic':
+        return new AnthropicMessagesLanguageModel(modelId, {
+          provider: `${DMXAPI_PROVIDER_NAME}.anthropic`,
+          baseURL: anthropicBaseURL,
+          headers: () => ({ 'x-api-key': resolveApiKey(), ...settings.headers }),
+          fetch: customFetch,
+          supportedUrls: () => ({ 'image/*': [/^https?:\/\/.*$/] }),
+          supportsNativeStructuredOutput: false
+        })
       case 'gemini':
         return new GoogleGenerativeAILanguageModel(modelId, {
           provider: `${DMXAPI_PROVIDER_NAME}.google`,

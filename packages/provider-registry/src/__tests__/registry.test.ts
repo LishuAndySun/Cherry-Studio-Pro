@@ -22,7 +22,7 @@ const catalog = (): RegistryCatalog => ({
 })
 
 describe('portable registry', () => {
-  it('ships Command Code as a keyed aggregator with chat and responses endpoints', () => {
+  it('ships Command Code as a keyed aggregator with chat, responses and Anthropic endpoints', () => {
     const provider = createRegistry(bundledCatalog).findProvider('commandcode')
 
     expect(provider).toMatchObject({
@@ -35,7 +35,8 @@ describe('portable registry', () => {
           baseUrl: 'https://api.commandcode.ai/provider/v1',
           modelsApiUrls: { default: 'https://api.commandcode.ai/provider/v1/models' }
         },
-        'openai-responses': { adapterFamily: 'openai', baseUrl: 'https://api.commandcode.ai/provider/v1' }
+        'openai-responses': { adapterFamily: 'openai', baseUrl: 'https://api.commandcode.ai/provider/v1' },
+        'anthropic-messages': { adapterFamily: 'anthropic', baseUrl: 'https://api.commandcode.ai/provider/v1' }
       },
       metadata: {
         website: {
@@ -48,7 +49,7 @@ describe('portable registry', () => {
     })
   })
 
-  it('ships Rapid-MLX as a keyless local provider with supported chat protocols', () => {
+  it('ships Rapid-MLX as a keyless local provider with all three chat protocols', () => {
     const provider = createRegistry(bundledCatalog).findProvider('rapid-mlx')
 
     expect(provider).toMatchObject({
@@ -62,7 +63,8 @@ describe('portable registry', () => {
           baseUrl: 'http://localhost:8000',
           reasoningFormat: { type: 'openai-chat' }
         },
-        'openai-responses': { adapterFamily: 'open-responses', baseUrl: 'http://localhost:8000' }
+        'openai-responses': { adapterFamily: 'open-responses', baseUrl: 'http://localhost:8000' },
+        'anthropic-messages': { adapterFamily: 'anthropic', baseUrl: 'http://localhost:8000' }
       },
       metadata: {
         website: { docs: 'https://github.com/raullenchai/Rapid-MLX', official: 'https://rapidmlx.com' }

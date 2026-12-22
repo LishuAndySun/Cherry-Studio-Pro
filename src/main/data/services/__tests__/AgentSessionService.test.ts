@@ -49,7 +49,7 @@ describe('AgentSessionService', () => {
     notifyDataApiDataChangeMock.mockClear()
     await dbh.db.insert(agentTable).values({
       id: 'agent-session-test',
-      type: 'local',
+      type: 'claude-code',
       name: 'Session Test Agent',
       instructions: 'Test instructions',
       model: null,
@@ -239,7 +239,7 @@ describe('AgentSessionService', () => {
     const workspace = await createWorkspace('search-agent-filter')
     await dbh.db.insert(agentTable).values({
       id: 'agent-search-target',
-      type: 'local',
+      type: 'claude-code',
       name: 'Search Target',
       instructions: '',
       model: null,
@@ -332,7 +332,7 @@ describe('AgentSessionService', () => {
     const workspace = await createWorkspace('trashed-owner-visibility')
     await dbh.db.insert(agentTable).values({
       id: 'agent-trashed-owner',
-      type: 'local',
+      type: 'claude-code',
       name: 'Trashed Owner',
       instructions: '',
       orderKey: 'trashed-owner',
@@ -391,7 +391,7 @@ describe('AgentSessionService', () => {
     const workspace = await createWorkspace('addressable')
     await dbh.db.insert(agentTable).values({
       id: 'agent-deleted',
-      type: 'local',
+      type: 'claude-code',
       name: 'Deleted Agent',
       instructions: '',
       orderKey: 'deleted',
@@ -475,7 +475,7 @@ describe('AgentSessionService', () => {
       await dbh.db.insert(agentTable).values([
         {
           id: 'agent-other-scope',
-          type: 'local',
+          type: 'claude-code',
           name: 'Other Agent',
           instructions: 'Other instructions',
           model: null,
@@ -483,7 +483,7 @@ describe('AgentSessionService', () => {
         },
         {
           id: 'agent-deleted-scope',
-          type: 'local',
+          type: 'claude-code',
           name: 'Deleted Agent',
           instructions: 'Deleted instructions',
           model: null,
@@ -1341,7 +1341,7 @@ describe('AgentSessionService', () => {
   it('clears the task relation atomically when a session is reassigned', async () => {
     await dbh.db.insert(agentTable).values({
       id: 'agent-session-reassigned',
-      type: 'local',
+      type: 'claude-code',
       name: 'Reassigned Agent',
       instructions: '',
       orderKey: 'z0'
@@ -1381,7 +1381,7 @@ describe('AgentSessionService', () => {
     await dbh.db
       .insert(userModelTable)
       .values({
-        id: 'openai::gpt-4o',
+        id: 'anthropic::claude-sonnet-4-5',
         providerId: 'anthropic',
         modelId: 'claude-sonnet-4-5',
         name: 'claude-sonnet-4-5',
@@ -1391,7 +1391,7 @@ describe('AgentSessionService', () => {
       })
       .onConflictDoNothing()
     const session = await createSession('Cross-runtime override')
-    agentSessionService.update(session.id, { model: 'openai::gpt-4o' })
+    agentSessionService.update(session.id, { model: 'anthropic::claude-sonnet-4-5' })
 
     const updated = agentSessionService.update(session.id, { agentId: 'agent-pi-reassigned' })
 
@@ -1460,7 +1460,7 @@ describe('AgentSessionService', () => {
       await dbh.db
         .insert(userModelTable)
         .values({
-          id: 'openai::gpt-4o',
+          id: 'anthropic::claude-sonnet-4-5',
           providerId: 'anthropic',
           modelId: 'claude-sonnet-4-5',
           name: 'claude-sonnet-4-5',
@@ -1470,14 +1470,14 @@ describe('AgentSessionService', () => {
         })
         .onConflictDoNothing()
       const session = await createSession('Orphaned servable override')
-      agentSessionService.update(session.id, { model: 'openai::gpt-4o' })
+      agentSessionService.update(session.id, { model: 'anthropic::claude-sonnet-4-5' })
       await dbh.db.delete(agentTable).where(eq(agentTable.id, 'agent-session-test'))
       await dbh.db.update(agentSessionTable).set({ agentId: null }).where(eq(agentSessionTable.id, session.id))
 
       const updated = agentSessionService.update(session.id, { agentId: 'agent-pi-orphan-serve' })
 
       expect(updated.agentId).toBe('agent-pi-orphan-serve')
-      expect(updated.model).toBe('openai::gpt-4o')
+      expect(updated.model).toBe('anthropic::claude-sonnet-4-5')
     }
   )
 
@@ -1486,7 +1486,7 @@ describe('AgentSessionService', () => {
     // override survives orphan recovery onto another Claude Code agent.
     await dbh.db.insert(agentTable).values({
       id: 'agent-cc-orphan-target',
-      type: 'local',
+      type: 'claude-code',
       name: 'Claude Orphan Target',
       instructions: '',
       orderKey: 'z5'
@@ -1498,7 +1498,7 @@ describe('AgentSessionService', () => {
     await dbh.db
       .insert(userModelTable)
       .values({
-        id: 'openai::gpt-4o',
+        id: 'anthropic::claude-sonnet-4-5',
         providerId: 'anthropic',
         modelId: 'claude-sonnet-4-5',
         name: 'claude-sonnet-4-5',
@@ -1508,20 +1508,20 @@ describe('AgentSessionService', () => {
       })
       .onConflictDoNothing()
     const session = await createSession('Orphaned claude-code override')
-    agentSessionService.update(session.id, { model: 'openai::gpt-4o' })
+    agentSessionService.update(session.id, { model: 'anthropic::claude-sonnet-4-5' })
     await dbh.db.delete(agentTable).where(eq(agentTable.id, 'agent-session-test'))
     await dbh.db.update(agentSessionTable).set({ agentId: null }).where(eq(agentSessionTable.id, session.id))
 
     const updated = agentSessionService.update(session.id, { agentId: 'agent-cc-orphan-target' })
 
     expect(updated.agentId).toBe('agent-cc-orphan-target')
-    expect(updated.model).toBe('openai::gpt-4o')
+    expect(updated.model).toBe('anthropic::claude-sonnet-4-5')
   })
 
   it('keeps the session model override when reassignment stays within one runtime', async () => {
     await dbh.db.insert(agentTable).values({
       id: 'agent-cc-reassigned',
-      type: 'local',
+      type: 'claude-code',
       name: 'Claude Reassigned Agent',
       instructions: '',
       orderKey: 'z2'
@@ -1533,7 +1533,7 @@ describe('AgentSessionService', () => {
     await dbh.db
       .insert(userModelTable)
       .values({
-        id: 'openai::gpt-4o',
+        id: 'anthropic::claude-sonnet-4-5',
         providerId: 'anthropic',
         modelId: 'claude-sonnet-4-5',
         name: 'claude-sonnet-4-5',
@@ -1543,18 +1543,18 @@ describe('AgentSessionService', () => {
       })
       .onConflictDoNothing()
     const session = await createSession('Same-runtime override')
-    agentSessionService.update(session.id, { model: 'openai::gpt-4o' })
+    agentSessionService.update(session.id, { model: 'anthropic::claude-sonnet-4-5' })
 
     const updated = agentSessionService.update(session.id, { agentId: 'agent-cc-reassigned' })
 
     expect(updated.agentId).toBe('agent-cc-reassigned')
-    expect(updated.model).toBe('openai::gpt-4o')
+    expect(updated.model).toBe('anthropic::claude-sonnet-4-5')
   })
 
   it('does not clear a task relation when updating a trashed session fails', async () => {
     await dbh.db.insert(agentTable).values({
       id: 'agent-session-reassigned',
-      type: 'local',
+      type: 'claude-code',
       name: 'Reassigned Agent',
       instructions: '',
       orderKey: 'z0'
@@ -1580,7 +1580,7 @@ describe('AgentSessionService', () => {
   it('rejects reassignment to a trashed agent', async () => {
     await dbh.db.insert(agentTable).values({
       id: 'agent-session-trashed-target',
-      type: 'local',
+      type: 'claude-code',
       name: 'Trashed target',
       instructions: '',
       orderKey: 'z0',
@@ -1805,7 +1805,7 @@ describe('AgentSessionService', () => {
   it('deletes sessions for one agent without deleting the agent', async () => {
     await dbh.db.insert(agentTable).values({
       id: 'other-agent',
-      type: 'local',
+      type: 'claude-code',
       name: 'Other Agent',
       instructions: 'Test instructions',
       model: null,
@@ -1853,7 +1853,7 @@ describe('AgentSessionService', () => {
   it('throws not found when deleting sessions for a soft-deleted agent', async () => {
     await dbh.db.insert(agentTable).values({
       id: 'soft-deleted-agent',
-      type: 'local',
+      type: 'claude-code',
       name: 'Soft Deleted Agent',
       instructions: 'Test instructions',
       model: null,

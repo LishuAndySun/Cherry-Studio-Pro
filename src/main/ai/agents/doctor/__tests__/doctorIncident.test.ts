@@ -10,7 +10,7 @@ afterAll(() => fs.rmSync(logsDir, { recursive: true, force: true }))
 const KEY = 'sk-proj-abcdefghijklmnopqrstuvwxyz123456'
 
 const mocks = vi.hoisted(() => ({
-  agentType: 'local',
+  agentType: 'claude-code',
   readTranscriptEvidence: vi.fn(),
   sessionMessages: [] as unknown[],
   provider: { id: 'openai', isEnabled: true } as Record<string, unknown>

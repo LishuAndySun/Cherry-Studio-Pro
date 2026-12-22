@@ -1,4 +1,5 @@
 import { antigravityCli } from '@cherrystudio/agent-runtime-antigravity-acp/cli'
+import { claudeCli } from '@cherrystudio/agent-runtime-claude-code/cli'
 import { codexCli } from '@cherrystudio/agent-runtime-codex/cli'
 import { piCli } from '@cherrystudio/agent-runtime-pi-acp/cli'
 import { CodeCli } from '@shared/types/codeCli'
@@ -53,6 +54,12 @@ function defineCodeCliTool({ pipxExtras, ...definition }: CodeCliToolDefinition)
  * specs used by both main and renderer processes.
  */
 export const CODE_CLI_TOOL_PRESETS = Object.freeze([
+  defineCodeCliTool({
+    id: CodeCli.CLAUDE_CODE,
+    executable: claudeCli.executable,
+    packageName: claudeCli.npmPackage,
+    install: 'registry'
+  }),
   defineCodeCliTool({
     id: CodeCli.OPENAI_CODEX,
     executable: codexCli.executable,

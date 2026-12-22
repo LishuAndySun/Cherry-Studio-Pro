@@ -120,7 +120,7 @@ describe('readConversation', () => {
       .insert(agentTable)
       .values({
         id: 'agent-read-test',
-        type: 'local',
+        type: 'claude-code',
         name: 'Reader',
         instructions: '',
         orderKey: 'read-agent'
@@ -186,7 +186,7 @@ describe('readConversation', () => {
       .insert(agentTable)
       .values({
         id: 'agent-ambiguous',
-        type: 'local',
+        type: 'claude-code',
         name: 'Ambiguous Agent',
         instructions: '',
         orderKey: 'ambiguous-agent'
@@ -272,7 +272,7 @@ describe('readConversation', () => {
       .insert(agentTable)
       .values({
         id: 'agent-prefixed-read',
-        type: 'local',
+        type: 'claude-code',
         name: 'Prefixed Reader',
         instructions: '',
         orderKey: 'prefixed-read'
@@ -337,7 +337,7 @@ describe('readConversation', () => {
     const agentId = `handoff-agent-${Date.now()}`
     dbh.db
       .insert(agentTable)
-      .values({ id: agentId, type: 'local', name: 'Handoff Agent', instructions: '', orderKey: agentId })
+      .values({ id: agentId, type: 'claude-code', name: 'Handoff Agent', instructions: '', orderKey: agentId })
       .run()
     const workspace = agentWorkspaceService.findOrCreateByPath(`/tmp/cherry-handoff-${Date.now()}`)
     const session = agentSessionService.create({

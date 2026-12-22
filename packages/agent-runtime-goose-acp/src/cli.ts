@@ -7,7 +7,7 @@ export const gooseCli = {
     values: { auto: 'bypassPermissions', approve: 'default', smart_approve: 'auto' },
     labels: { auto: 'bypassPermissions' }
   },
-  modelEndpoints: ['openai-responses', 'openai-chat-completions'],
+  modelEndpoints: ['anthropic-messages', 'openai-responses', 'openai-chat-completions'],
   terminalArgs: ['session'],
   modelConfig: {
     tool: 'goose',

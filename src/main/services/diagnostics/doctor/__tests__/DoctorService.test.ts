@@ -382,7 +382,7 @@ describe('DoctorService scopes', () => {
         id: 'a1',
         name: 'Agent',
         instructions: '',
-        type: 'local',
+        type: 'claude-code',
         model: 'openai::gpt-4o',
         orderKey: 'a0'
       })
@@ -440,7 +440,7 @@ describe('DoctorService scopes', () => {
         id: 'a-pin',
         name: 'Pinned',
         instructions: '',
-        type: 'local',
+        type: 'claude-code',
         model: 'openai::gpt-4o',
         orderKey: 'a0'
       })

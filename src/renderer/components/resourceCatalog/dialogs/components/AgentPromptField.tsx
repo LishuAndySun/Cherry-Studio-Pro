@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { estimateTokenCount } from 'tokenx'
 
-import { Button, Tooltip } from '@cherrystudio/ui'
+import { Button, Switch, Tooltip } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
 import PromptEditorField, { PromptEditorIconButton } from '@renderer/components/PromptEditorField'
 import { useDataChange } from '@renderer/data/hooks/useDataApi'
@@ -71,6 +71,7 @@ type AgentPromptFieldProps = {
   portalContainer: HTMLElement | null
   modelId: UniqueModelId | null
   visible?: boolean
+  onNativePromptEnabledChange?: (enabled: boolean) => void
   /** Given only where the Agent exists: guidance blocks are then editable and saved here. */
   overrides?: AgentPromptOverrides
   onOverridesChange?: (next: AgentPromptOverrides) => void
@@ -98,12 +99,14 @@ function useAgentPromptPreview(draft: AgentPromptDraft, instructions: string, li
   useEffect(() => {
     instructionsRef.current = instructions
   })
-  const { agentId, sessionId, agentType, skillIds, disabledTools, knowledgeBaseIds } = draft
+  const { agentId, sessionId, agentType, claudeCodeNativePromptEnabled, skillIds, disabledTools, knowledgeBaseIds } =
+    draft
   const language = draftLanguage(draft)
   const request: Omit<AgentSystemPromptDraft, 'instructions'> = {
     agentId,
     sessionId,
     agentType,
+    claudeCodeNativePromptEnabled,
     ...(language === undefined ? {} : { language }),
     skillIds,
     disabledTools,
@@ -199,6 +202,7 @@ export function AgentPromptField({
   portalContainer,
   modelId,
   visible = true,
+  onNativePromptEnabledChange,
   overrides,
   onOverridesChange,
   section: controlledSection,
@@ -225,6 +229,7 @@ export function AgentPromptField({
   })
   if (!visible) return null
 
+  const nativePromptLabel = t('library.config.agent.prompt.claude_code_native')
   const overrideOf = (key: string) => (isEditablePromptSection(key) ? overrides?.[key] : undefined)
   const tokens =
     preview && resolvedInstructions !== undefined
@@ -325,6 +330,16 @@ export function AgentPromptField({
   return (
     <div className="flex flex-col gap-5">
       {heading}
+      {draft.agentType === 'claude-code' && onNativePromptEnabledChange ? (
+        <div className="flex items-center justify-between gap-3 px-1 text-sm">
+          <span>{nativePromptLabel}</span>
+          <Switch
+            aria-label={nativePromptLabel}
+            checked={draft.claudeCodeNativePromptEnabled !== false}
+            onCheckedChange={onNativePromptEnabledChange}
+          />
+        </div>
+      ) : null}
       <div className="flex flex-col rounded-xl border border-border-subtle p-1">
         <Button
           type="button"

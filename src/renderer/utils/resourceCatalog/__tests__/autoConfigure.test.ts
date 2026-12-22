@@ -13,7 +13,7 @@ const catalogs: AutoConfigCatalogs = {
   mcpServers: [{ id: 'mcp-github', name: 'GitHub' }]
 }
 const agent = { kind: 'agent' as const, agentType: 'pi-durable' as const, catalogs }
-const assistant = { kind: 'assistant' as const, agentType: 'local' as const, catalogs }
+const assistant = { kind: 'assistant' as const, agentType: 'claude-code' as const, catalogs }
 
 const reply = (fields: Record<string, unknown>) =>
   JSON.stringify({ name: 'PR Reviewer', emoji: '🔍', description: 'Reviews PRs', prompt: 'You review PRs.', ...fields })

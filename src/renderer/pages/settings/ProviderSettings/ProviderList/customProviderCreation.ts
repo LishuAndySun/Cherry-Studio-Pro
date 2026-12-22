@@ -7,6 +7,7 @@ import type { EndpointConfig } from '@shared/data/types/provider'
 export const CUSTOM_PROVIDER_TEXT_ENDPOINTS = [
   ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
   ENDPOINT_TYPE.OPENAI_RESPONSES,
+  ENDPOINT_TYPE.ANTHROPIC_MESSAGES,
   ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT
 ] as const
 
@@ -41,6 +42,7 @@ export type CustomProviderCreationInvalidUrl =
 const ENDPOINT_PATHS: Record<CustomProviderEndpoint, string> = {
   [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: '/chat/completions',
   [ENDPOINT_TYPE.OPENAI_RESPONSES]: '/responses',
+  [ENDPOINT_TYPE.ANTHROPIC_MESSAGES]: '/messages',
   [ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT]: '/models/{model}:generateContent',
   [ENDPOINT_TYPE.OPENAI_IMAGE_GENERATION]: '/images/generations',
   [ENDPOINT_TYPE.OPENAI_IMAGE_EDIT]: '/images/edits'

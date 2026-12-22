@@ -25,6 +25,7 @@ import { createGeminiRoutes } from './routes/gemini'
 import { grokBuildRoutes } from './routes/grokBuild'
 import { knowledgeRoutes } from './routes/knowledge'
 import { createMcpRoutes } from './routes/mcp'
+import { messagesRoutes } from './routes/messages'
 import { modelsRoutes } from './routes/models'
 import { remoteRoutes } from './routes/remote'
 import { responsesRoutes } from './routes/responses'
@@ -53,6 +54,7 @@ const buildV1Routes = (mcpSessions: McpSessionStore, surface: GatewaySurface) =>
         return { error: failure.error }
       }
     })
+    .use(messagesRoutes)
     .use(chatRoutes)
     .use(grokBuildRoutes)
     .use(responsesRoutes)
@@ -107,7 +109,8 @@ export function buildApp({
         origin: true,
         // Reflect the client's requested headers (the @elysia/cors default for
         // `allowedHeaders: true`) rather than a fixed allowlist. Browser SDK clients
-        // send dialect-specific headers such as authorization and organization.
+        // send dialect-specific headers — Anthropic's `x-api-key` / `anthropic-version`
+        // / `anthropic-beta`, OpenAI's `Authorization` / `openai-organization`, etc. —
         // and a static list silently fails their preflight. CORS is not the auth
         // boundary here (the API key is; non-browser clients ignore CORS entirely), so
         // reflecting the requested headers is the correct, maintenance-free choice.
@@ -180,6 +183,7 @@ export function buildApp({
           docs: `GET ${OPENAPI_PATH}`,
           docs_json: `GET ${OPENAPI_PATH}/json`,
           chat_completions: 'POST /v1/chat/completions',
+          messages: 'POST /v1/messages',
           generate_content: 'POST /v1beta/models/{model}:generateContent',
           knowledge_bases: 'GET /v1/knowledge-bases',
           knowledge_search: 'POST /v1/knowledge-bases/search',

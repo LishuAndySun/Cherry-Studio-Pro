@@ -48,7 +48,7 @@ describe('Agent lifecycle startup reconciliation', () => {
       .insert(agentTable)
       .values({
         id: 'active',
-        type: 'local',
+        type: 'claude-code',
         name: 'Active',
         instructions: '',
         orderKey: 'a0'

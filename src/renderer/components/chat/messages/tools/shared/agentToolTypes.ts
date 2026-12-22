@@ -1,3 +1,51 @@
+import type {
+  AgentInput,
+  AgentOutput,
+  AskUserQuestionInput,
+  AskUserQuestionOutput,
+  BashInput,
+  BashOutput,
+  EnterWorktreeInput,
+  EnterWorktreeOutput,
+  ExitPlanModeInput,
+  ExitPlanModeOutput,
+  ExitWorktreeInput,
+  ExitWorktreeOutput,
+  FileEditInput,
+  FileEditOutput,
+  FileReadInput,
+  FileReadOutput,
+  FileWriteInput,
+  FileWriteOutput,
+  GlobInput,
+  GlobOutput,
+  GrepInput,
+  GrepOutput,
+  ListMcpResourcesInput,
+  ListMcpResourcesOutput,
+  NotebookEditInput,
+  NotebookEditOutput,
+  ReadMcpResourceInput,
+  ReadMcpResourceOutput,
+  TaskCreateInput,
+  TaskCreateOutput,
+  TaskGetInput,
+  TaskGetOutput,
+  TaskListInput,
+  TaskListOutput,
+  TaskStopInput,
+  TaskStopOutput,
+  TaskUpdateInput,
+  TaskUpdateOutput,
+  TodoWriteInput,
+  TodoWriteOutput,
+  WebFetchInput,
+  WebFetchOutput,
+  WebSearchInput,
+  WebSearchOutput,
+  WorkflowInput,
+  WorkflowOutput
+} from '@anthropic-ai/claude-agent-sdk/sdk-tools'
 import * as z from 'zod'
 
 import { TO_MARKDOWN_TOOL_NAME } from '@shared/ai/builtinTools'
@@ -5,67 +53,6 @@ import { ElicitationFormSchema, type ElicitationForm } from '@shared/ai/elicitat
 import { InterviewActionSchema, type InterviewAction, NativeInteractionInputSchema } from '@shared/ai/nativeInteraction'
 
 import type { ToolDisclosureItem } from './ToolDisclosure'
-
-// Open Agent-compatible records so saved transcripts remain renderable without
-// depending on the retired Claude Agent SDK.
-type AgentInput = any
-type AgentOutput = any
-type AskUserQuestionInput = {
-  questions: Array<{
-    id?: string
-    header: string
-    question: string
-    options: Array<{ id?: string; label: string; description?: string; preview?: string }>
-    multiSelect: boolean
-  }>
-  answers?: Record<string, string>
-  annotations?: Record<string, Record<string, unknown>>
-}
-type AskUserQuestionOutput = any
-type BashInput = any
-type BashOutput = any
-type EnterWorktreeInput = any
-type EnterWorktreeOutput = any
-type ExitPlanModeInput = any
-type ExitPlanModeOutput = any
-type ExitWorktreeInput = any
-type ExitWorktreeOutput = any
-type FileEditInput = any
-type FileEditOutput = any
-type FileReadInput = any
-type FileReadOutput = any
-type FileWriteInput = any
-type FileWriteOutput = any
-type GlobInput = any
-type GlobOutput = any
-type GrepInput = any
-type GrepOutput = any
-type ListMcpResourcesInput = any
-type ListMcpResourcesOutput = any
-type NotebookEditInput = any
-type NotebookEditOutput = any
-type ReadMcpResourceInput = any
-type ReadMcpResourceOutput = any
-type TaskCreateInput = any
-type TaskCreateOutput = any
-type TaskGetInput = any
-type TaskGetOutput = any
-type TaskListInput = any
-type TaskListOutput = any
-type TaskStopInput = { task_id?: string; shell_id?: string }
-type TaskStopOutput = any
-type TaskUpdateInput = any
-type TaskUpdateOutput = any
-type TodoWriteInput = {
-  todos: Array<{ content: string; status: 'pending' | 'in_progress' | 'completed'; activeForm: string }>
-}
-type TodoWriteOutput = any
-type WebFetchInput = any
-type WebFetchOutput = any
-type WebSearchInput = any
-type WebSearchOutput = any
-type WorkflowInput = any
-type WorkflowOutput = any
 
 export const AgentToolsType = {
   Skill: 'Skill',
@@ -315,9 +302,69 @@ export type TeamCreateToolOutput = string
 export type TeamDeleteToolInput = Record<string, unknown>
 export type TeamDeleteToolOutput = string
 
-export type ToolInput = any
+export type ToolInput =
+  | SkillToolInput
+  | AgentToolInput
+  | ReadToolInput
+  | TaskOutputToolInput
+  | TaskStopToolInput
+  | BashToolInput
+  | BashOutputToolInput
+  | SearchToolInput
+  | GlobToolInput
+  | TodoWriteToolInput
+  | WebSearchToolInput
+  | GrepToolInput
+  | WriteToolInput
+  | WebFetchToolInput
+  | EditToolInput
+  | MultiEditToolInput
+  | NotebookEditToolInput
+  | ExitPlanModeToolInput
+  | ListMcpResourcesToolInput
+  | ReadMcpResourceToolInput
+  | AskUserQuestionToolInput
+  | ToolSearchToolInput
+  | TaskCreateToolInput
+  | TaskGetToolInput
+  | TaskUpdateToolInput
+  | TaskListToolInput
+  | SendMessageToolInput
+  | TeamCreateToolInput
+  | TeamDeleteToolInput
+  | EnterWorktreeToolInput
+  | ExitWorktreeToolInput
+  | WorkflowToolInput
 
-export type ToolOutput = any
+export type ToolOutput =
+  | SkillToolOutput
+  | AgentToolOutput
+  | ReadToolOutput
+  | TaskToolOutput
+  | TaskOutputToolOutput
+  | TaskStopToolOutput
+  | BashToolOutput
+  | GlobToolOutput
+  | TodoWriteToolOutput
+  | WebSearchToolOutput
+  | GrepToolOutput
+  | WriteToolOutput
+  | WebFetchToolOutput
+  | EditToolOutput
+  | NotebookEditToolOutput
+  | ExitPlanModeToolOutput
+  | ListMcpResourcesToolOutput
+  | ReadMcpResourceToolOutput
+  | KillBashToolOutput
+  | AskUserQuestionToolOutput
+  | ToolSearchToolOutput
+  | TaskCreateToolOutput
+  | TaskGetToolOutput
+  | TaskUpdateToolOutput
+  | TaskListToolOutput
+  | EnterWorktreeToolOutput
+  | ExitWorktreeToolOutput
+  | WorkflowToolOutput
 
 export interface ToolRenderer {
   render: (props: { input: ToolInput; output?: ToolOutput }) => React.ReactElement

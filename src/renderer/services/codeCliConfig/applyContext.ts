@@ -1,4 +1,8 @@
-import { parseUniqueModelId, type UniqueModelId, UniqueModelIdSchema } from '@shared/data/types/model'
+import { type Model, parseUniqueModelId, type UniqueModelId, UniqueModelIdSchema } from '@shared/data/types/model'
+import { CodeCli } from '@shared/types/codeCli'
+import { sanitizeCliConfigBlob } from '@shared/utils/cliConfig'
+
+import { getClaudeContextModelId, hasClaudeDetailedModels } from './claudeModels'
 
 export function parseConfiguredModelId(
   // Wide on purpose: tolerates legacy '' and corrupt dev-profile values.
@@ -12,10 +16,25 @@ export function parseConfiguredModelId(
 }
 
 export function resolveCliConfigApplyContext(
-  _cliTool: string,
-  _providerId: string,
-  providerConfig: { modelId?: string | null; config?: Record<string, unknown> } | undefined
+  cliTool: CodeCli,
+  providerId: string,
+  providerConfig: { modelId?: string | null; config?: Record<string, unknown> } | undefined,
+  gatewayModels?: Map<UniqueModelId, Model>
 ): { modelId: UniqueModelId; providerId: string; rawModelId: string; writePrimaryModel: boolean } | null {
+  const config = sanitizeCliConfigBlob(cliTool, providerConfig?.config ?? {})
+  if (cliTool === CodeCli.CLAUDE_CODE && hasClaudeDetailedModels(config)) {
+    const detailedModelId = getClaudeContextModelId(providerId, config, gatewayModels)
+    const parsedDetailedModelId = parseConfiguredModelId(detailedModelId)
+    if (detailedModelId && parsedDetailedModelId) {
+      return {
+        modelId: parsedDetailedModelId.uniqueModelId,
+        providerId: parsedDetailedModelId.providerId,
+        rawModelId: parsedDetailedModelId.modelId,
+        writePrimaryModel: false
+      }
+    }
+  }
+
   const parsedModelId = parseConfiguredModelId(providerConfig?.modelId)
   if (!parsedModelId) return null
   return {

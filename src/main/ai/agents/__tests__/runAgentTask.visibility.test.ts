@@ -35,7 +35,7 @@ describe('scheduled session visibility', () => {
       .insert(agentTable)
       .values({
         id: 'agent',
-        type: 'local',
+        type: 'claude-code',
         name: 'Agent',
         instructions: '',
         orderKey: 'a0',

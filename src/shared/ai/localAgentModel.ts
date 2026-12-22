@@ -1,3 +1,4 @@
+import { claudeCli } from '@cherrystudio/agent-runtime-claude-code/cli'
 import { clineCli } from '@cherrystudio/agent-runtime-cline-acp/cli'
 import { codeBuddyCli } from '@cherrystudio/agent-runtime-codebuddy-acp/cli'
 import { codexCli } from '@cherrystudio/agent-runtime-codex/cli'
@@ -26,6 +27,7 @@ export const LOCAL_AGENT_MODEL_CONFIG: Readonly<
   Record<string, CliModelConfig<CliConfigTarget> & { tool: ModelConfiguredCli }>
 > = {
   [codeBuddyCli.id]: codeBuddyCli.modelConfig,
+  [claudeCli.id]: { ...claudeCli.modelConfig, tool: CodeCli.CLAUDE_CODE },
   codex: { ...codexCli.modelConfig, tool: CodeCli.OPENAI_CODEX },
   [openCodeCli.id]: { ...openCodeCli.modelConfig, tool: CodeCli.OPEN_CODE },
   [qwenCli.id]: { ...qwenCli.modelConfig, tool: CodeCli.QWEN_CODE },
@@ -72,12 +74,14 @@ export function getLocalAgentModelStorage(presetId: string | undefined) {
  * redirected home (`overlay-home`). Presets missing here offer no Cherry models.
  */
 export type LocalAgentLaunchBinding =
+  | { kind: 'claude-settings' }
   | { kind: 'codex-overrides' }
   | { kind: 'config-content'; variable: string }
   | { kind: 'environment' }
   | { kind: 'overlay-home'; variable: string }
 
 const LOCAL_AGENT_LAUNCH_BINDINGS: Readonly<Record<string, LocalAgentLaunchBinding>> = {
+  [claudeCli.id]: { kind: 'claude-settings' },
   codex: { kind: 'codex-overrides' },
   [openCodeCli.id]: { kind: 'config-content', variable: 'OPENCODE_CONFIG_CONTENT' },
   kilo: { kind: 'config-content', variable: 'KILO_CONFIG_CONTENT' },

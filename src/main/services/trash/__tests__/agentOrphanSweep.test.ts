@@ -77,7 +77,7 @@ describe('sweepAgentOrphans', () => {
   async function seedAgent(id: string, deletedAt: number | null = null) {
     await dbh.db.insert(agentTable).values({
       id,
-      type: 'local',
+      type: 'claude-code',
       name: id,
       instructions: 'i',
       orderKey: 'a0',

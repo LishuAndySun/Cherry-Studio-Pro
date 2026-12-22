@@ -41,7 +41,7 @@ describe('RetiredAgentRuntimeSeeder', () => {
           orderKey: 'a0'
         },
         { id: piAgentId, type: 'pi', name: 'Legacy Pi', instructions: '', orderKey: 'a1' },
-        { id: claudeAgentId, type: 'local', name: 'Claude', instructions: '', orderKey: 'a2' }
+        { id: claudeAgentId, type: 'claude-code', name: 'Claude', instructions: '', orderKey: 'a2' }
       ])
       .run()
 
@@ -71,7 +71,7 @@ describe('RetiredAgentRuntimeSeeder', () => {
     expect(dshAgent?.configuration).toEqual({ permission_mode: 'default' })
     expect(dshAgent?.disabledTools).toEqual(['read', 'bash', `${LEGACY_DSH_TOOL_PREFIX}mcp__custom__tool`])
     expect(dbh.db.select().from(agentTable).where(eq(agentTable.id, piAgentId)).get()?.type).toBe('pi-durable')
-    expect(dbh.db.select().from(agentTable).where(eq(agentTable.id, claudeAgentId)).get()?.type).toBe('pi-durable')
+    expect(dbh.db.select().from(agentTable).where(eq(agentTable.id, claudeAgentId)).get()?.type).toBe('claude-code')
     expect(
       dbh.db
         .select()
@@ -104,6 +104,6 @@ describe('RetiredAgentRuntimeSeeder', () => {
     expect(dbh.db.select().from(agentTable).where(eq(agentTable.id, piAgentId)).get()?.type).toBe('pi-durable')
     expect(
       dbh.db.select().from(appStateTable).where(eq(appStateTable.key, 'seed:retiredAgentRuntime')).get()?.value
-    ).toEqual({ version: '3' })
+    ).toEqual({ version: '2' })
   })
 })

@@ -89,7 +89,7 @@ function createInitialStatuses(models: readonly Model[]) {
 export function useHealthCheck(providerId: string, credentialsState: ModelCheckCredentialsState) {
   const { provider } = useProviderById(providerId)
   const { models } = useModels({ providerId }, { swrOptions: PROVIDER_SETTINGS_MODEL_SWR_OPTIONS })
-  const { apiHost } = useProviderEndpoints(provider)
+  const { apiHost, anthropicApiHost } = useProviderEndpoints(provider)
   const { credentialChangeVersion, prepareCredentials } = credentialsState
   const [isChecking, setIsChecking] = useState(false)
   const [completedModelStatuses, setCompletedModelStatuses] = useState<ModelWithStatus[]>([])
@@ -282,7 +282,7 @@ export function useHealthCheck(providerId: string, credentialsState: ModelCheckC
       abortInFlightCheck()
       publishStatuses([])
     }
-  }, [abortInFlightCheck, apiHost, credentialChangeVersion, providerId, publishStatuses])
+  }, [abortInFlightCheck, anthropicApiHost, apiHost, credentialChangeVersion, providerId, publishStatuses])
 
   useEffect(() => {
     if (isChecking) return

@@ -16,12 +16,16 @@ export function buildHostEndpointPreviews(params: {
   authConfig?: AuthConfig | null
   primaryEndpoint: EndpointType
   apiHost: string
+  anthropicApiHost: string
+  providerAnthropicHost: string
 }) {
-  const { provider, authConfig, primaryEndpoint, apiHost } = params
+  const { provider, authConfig, primaryEndpoint, apiHost, anthropicApiHost, providerAnthropicHost } = params
   const appendVersion = !isWithTrailingSharp(apiHost)
   let formattedHost: string
 
-  if (
+  if (primaryEndpoint === ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
+    formattedHost = formatApiHost(anthropicApiHost || apiHost, appendVersion)
+  } else if (
     provider.id === 'copilot' ||
     isCherryAIProvider(provider) ||
     isPerplexityProvider(provider) ||
@@ -56,13 +60,17 @@ export function buildHostEndpointPreviews(params: {
     }
     if (primaryEndpoint === ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS) return `${formattedHost}/chat/completions`
     if (primaryEndpoint === ENDPOINT_TYPE.OPENAI_RESPONSES) return `${formattedHost}/responses`
+    if (primaryEndpoint === ENDPOINT_TYPE.ANTHROPIC_MESSAGES) return `${formattedHost}/messages`
     if (isVertexProvider(provider)) return `${formattedHost}/publishers/google`
     if (primaryEndpoint === ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT) return `${formattedHost}/models`
 
     return formattedHost
   })()
 
+  const anthropicHostPreview = `${formatApiHost(anthropicApiHost || providerAnthropicHost)}/messages`
+
   return {
-    hostPreview
+    hostPreview,
+    anthropicHostPreview
   }
 }

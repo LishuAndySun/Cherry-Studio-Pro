@@ -156,12 +156,12 @@ describe('TemporaryChatContextProvider', () => {
 
     const prepared = await provider.prepareDispatch(
       makeSubscriber(),
-      openReq({ mentionedModelIds: ['openai::gpt-4o'] }),
+      openReq({ mentionedModelIds: ['anthropic::claude-sonnet-4-5'] }),
       { hasLiveStream: false }
     )
 
     expect(getByKeyMock).toHaveBeenCalledWith('anthropic', 'claude-sonnet-4-5')
-    expect(prepared.models[0].modelId).toBe('openai::gpt-4o')
+    expect(prepared.models[0].modelId).toBe('anthropic::claude-sonnet-4-5')
   })
 
   it('appends the user message, then returns a PreparedDispatch with a TemporaryChatBackend listener', async () => {

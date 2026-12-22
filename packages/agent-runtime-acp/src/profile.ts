@@ -17,7 +17,7 @@ export type { AcpPermissionModes } from './permissionMode'
 export type AcpEnv = Record<string, string | undefined>
 export type AcpLaunch = { args: string[]; env: Record<string, string>; nativeModel?: string }
 
-export type AcpGatewayModelEndpoint = 'openai-responses' | 'openai-chat-completions'
+export type AcpGatewayModelEndpoint = 'openai-responses' | 'openai-chat-completions' | 'anthropic-messages'
 
 export interface AcpGatewayModel {
   baseUrl: string
@@ -107,6 +107,7 @@ export type AcpYamlModelProfile<Target extends string = string> = {
 )
 
 export function acpGatewayPath(api: unknown) {
+  if (api === 'anthropic' || api === 'anthropic_messages' || api === 'anthropic-messages') return '/v1/messages'
   return api === 'responses' || api === 'openai-responses' ? '/v1/responses' : '/v1/chat/completions'
 }
 

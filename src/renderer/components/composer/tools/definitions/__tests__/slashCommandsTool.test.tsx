@@ -59,7 +59,7 @@ describe('slashCommandsTool', () => {
     const launchers = slashCommandsTool.composer?.menuItems?.createItems({
       actions: { onTextChange: vi.fn() },
       session: {
-        agentType: 'local',
+        agentType: 'claude-code',
         slashCommands: [
           { command: '/deploy', description: 'Deploy the app' },
           { command: '/review', description: 'Review the diff' }
@@ -81,7 +81,7 @@ describe('slashCommandsTool', () => {
 
     const launchers = slashCommandsTool.composer?.menuItems?.createItems({
       actions: { onTextChange: vi.fn() },
-      session: { agentType: 'local', slashCommands: [] },
+      session: { agentType: 'claude-code', slashCommands: [] },
       t: (key: string, fallback?: string) => fallback || key
     } as any)
 

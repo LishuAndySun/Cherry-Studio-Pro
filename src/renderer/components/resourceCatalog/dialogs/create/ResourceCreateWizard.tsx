@@ -88,7 +88,7 @@ function getDefaultValues(
   initialName = '',
   initialValues: ResourceCreateWizardProps['initialValues'] = {}
 ): ResourceCreateWizardFormValues {
-  const agentType = 'pi-durable'
+  const agentType = kind === 'agent' ? 'pi-durable' : 'claude-code'
   return {
     avatar: getResourceCreateDefaultAvatar(kind),
     avatarImage: null,
@@ -106,6 +106,7 @@ function getDefaultValues(
     channels: [],
     languageMode: 'inherit',
     languageCustom: '',
+    claudeCodeNativePromptEnabled: true,
     heartbeatEnabled: DEFAULT_HEARTBEAT_ENABLED,
     heartbeatInterval: DEFAULT_HEARTBEAT_INTERVAL_MINUTES,
     heartbeatTimeoutMinutes: DEFAULT_HEARTBEAT_TIMEOUT_MINUTES,
@@ -533,6 +534,9 @@ export function ResourceCreateWizard({
       agentSettings: {
         languageMode: values.languageMode,
         languageCustom: values.languageCustom,
+        ...(values.agentType === 'claude-code' && !values.claudeCodeNativePromptEnabled
+          ? { claudeCodeNativePromptEnabled: false }
+          : {}),
         heartbeatEnabled: values.heartbeatEnabled,
         heartbeatInterval: values.heartbeatInterval,
         heartbeatTimeoutMinutes: values.heartbeatTimeoutMinutes,

@@ -6,6 +6,7 @@ export default openaiCompatible({
   name: 'minimax-global',
   availableInEditions: ['global'],
   baseUrl: 'https://api.minimax.io/v1/',
+  anthropic: 'https://api.minimax.io/anthropic',
   website: {
     apiKey: 'https://platform.minimax.io/user-center/basic-information/interface-key',
     docs: 'https://platform.minimax.io/docs/api-reference/text-openai-api',

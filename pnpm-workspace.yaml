@@ -27,10 +27,6 @@ packageExtensions:
       devlop: "1.1.0"
 
 overrides:
-  # Remove unused SDK dependencies of multi-provider adapters.
-  "@ai-sdk/amazon-bedrock>@ai-sdk/anthropic": "-"
-  "@ai-sdk/google-vertex>@ai-sdk/anthropic": "-"
-  "@earendil-works/pi-ai>@anthropic-ai/sdk": "-"
   # Linux x64 must stay usable without AVX/AVX2; the fork's prebuilt vec0.so requires them (#22048).
   "@aiany/sqlite-vec-linux-x64": "npm:sqlite-vec-linux-x64@0.1.9"
   picomatch: "4.0.4"
@@ -99,6 +95,9 @@ overrides:
   "@ai-sdk/google": "3.0.146"
   # Keep every OpenAI consumer on the single patched build, including Azure's transitive copy.
   "@ai-sdk/openai": "3.0.137"
+  # Share one patched Anthropic build across direct, Bedrock, and Vertex consumers.
+  # 3.0.125 adds Sonnet 5.5; our patch preserves gateway schema and token-limit compatibility.
+  "@ai-sdk/anthropic": "3.0.125"
   # Same reason: packages/aiCore and @openrouter/ai-sdk-provider peer-depend on `ai`
   # with ranges, which used to resolve to a second, unpatched copy. Pin every instance
   # to the patched build so the app runs exactly one `ai` module.
@@ -111,6 +110,8 @@ patchedDependencies:
   # Accumulate streaming chat-completions tool-call deltas missing id and synthesize stable IDs (Issue #23741).
   # Remove only when an upstream version tolerates first deltas without id and all repository regressions pass unpatched.
   "@ai-sdk/mistral@3.0.30": patches/@ai-sdk__mistral@3.0.30.patch
+  # Forward native idle facts so runtime observation can confirm backup quiescence.
+  "@anthropic-ai/claude-agent-sdk@0.3.311": patches/@anthropic-ai__claude-agent-sdk@0.3.311.patch
   dingtalk-stream@2.1.7-beta.1: patches/dingtalk-stream@2.1.7-beta.1.patch
   "@napi-rs/system-ocr@1.2.0": patches/@napi-rs__system-ocr@1.2.0.patch
   "tesseract.js@6.0.1": patches/tesseract.js-npm-6.0.1-2562a7e46d.patch
@@ -121,6 +122,7 @@ patchedDependencies:
   "@ai-sdk/amazon-bedrock@4.0.96": patches/@ai-sdk__amazon-bedrock@4.0.96.patch
   "@ai-sdk/openai@3.0.137": patches/@ai-sdk__openai@3.0.137.patch
   "@ai-sdk/google@3.0.146": patches/@ai-sdk__google@3.0.146.patch
+  "@ai-sdk/anthropic": patches/@ai-sdk__anthropic.patch
   "@tiptap/extension-drag-handle@3.26.1": patches/@tiptap__extension-drag-handle@3.26.1.patch
   "@tiptap/markdown@3.26.1": patches/@tiptap__markdown@3.26.1.patch
   "@openrouter/ai-sdk-provider@2.10.0": patches/@openrouter__ai-sdk-provider@2.10.0.patch
@@ -213,6 +215,16 @@ minimumReleaseAgeExclude:
   - "@cherrystudio/analytics-client@1.4.0"
   - "@ai-sdk/openai@3.0.137"
   - "@ai-sdk/azure@3.0.116"
+  - "@ai-sdk/anthropic@3.0.125"
+  - "@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.311"
+  - "@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.311"
+  - "@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.311"
+  - "@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.311"
+  - "@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.311"
+  - "@anthropic-ai/claude-agent-sdk-linux-x64@0.3.311"
+  - "@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.311"
+  - "@anthropic-ai/claude-agent-sdk-win32-x64@0.3.311"
+  - "@anthropic-ai/claude-agent-sdk@0.3.311"
   - "@cherrystudio/computer-use-darwin-arm64@0.1.10 || 0.1.11"
   - "@cherrystudio/computer-use-darwin-x64@0.1.10 || 0.1.11"
   - "@cherrystudio/computer-use-win32-arm64@0.1.10 || 0.1.11"

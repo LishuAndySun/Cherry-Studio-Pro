@@ -17,6 +17,7 @@ import { parse } from 'yaml'
 import pkg from './package.json'
 import { buildFlatContractCss } from './packages/ui/scripts/build-theme-css'
 import { chunkExportGuardPlugin } from './scripts/checkChunkExports'
+import { claudeCodeBinaryManifest } from './scripts/claudeCodeBinaryManifest'
 import { uiContractPlugin } from './scripts/uiContract/vitePlugin'
 import { parseReleaseHistory, validateCurrentReleaseHistory } from './src/shared/utils/releaseNotes'
 import { getSentryBuildContext } from './src/shared/utils/sentry'
@@ -92,7 +93,7 @@ export const sentrySourceMapPlugins = (outputDirectory: 'main' | 'preload' | 're
     : []
 
 // `dependencies` stay external and ship whole; everything else is bundled. Only R1–R4 packages
-// belong there: see "Main-Process Dependencies" in AGENTS.md.
+// belong there: see "Main-Process Dependencies" in CLAUDE.md.
 const mainExternalDependencies = [
   ...Object.keys(pkg.dependencies),
   // optionalDependencies too: platform-gated natives (e.g. node-mac-permissions) are real import
@@ -185,7 +186,8 @@ export const mainResolveAlias = {
 export default defineConfig({
   main: {
     define: {
-      __APP_EDITION__: JSON.stringify(rendererEdition)
+      __APP_EDITION__: JSON.stringify(rendererEdition),
+      __CLAUDE_CODE_BINARY_MANIFEST__: JSON.stringify(claudeCodeBinaryManifest(__dirname))
     },
     plugins: [
       {

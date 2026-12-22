@@ -4,7 +4,12 @@ import { CHERRY_FAST_MODE_HEADER, CHERRY_REASONING_EFFORT_HEADER, CHERRY_SERVICE
 import { resolveEffectiveEndpoint } from '@main/ai/provider/endpoint'
 import type { RecoverableModelTransportFailure } from '@main/ai/runtime/aiSdk'
 import type { InProcessUsageContext } from '@main/ai/types'
-import { type EndpointType, type ServiceTierSelection, ServiceTierSelectionSchema } from '@shared/data/types/model'
+import {
+  ENDPOINT_TYPE,
+  type EndpointType,
+  type ServiceTierSelection,
+  ServiceTierSelectionSchema
+} from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import type { RetryPartData } from '@shared/data/types/uiParts'
 import { type ReasoningEffortOption, ReasoningEffortOptionSchema } from '@shared/types/aiSdk'
@@ -73,7 +78,7 @@ export interface MessageConfig {
 
 /** Read the authenticated request envelope before admitting an upstream model. */
 export function readGatewayRequest(config: MessageConfig) {
-  const { inputFormat = 'openai', outputFormat = 'openai' } = config
+  const { inputFormat = 'anthropic', outputFormat = 'anthropic' } = config
   // Trust boundary: narrow the loosely-validated body to the format's SDK type once.
   const params = config.params as InputParams
 
@@ -122,6 +127,7 @@ export function readGatewayRequest(config: MessageConfig) {
   const agentSessionId =
     config.agentContext?.agentSessionId ??
     (config.requestHeaders ? application.get('ApiGatewayService').getAgentSessionId(config.requestHeaders) : undefined)
+  const isInternalAnthropicAgentRequest = inputFormat === 'anthropic' && isInternalRequest
   const isStreaming = config.streaming ?? ('stream' in params && (params as { stream?: boolean }).stream === true)
   return {
     inputFormat,
@@ -129,6 +135,7 @@ export function readGatewayRequest(config: MessageConfig) {
     params,
     modelString,
     isInternalRequest,
+    isInternalAnthropicAgentRequest,
     isStreaming,
     agentSessionId,
     turnOptions,
@@ -143,7 +150,8 @@ export async function resolveGatewayRequest(
   continuation?: { source: { modelAddress: string; endpointType?: EndpointType }; routeId: string },
   resolvedTarget?: ResolvedGatewayModelAddress
 ) {
-  const { inputFormat, outputFormat, isInternalRequest, isStreaming, agentSessionId } = incoming
+  const { inputFormat, outputFormat, isInternalRequest, isInternalAnthropicAgentRequest, isStreaming, agentSessionId } =
+    incoming
   const modelAddress = continuation?.source.modelAddress ?? incoming.modelString
   const resolvedAddress =
     !continuation && resolvedTarget ? resolvedTarget : await resolveGatewayModelAddress(modelAddress, isInternalRequest)
@@ -157,7 +165,12 @@ export async function resolveGatewayRequest(
   })
 
   const provider: Provider = config.provider ?? resolvedProvider
-  const endpoint = resolveEffectiveEndpoint(provider, resolvedAddress.model, continuation?.source.endpointType)
+  const endpoint = resolveEffectiveEndpoint(
+    provider,
+    resolvedAddress.model,
+    continuation?.source.endpointType ??
+      (isInternalAnthropicAgentRequest ? ENDPOINT_TYPE.ANTHROPIC_MESSAGES : undefined)
+  )
   const model =
     endpoint.endpointType && endpoint.endpointType !== resolvedAddress.model.endpointTypes?.[0]
       ? { ...resolvedAddress.model, endpointTypes: [endpoint.endpointType] }

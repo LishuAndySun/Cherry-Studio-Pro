@@ -19,7 +19,7 @@ export type GatewaySurface = 'public' | 'internal'
 
 /**
  * Validate the credentials presented to the protected API routes. Three dialects
- * are accepted: the generic `x-api-key` header (takes priority), the OpenAI
+ * are accepted: the Anthropic `x-api-key` header (takes priority), the OpenAI
  * `Authorization: Bearer <token>` (extracted by the `@elysia/bearer` plugin in
  * `app.ts` and passed here as `bearerToken`), and the Gemini `x-goog-api-key`
  * header / `?key=` query param (passed here as `googleApiKey`). All are compared

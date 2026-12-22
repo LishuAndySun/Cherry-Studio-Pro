@@ -27,6 +27,7 @@ sources:
   - src/main/ai/mcp/connections/ClientMcpConnection.ts
   - src/main/ai/mcp/connections/ExternalMcpConnection.ts
   - src/shared/ai/tools/mcpSourcePolicy.ts
+  - src/shared/ai/claudecode/toolRules.ts
   - src/renderer/components/composer/variants/PermissionRequestComposer.tsx
   - src/renderer/components/chat/messages/tools/toolResponse.ts
   - src/renderer/components/chat/messages/tools/shared/ArgsTable.tsx

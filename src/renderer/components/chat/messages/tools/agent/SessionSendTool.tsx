@@ -21,7 +21,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function getInput(input: ToolInput | Record<string, unknown> | undefined): SessionSendInput {
   if (!isRecord(input)) return {}
-  const record = input
+  const record = input as Record<string, unknown>
   return {
     message: typeof record.message === 'string' ? record.message : undefined
   }

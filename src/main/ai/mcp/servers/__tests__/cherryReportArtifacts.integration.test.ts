@@ -37,7 +37,7 @@ describe('report_artifacts indexes the Agent outputs', () => {
     workspacePath = await mkdtemp(path.join(os.tmpdir(), 'cherry-report-artifacts-'))
     dbh.db
       .insert(agentTable)
-      .values({ id: 'reporter', type: 'local', name: 'Reporter', instructions: '', orderKey: 'a' })
+      .values({ id: 'reporter', type: 'claude-code', name: 'Reporter', instructions: '', orderKey: 'a' })
       .run()
     const workspace = agentWorkspaceService.findOrCreateByPath(workspacePath)
     sessionId = agentSessionService.create({

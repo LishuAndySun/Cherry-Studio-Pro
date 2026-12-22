@@ -8,11 +8,11 @@ import { useCloseBeforeAction } from '@renderer/hooks/useCloseBeforeAction'
 import { getProviderDisplayName, useProviderApiKeys } from '@renderer/hooks/useProvider'
 import { useTheme } from '@renderer/hooks/useTheme'
 import type { ApiKeyEntry } from '@shared/data/types/provider'
-import { isApiGatewayProviderId } from '@shared/types/codeCli'
+import { CodeCli, isApiGatewayProviderId } from '@shared/types/codeCli'
 
 import type { ConfigEditDialogBodyProps } from './ConfigEditDialogBody'
 import { ModelSelectorTrigger } from './ModelSelectorTrigger'
-import { renderToolFields } from './toolFieldRenderer'
+import { renderClaudeDetailedModelSlot, renderToolFields } from './toolFieldRenderer'
 import type { ConfigEditPanelProps } from './types'
 import { useConfigDraftController } from './useConfigDraftController'
 
@@ -49,11 +49,13 @@ export function useConfigEditPanelBodyProps({
 
   const {
     draft,
+    claudeModelMode,
     isForeignDraft,
     submitting,
     canSave,
     onModelSelect,
     onConfigChange,
+    onClaudeModelModeChange,
     onCliConfigFilesChange,
     onSubmit: submitDraft
   } = useConfigDraftController({
@@ -104,7 +106,19 @@ export function useConfigEditPanelBodyProps({
     </>
   )
 
-  const modelSectionSlot = modelSlot
+  const isClaudeTool = cliTool === CodeCli.CLAUDE_CODE
+  const claudeDetailedModelSlot = isClaudeTool
+    ? renderClaudeDetailedModelSlot({
+        hint: unknownCliConfigModelHint,
+        config: draft.config,
+        onChange: onConfigChange,
+        providerId: provider.id,
+        modelFilter,
+        onSettingsNavigate,
+        gatewayModels: modelsById
+      })
+    : null
+  const modelSectionSlot = isClaudeTool && claudeModelMode === 'detailed' ? claudeDetailedModelSlot : modelSlot
   // A foreign draft belongs to another provider/tool; tool-field edits would
   // rewrite that file in place, so lock them until the user picks a model
   // (which flips the draft back to managed). Raw-file editing stays open.
@@ -121,7 +135,9 @@ export function useConfigEditPanelBodyProps({
       cliTool,
       config: draft.config,
       onChange: onConfigChange,
-      section: 'advanced'
+      section: 'advanced',
+      providerId: provider.id,
+      modelFilter
     })
   )
   const toolFields = lockForeignFields(
@@ -129,7 +145,9 @@ export function useConfigEditPanelBodyProps({
       cliTool,
       config: draft.config,
       onChange: onConfigChange,
-      section: 'basic'
+      section: 'basic',
+      providerId: provider.id,
+      modelFilter
     })
   )
   const hasAdvancedSection = !!advancedFields || draft.files.length > 0
@@ -142,6 +160,9 @@ export function useConfigEditPanelBodyProps({
     providerIcon,
     providerSettingsPath: isGateway ? '/settings/api-gateway' : `/settings/provider?id=${provider.id}`,
     theme,
+    isClaudeTool,
+    claudeModelMode,
+    onClaudeModelModeChange,
     modelSectionSlot,
     toolFields,
     advancedFields,

@@ -6,6 +6,8 @@ import {
   QWEN_WRITABLE_SETTINGS_KEYS
 } from './managedKeys'
 import {
+  isClaudePermissionMode,
+  isClaudeReasoningEffort,
   isCodexPermissionMode,
   isCodexReasoningEffort,
   isKimiPermissionMode,
@@ -32,6 +34,16 @@ function pickSectionFields(source: Record<string, any>, managedKeys: ManagedSett
     }
     if (Object.keys(nextSection).length > 0) next[section] = nextSection
   }
+  return next
+}
+
+export function sanitizeClaudeConfigBlob(configBlob: Record<string, unknown> | undefined): Record<string, any> {
+  const blob = asRecord(configBlob)
+  const next = { ...blob }
+  const defaultMode = asRecord(blob.permissions).defaultMode
+  if (isClaudePermissionMode(defaultMode)) next.permissions = { defaultMode }
+  else delete next.permissions
+  if (!isClaudeReasoningEffort(next.effortLevel)) delete next.effortLevel
   return next
 }
 

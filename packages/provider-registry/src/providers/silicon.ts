@@ -52,6 +52,7 @@ export default openaiCompatible({
   availableInEditions: ['global', 'cn'],
   baseUrl: 'https://api.siliconflow.cn/v1',
   reasoningFormat: { type: 'openai-chat' },
+  anthropic: 'https://api.siliconflow.cn',
   website: {
     apiKey: 'https://cloud.siliconflow.cn/i/d1nTBKXU',
     docs: 'https://docs.siliconflow.cn/',

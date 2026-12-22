@@ -284,7 +284,7 @@ describe('AgentSessionDeliveryService', () => {
       sessionId: 'target',
       agentId: 'agent-1',
       agentUpdatedAt: now,
-      agentType: 'local',
+      agentType: 'claude-code',
       agentDefaultModel: 'provider::model',
       uniqueModelId: 'provider::model'
     })
@@ -415,7 +415,7 @@ describe('AgentSessionDeliveryService', () => {
       id: 'agent-1',
       updatedAt: now,
       model: 'provider::model',
-      type: 'local'
+      type: 'claude-code'
     })
     expect(mocks.claim).toHaveBeenCalledWith({}, 'target', 'delivery-1', 'assistant-1')
     expect(mocks.publishDispatchChanges).toHaveBeenCalledWith('target', [accepted, assistant])
@@ -654,7 +654,7 @@ describe('AgentSessionDeliveryService', () => {
       sessionId: 'target',
       agentId: 'agent-1',
       agentUpdatedAt: now,
-      agentType: 'local',
+      agentType: 'claude-code',
       uniqueModelId: 'provider::model'
     })
     await service.drainInFlight({ timeoutMs: 100 })
@@ -690,7 +690,7 @@ describe('AgentSessionDeliveryService', () => {
       sessionId: 'target',
       agentId: 'agent-1',
       agentUpdatedAt: now,
-      agentType: 'local',
+      agentType: 'claude-code',
       uniqueModelId: 'provider::model'
     })
     await service.drainInFlight({ timeoutMs: 100 })
@@ -783,7 +783,7 @@ describe('AgentSessionDeliveryService', () => {
         sessionId: 'target',
         agentId: 'agent-1',
         agentUpdatedAt: now,
-        agentType: 'local',
+        agentType: 'claude-code',
         uniqueModelId: 'provider::model'
       })
       expect(vi.getTimerCount()).toBeGreaterThan(0)
@@ -1056,7 +1056,7 @@ describe('AgentSessionDeliveryService', () => {
           sessionId: 'expired-session',
           agentId: 'agent-1',
           agentUpdatedAt: now,
-          agentType: 'local',
+          agentType: 'claude-code',
           uniqueModelId: 'provider::model'
         })
     })

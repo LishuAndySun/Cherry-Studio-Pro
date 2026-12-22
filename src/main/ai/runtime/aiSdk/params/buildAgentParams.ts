@@ -3,7 +3,7 @@ import { stepCountIs, type StopCondition, type ToolSet, type UIMessage } from 'a
 import { omit } from 'es-toolkit'
 
 import { application } from '@application'
-import type { AiPlugin } from '@cherrystudio/ai-core'
+import { type AiPlugin, definePlugin } from '@cherrystudio/ai-core'
 import { assistantDataService } from '@data/services/AssistantService'
 import { projectRuntimeReasoning, providerRegistryService } from '@data/services/ProviderRegistryService'
 import { topicService } from '@data/services/TopicService'
@@ -716,11 +716,35 @@ function buildAgentOptions(
     ...(topP !== undefined && { topP })
   }
   let bodyParams: Record<string, unknown> = {}
-  const { providerParams } = customParameters
+  let { providerParams } = customParameters
   if (Object.keys(providerParams).length > 0) {
     bodyParams = selectCustomBodyParameters(providerParams, providerOptions, provider.id)
     if (endpointType === ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT) {
       delete bodyParams.store
+    }
+    const customChoice = bodyParams.tool_choice
+    if (
+      endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES &&
+      (customChoice === 'auto' || customChoice === 'none' || customChoice === 'any' || customChoice === 'required')
+    ) {
+      delete bodyParams.tool_choice
+      providerParams = { ...providerParams }
+      delete providerParams.tool_choice
+      const type = customChoice === 'any' ? 'required' : customChoice
+      contributions.modelAdapters.push(
+        definePlugin({
+          name: 'anthropic-custom-tool-choice',
+          enforce: 'post',
+          configureContext: (context) => {
+            context.middlewares ??= []
+            context.middlewares.push({
+              specificationVersion: 'v3',
+              transformParams: async ({ params }) =>
+                params.tools?.length && params.toolChoice === undefined ? { ...params, toolChoice: { type } } : params
+            })
+          }
+        })
+      )
     }
     providerOptions = mergeCustomProviderParameters(
       providerOptions,

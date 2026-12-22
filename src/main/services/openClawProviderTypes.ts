@@ -4,18 +4,20 @@ import type { OpenAIVerbosity } from '@shared/types/aiSdk'
 export type ProviderType =
   | 'openai'
   | 'openai-response'
+  | 'anthropic'
   | 'gemini'
   | 'azure-openai'
   | 'vertexai'
   | 'mistral'
   | 'aws-bedrock'
+  | 'vertex-anthropic'
   | 'new-api'
   | 'gateway'
   | 'ollama'
 
 export type ModelType = 'text' | 'vision' | 'embedding' | 'reasoning' | 'function_calling' | 'web_search' | 'rerank'
 
-export type EndpointType = 'openai' | 'openai-response' | 'gemini' | 'image-generation' | 'jina-rerank'
+export type EndpointType = 'openai' | 'openai-response' | 'anthropic' | 'gemini' | 'image-generation' | 'jina-rerank'
 
 export type ModelPricing = {
   input_per_million_tokens: number
@@ -81,12 +83,20 @@ export type GroqServiceTier = 'auto' | 'on_demand' | 'flex' | undefined | null
 
 export type ServiceTier = OpenAIServiceTier | GroqServiceTier
 
+export type AnthropicCacheControlSettings = {
+  tokenThreshold: number
+  cacheSystemMessage: boolean
+  cacheLastNMessages: number
+}
+
 export type Provider = {
   id: string
   type: ProviderType
   name: string
   apiKey: string
   apiHost: string
+  anthropicApiHost?: string
+  isAnthropicModel?: (m: Model) => boolean
   apiVersion?: string
   models: Model[]
   enabled?: boolean
@@ -116,6 +126,9 @@ export type Provider = {
    * may pin themselves to a built-in preset (e.g. `'new-api'`) so SDK
    * resolution can fold them into the preset's image / chat code path. */
   presetProviderId?: string
+
+  // Anthropic prompt caching settings
+  anthropicCacheControl?: AnthropicCacheControlSettings
 }
 
 export type VertexProvider = Provider & {

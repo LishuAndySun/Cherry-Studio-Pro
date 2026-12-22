@@ -27,6 +27,19 @@ export const providerParameterMatrix = {
     parallelToolCalls: [true, false]
   },
 
+  anthropic: {
+    models: ['claude-3-5-sonnet-20241022', 'claude-3-opus-20240229', 'claude-3-haiku-20240307'],
+    parameters: {
+      temperature: [0, 0.5, 1.0],
+      maxTokens: [100, 1000, 4000, 8000],
+      topP: [0.1, 0.5, 0.9, 1.0],
+      topK: [undefined, 1, 5, 10, 40],
+      stop: [undefined, ['Human:', 'Assistant:']],
+      metadata: [undefined, { userId: 'test-123' }]
+    },
+    toolChoice: ['auto', 'any', { type: 'tool' as const, name: 'getWeather' }]
+  },
+
   google: {
     models: ['gemini-2.0-flash-exp', 'gemini-1.5-pro', 'gemini-1.5-flash'],
     parameters: {
@@ -157,6 +170,7 @@ function generateSampledCombinations<T extends Record<string, any[]>>(
 export function validateProviderParams(providerId: string, actualParams: any, expectedParams: any): void {
   const requiredFields: Record<string, string[]> = {
     openai: ['model', 'messages'],
+    anthropic: ['model', 'messages'],
     google: ['model', 'contents'],
     xai: ['model', 'messages'],
     deepseek: ['model', 'messages'],

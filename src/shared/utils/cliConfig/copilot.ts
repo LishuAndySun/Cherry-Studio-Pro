@@ -6,11 +6,11 @@ import type { CliConfigAdapter } from './adapters'
 import { CHERRY_PROVIDER_PREFIX } from './constants'
 import { getDraftFile, makeDraftFile, readAndParseDraftFile, readConfigFilesForDraft } from './draftFiles'
 import { parseJsonOrThrow, CliConfigError, readValidatedJsonOrNull, renderJsonFile } from './file'
-import { resolveSupportedEndpointType } from './resolvers'
+import { resolveClaudeBaseUrl, resolveSupportedEndpointType } from './resolvers'
 import { type CliConfigWriteFile, getCliConfigTargets } from './targets'
 import { cliProviderKeyName, stringValue } from './values'
 
-const ENDPOINTS: EndpointType[] = ['openai-responses', 'openai-chat-completions']
+const ENDPOINTS: EndpointType[] = ['anthropic-messages', 'openai-responses', 'openai-chat-completions']
 
 function entries(config: Record<string, any>, key: 'providers' | 'models'): Record<string, any>[] {
   if (config[key] === undefined) return []
@@ -28,13 +28,16 @@ export const copilotAdapter: CliConfigAdapter = {
   providerBaseUrls: (provider) =>
     ENDPOINTS.flatMap((type) => {
       const url = provider.endpointConfigs?.[type]?.baseUrl
-      return url ? [formatApiHost(url)] : []
+      return url ? [type === 'anthropic-messages' ? resolveClaudeBaseUrl(provider) : formatApiHost(url)] : []
     }),
   sanitize: () => ({}),
   async buildDraft(args, { provider, apiKey, model, modelLabel, modelRecord }, reader) {
     const endpoint = resolveSupportedEndpointType(provider, modelRecord?.endpointTypes, ENDPOINTS, ENDPOINTS[0])
     const name = `${CHERRY_PROVIDER_PREFIX}${cliProviderKeyName(provider)}`
-    const baseUrl = formatApiHost(provider.endpointConfigs?.[endpoint]?.baseUrl)
+    const baseUrl =
+      endpoint === 'anthropic-messages'
+        ? resolveClaudeBaseUrl(provider)
+        : formatApiHost(provider.endpointConfigs?.[endpoint]?.baseUrl)
     const read = await readConfigFilesForDraft(reader, ['copilot-settings', 'copilot-providers'], args.files)
     const registry = readAndParseDraftFile('copilot-providers', parseJsonOrThrow, args.files, read)
     const settings = readAndParseDraftFile('copilot-settings', parseJsonOrThrow, args.files, read)
@@ -49,7 +52,7 @@ export const copilotAdapter: CliConfigAdapter = {
               name,
               baseUrl,
               apiKey,
-              type: 'openai',
+              type: endpoint === 'anthropic-messages' ? 'anthropic' : 'openai',
               wireApi: endpoint === 'openai-responses' ? 'responses' : 'completions',
               ...(provider.settings?.extraHeaders ? { headers: provider.settings.extraHeaders } : {})
             }

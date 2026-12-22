@@ -35,8 +35,10 @@ export interface CliConfigWriteArgs {
   cliTool: string
   /** Unique model id ("providerId::modelId"). */
   modelId: UniqueModelId
-  /** User-edited config blob (codex / opencode consume it). */
+  /** User-edited config blob (claude-code / codex / opencode consume it). */
   configBlob?: Record<string, unknown>
+  /** Claude Code only: whether to write env.ANTHROPIC_MODEL. */
+  writePrimaryModel?: boolean
   /** Present when the selected provider is the Cherry gateway (see {@link CliConfigGatewayContext}). */
   gateway?: CliConfigGatewayContext
 }

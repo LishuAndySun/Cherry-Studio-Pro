@@ -1,4 +1,3 @@
-import { History } from 'lucide-react'
 import type { FC, PropsWithChildren, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -78,7 +77,7 @@ const ImportMenuOptions: FC = () => {
         <SettingTitle>{t('history_import.title')}</SettingTitle>
         <SettingDivider />
         <SettingRow id="setting-data-import-local-claude-code" className="scroll-mt-6 py-4">
-          <HistoryImportTitle icon={<History className="size-4" />}>
+          <HistoryImportTitle icon={<CliIcon id={CodeCli.CLAUDE_CODE} />}>
             {t('history_import.source.claude_code')}
           </HistoryImportTitle>
           <Button variant="outline" onClick={() => void LocalHistoryImportPopup.show({ source: 'claude-code' })}>

@@ -93,7 +93,7 @@ const bootstrap: AgentConversationBootstrap = {
     agent: {
       id: 'agent-1',
       name: 'My agent',
-      type: 'local',
+      type: 'claude-code',
       model: null,
       modelName: null,
       orderKey: 'a0',

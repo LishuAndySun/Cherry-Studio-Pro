@@ -37,10 +37,15 @@ export function getReplayRouteId(
     endpointType === ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT && 'geminiBaseURL' in settings
       ? settings.geminiBaseURL
       : undefined
+  const anthropicUrl =
+    endpointType === ENDPOINT_TYPE.ANTHROPIC_MESSAGES && 'anthropicBaseURL' in settings
+      ? settings.anthropicBaseURL
+      : undefined
   const endpointUrl =
     endpointType && 'endpointBaseURLs' in settings ? settings.endpointBaseURLs?.[endpointType] : undefined
   const configuredUrl =
     geminiUrl ||
+    anthropicUrl ||
     endpointUrl ||
     ('baseURL' in settings ? settings.baseURL : undefined) ||
     ('url' in settings ? settings.url : undefined)

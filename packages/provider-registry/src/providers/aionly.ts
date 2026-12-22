@@ -2,7 +2,7 @@ import { defineProvider } from './types'
 
 /**
  * AiOnly is a New API–style multi-protocol relay (models expose
- * `supported_endpoint_types` such as openai / gemini). Route every
+ * `supported_endpoint_types` such as anthropic / openai / gemini). Route every
  * protocol through the `newapi` adapter so each endpoint hits the correct wire
  * format instead of falling back to plain `openai-compatible`.
  */
@@ -12,6 +12,9 @@ export default defineProvider({
   availableInEditions: ['global'],
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
+    'anthropic-messages': {
+      adapterFamily: 'newapi'
+    },
     'google-generate-content': {
       adapterFamily: 'newapi'
     },

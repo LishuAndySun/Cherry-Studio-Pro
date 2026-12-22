@@ -31,7 +31,7 @@ describe('createBuiltinSkillSession', () => {
       configuration: { avatar: '🍒', permission_mode: 'default', env_vars: {} },
       name: 'Cherry Assistant',
       preferredModelId: null,
-      type: 'local'
+      type: 'claude-code'
     })
   })
 

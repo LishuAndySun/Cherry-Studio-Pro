@@ -1,17 +1,19 @@
 import {
   extractConfigFromCliConfigDraft,
   extractConnectionFromCliConfigDraft,
+  getClaudeContextModelId,
+  hasClaudeDetailedModels,
   readCliConfigDraft,
   readCliConfigFiles,
   updateCliConfigDraftConfig
 } from '@renderer/services/codeCliConfig'
 import type { CliProviderConfig } from '@shared/data/preference/preferenceTypes'
-import { isUniqueModelId, type UniqueModelId } from '@shared/data/types/model'
-import type { CodeCli } from '@shared/types/codeCli'
+import { isUniqueModelId, type Model, type UniqueModelId } from '@shared/data/types/model'
+import { CodeCli } from '@shared/types/codeCli'
 import type { CliConfigConnection, CliConfigFileDraft, CliConfigGatewayContext } from '@shared/utils/cliConfig'
 import { sanitizeCliConfigBlob } from '@shared/utils/cliConfig'
 
-import type { ConfigDraft } from './types'
+import type { ClaudeModelMode, ConfigDraft } from './types'
 
 export interface ManagedDraftOptions {
   cliConfigModelId?: UniqueModelId
@@ -43,13 +45,17 @@ export function createInitialConfigDraftState(
 ): {
   modelId: UniqueModelId | undefined
   config: Record<string, unknown>
+  claudeModelMode: ClaudeModelMode
   draft: ConfigDraft
 } {
   const modelId = providerConfig && isUniqueModelId(providerConfig.modelId) ? providerConfig.modelId : undefined
   const config = sanitizeCliConfigBlob(cliTool, providerConfig?.config ?? {})
+  const claudeModelMode: ClaudeModelMode =
+    cliTool === CodeCli.CLAUDE_CODE && hasClaudeDetailedModels(config) ? 'detailed' : 'common'
   return {
     modelId,
     config,
+    claudeModelMode,
     draft: {
       modelId,
       config,
@@ -62,17 +68,38 @@ export function createInitialConfigDraftState(
 }
 
 export function isConfigDraftDirty({
+  cliTool,
+  initialClaudeModelMode,
   initialDraftSnapshot,
-  nextDraft
+  nextDraft,
+  nextClaudeModelMode
 }: {
+  cliTool: CodeCli
+  initialClaudeModelMode: ClaudeModelMode
   initialDraftSnapshot: string | undefined
   nextDraft: ConfigDraft
+  nextClaudeModelMode: ClaudeModelMode
 }): boolean {
   const draftChanged = createDraftSnapshot(nextDraft) !== initialDraftSnapshot
-  return draftChanged
+  const commonModeWillClearDetailedModels =
+    cliTool === CodeCli.CLAUDE_CODE && initialClaudeModelMode === 'detailed' && nextClaudeModelMode === 'common'
+  return draftChanged || commonModeWillClearDetailedModels
 }
 
-export function resolveManagedDraftOptions(modelId: UniqueModelId | undefined): ManagedDraftOptions {
+export function resolveManagedDraftOptions(
+  cliTool: CodeCli,
+  providerId: string,
+  modelMode: ClaudeModelMode,
+  config: Record<string, unknown>,
+  modelId: UniqueModelId | undefined,
+  gatewayModels?: Map<UniqueModelId, Model>
+): ManagedDraftOptions {
+  if (cliTool === CodeCli.CLAUDE_CODE && modelMode === 'detailed') {
+    return {
+      cliConfigModelId: getClaudeContextModelId(providerId, config, gatewayModels),
+      writePrimaryModel: false
+    }
+  }
   return {
     cliConfigModelId: modelId,
     writePrimaryModel: true
@@ -102,6 +129,7 @@ export async function createManagedConfigDraft({
           modelId: cliConfigModelId,
           configBlob: config,
           files,
+          writePrimaryModel: options.writePrimaryModel,
           gateway
         })
       : updateCliConfigDraftConfig(cliTool, files ?? [], config)
@@ -127,22 +155,35 @@ export async function createManagedConfigDraft({
 
 export async function loadInitialConfigDraft({
   cliTool,
+  providerId,
   isCurrentProvider,
   initialModelId,
   initialConfig,
+  initialClaudeModelMode,
   initialDraftSeed,
   connectionMatchesProvider,
-  gateway
+  gateway,
+  gatewayModels
 }: {
   cliTool: CodeCli
+  providerId: string
   isCurrentProvider: boolean
   initialModelId: UniqueModelId | undefined
   initialConfig: Record<string, unknown>
+  initialClaudeModelMode: ClaudeModelMode
   initialDraftSeed: ConfigDraft
   connectionMatchesProvider: (connection: CliConfigConnection | null, expectedModelId?: UniqueModelId) => boolean
   gateway?: CliConfigGatewayContext
+  gatewayModels?: Map<UniqueModelId, Model>
 }): Promise<ConfigDraft> {
-  const initialDraftOptions = resolveManagedDraftOptions(initialModelId)
+  const initialDraftOptions = resolveManagedDraftOptions(
+    cliTool,
+    providerId,
+    initialClaudeModelMode,
+    initialConfig,
+    initialModelId,
+    gatewayModels
+  )
   let rawFiles: CliConfigFileDraft[] = []
 
   try {
@@ -156,7 +197,9 @@ export async function loadInitialConfigDraft({
     }
 
     const connection = extractConnectionFromCliConfigDraft(cliTool, rawFiles)
-    if (isCurrentProvider && connection && !connectionMatchesProvider(connection, initialModelId)) {
+    const expectedModelId = initialClaudeModelMode === 'detailed' ? undefined : initialModelId
+
+    if (isCurrentProvider && connection && !connectionMatchesProvider(connection, expectedModelId)) {
       return {
         modelId: initialModelId,
         config: extractConfigFromCliConfigDraft(cliTool, rawFiles) ?? initialConfig,

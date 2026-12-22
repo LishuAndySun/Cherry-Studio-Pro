@@ -17,7 +17,7 @@ vi.mock('@cherrystudio/ui', async (importOriginal) => importOriginal<typeof Cher
 const agent = {
   id: 'agent-1',
   name: 'Code Reviewer',
-  type: 'local',
+  type: 'claude-code',
   configuration: { avatar: '🔍' }
 } as unknown as AgentEntity
 

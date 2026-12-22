@@ -46,7 +46,7 @@ const flushMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function baseOptions() {
   return {
-    selectedCliTool: CodeCli.OPENAI_CODEX,
+    selectedCliTool: CodeCli.CLAUDE_CODE,
     currentProviderId: 'p1',
     providerConfigs: {},
     upsertProviderConfig: vi.fn().mockResolvedValue('p1'),
@@ -63,7 +63,7 @@ describe('useConfigPanelController', () => {
     mocks.sanitizeCliConfigBlob.mockImplementation((_tool: string, blob: unknown) => blob)
   })
 
-  it.each([CodeCli.OPENAI_CODEX, CodeCli.OPENCLAW])(
+  it.each([CodeCli.CLAUDE_CODE, CodeCli.OPENCLAW])(
     'keeps the previous %s selection when applying a new model fails',
     async (selectedCliTool) => {
       mocks.resolveCliConfigApplyContext.mockReturnValue({ modelId: 'p2::new', writePrimaryModel: true })
@@ -171,7 +171,7 @@ describe('useConfigPanelController', () => {
       })
 
       expect(mocks.writeCliConfigDraft).toHaveBeenCalledWith({
-        cliTool: CodeCli.OPENAI_CODEX,
+        cliTool: CodeCli.CLAUDE_CODE,
         modelId: 'm1',
         configBlob: undefined,
         writePrimaryModel: true,
@@ -191,7 +191,7 @@ describe('useConfigPanelController', () => {
         await flushMicrotasks()
       })
 
-      expect(mocks.clearCliConfig).toHaveBeenCalledWith({ cliTool: CodeCli.OPENAI_CODEX })
+      expect(mocks.clearCliConfig).toHaveBeenCalledWith({ cliTool: CodeCli.CLAUDE_CODE })
       expect(options.setCurrentProvider).toHaveBeenCalledWith(null)
       expect(toast.error).not.toHaveBeenCalled()
     })
@@ -316,9 +316,11 @@ describe('useConfigPanelController', () => {
       const submit = result.current.configPanelProps?.onSubmit
       expect(submit).toBeTypeOf('function')
 
-      await expect(submit!({ modelId: 'openai::gpt-4o' as any, config: {} })).rejects.toThrow('config write failed')
+      await expect(submit!({ modelId: 'anthropic::claude-sonnet-4-5' as any, config: {} })).rejects.toThrow(
+        'config write failed'
+      )
       expect(options.upsertProviderConfig).toHaveBeenNthCalledWith(1, 'p1', {
-        modelId: 'openai::gpt-4o',
+        modelId: 'anthropic::claude-sonnet-4-5',
         config: {}
       })
       expect(options.upsertProviderConfig).toHaveBeenNthCalledWith(2, 'p1', previousConfig)
@@ -345,7 +347,7 @@ describe('useConfigPanelController', () => {
       mocks.resolveCliConfigApplyContext.mockReturnValue({ modelId: 'm1', writePrimaryModel: true })
 
       await expect(
-        result.current.configPanelProps!.onSubmit({ modelId: 'openai::gpt-4o' as any, config: {} })
+        result.current.configPanelProps!.onSubmit({ modelId: 'anthropic::claude-sonnet-4-5' as any, config: {} })
       ).rejects.toThrow('config write failed')
       expect(options.deleteProviderConfig).toHaveBeenCalledWith('p1')
       expect(mocks.writeCliConfigDraft.mock.invocationCallOrder[0]).toBeLessThan(
@@ -370,7 +372,7 @@ describe('useConfigPanelController', () => {
       })
       await expect(
         result.current.configPanelProps!.onSubmit({
-          modelId: 'openai::gpt-4o' as any,
+          modelId: 'anthropic::claude-sonnet-4-5' as any,
           config: { permissionMode: 'plan' }
         })
       ).rejects.toThrow('config write failed')
@@ -392,13 +394,13 @@ describe('useConfigPanelController', () => {
         result.current.openConfigurePanel({ id: 'p1' } as Provider)
       })
       await result.current.configPanelProps!.onSubmit({
-        modelId: 'openai::gpt-4o',
+        modelId: 'anthropic::claude-sonnet-4-5',
         config: { permissionMode: 'plan' }
       })
 
       expect(mocks.writeCliConfigDraft).toHaveBeenCalled()
       expect(options.upsertProviderConfig).toHaveBeenCalledWith('p1', {
-        modelId: 'openai::gpt-4o',
+        modelId: 'anthropic::claude-sonnet-4-5',
         config: { permissionMode: 'plan' }
       })
       expect(options.upsertProviderConfig.mock.invocationCallOrder[0]).toBeLessThan(

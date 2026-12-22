@@ -1,7 +1,7 @@
 import { UnsupportedFunctionalityError } from '@ai-sdk/provider'
 import { JSONRPC_VERSION, ProtocolErrorCode } from '@modelcontextprotocol/server'
 import { APICallError } from 'ai'
-import { ElysiaCustomStatusResponse, type ErrorHandler } from 'elysia'
+import { ElysiaCustomStatusResponse, type ErrorHandler, ValidationError } from 'elysia'
 
 import { loggerService } from '@logger'
 import { getTerminalModelError } from '@main/ai/utils/retryError'
@@ -43,7 +43,7 @@ export function internalGatewayError(error: unknown, fallback: SerializedError):
   const causeCode = record(cause)?.code
   const headers = Object.fromEntries(
     Object.entries(api?.responseHeaders ?? {}).filter(([name]) =>
-      /^(retry-after|request-id|x-request-id|(?:x-)?ratelimit-[a-z0-9-]+)$/i.test(name)
+      /^(retry-after|request-id|x-request-id|(?:x-|anthropic-)?ratelimit-[a-z0-9-]+)$/i.test(name)
     )
   )
   const detail = {
@@ -72,7 +72,11 @@ export function objectGatewayError(error: unknown, fallback: SerializedError, fo
   const status = extractError(error).status
   const retained = { ...internalGatewayError(error, fallback), ...(status !== undefined && { statusCode: status }) }
   const { statusCode, errorResponse } =
-    format === 'gemini' ? transformGoogleError(retained) : transformOpenAiError(retained)
+    format === 'anthropic'
+      ? transformAnthropicError(retained)
+      : format === 'gemini'
+        ? transformGoogleError(retained)
+        : transformOpenAiError(retained)
   return Object.assign(new Error(errorResponse.error.message), {
     status: statusCode,
     error: errorResponse,
@@ -93,6 +97,9 @@ const typeForStatus = (status: number): string => {
   if (status >= 500) return 'server_error'
   return 'invalid_request_error'
 }
+
+/** Anthropic dialect envelope. */
+const anthropicEnvelope = (type: string, message: string) => ({ type: 'error' as const, error: { type, message } })
 
 /** OpenAI dialect envelope. */
 const openaiEnvelope = (type: string, message: string, code: string) => ({ error: { message, type, code } })
@@ -253,6 +260,65 @@ function normalizeProviderError(error: unknown): {
   return { statusCode: 500, message: details && message ? message : safeMessage(undefined, message), type }
 }
 
+/** Anthropic error `type` for a status (the Anthropic vocabulary uses `api_error` for 5xx). */
+const anthropicTypeForStatus = (status: number): string => {
+  if (status === 401 || status === 403) return 'authentication_error'
+  if (status === 404) return 'not_found_error'
+  if (status === 413) return 'request_too_large'
+  if (status === 429) return 'rate_limit_error'
+  if (status >= 500) return 'api_error'
+  return 'invalid_request_error'
+}
+
+// vLLM: https://github.com/vllm-project/vllm/blob/b5b9f7982cc82a2925e6f83cbe2e9b39aaf7fb47/vllm/renderers/params.py#L544-L548
+// llama.cpp: https://github.com/ggml-org/llama.cpp/blob/65758d01f5eee145e71e3e903d930574cb5d523e/tools/server/server-context.cpp#L4041-L4043
+const overflowLimit = /(?:maximum context length is|available context size \()\s*([\d,]+) tokens/i
+const overflowRequest =
+  /(?:resulted in|you requested|request has|contains(?: at least)?|request \()\s*([\d,]+) (?:input )?tokens/i
+
+// Claude Code sizes an overflow (and its reactive compaction) only from Anthropic's `N tokens > M` wording.
+function anthropicOverflowMessage(message: string): string {
+  const limit = Number(overflowLimit.exec(message)?.[1].replaceAll(',', ''))
+  const requested = Number(overflowRequest.exec(message)?.[1].replaceAll(',', ''))
+  return requested > limit
+    ? `Prompt is too long: ${requested} tokens > ${limit} maximum. ${message}`
+    : `Prompt is too long: ${message}`
+}
+
+/**
+ * Shape an unknown provider/runtime error into the Anthropic error envelope.
+ * Inlined from the former `MessagesService`. Status-driven so it correctly maps the
+ * `SerializedError` plain objects `processMessage` now throws (which carry
+ * `statusCode`, not `status`) instead of flattening every provider error to 500.
+ */
+function transformAnthropicError(error: unknown): {
+  statusCode: number
+  errorResponse: { type: 'error'; error: { type: string; message: string; requestId?: string } }
+} {
+  const { statusCode, message, type, category } = normalizeProviderError(error)
+  const details = detailsOf(error)
+  const errorType = type ?? anthropicTypeForStatus(statusCode)
+  const clientMessage =
+    details &&
+    statusCode === 400 &&
+    category === 'context_length' &&
+    !message.toLowerCase().includes('prompt is too long')
+      ? anthropicOverflowMessage(message)
+      : message
+  const requestId =
+    error !== null && typeof error === 'object' && typeof (error as { request_id?: unknown }).request_id === 'string'
+      ? (error as { request_id: string }).request_id
+      : undefined
+  return {
+    statusCode,
+    errorResponse: {
+      ...details?.body,
+      type: 'error',
+      error: { ...details?.error, type: errorType, message: clientMessage, ...(requestId && { requestId }) }
+    }
+  }
+}
+
 /** OpenAI error `{ type, code }` for a status. */
 const openaiTypeAndCodeForStatus = (status: number): { type: string; code: string } => {
   if (status === 401) return { type: 'authentication_error', code: 'invalid_api_key' }
@@ -328,6 +394,10 @@ function transformGoogleError(error: unknown): {
  * neither leaks `stack` / `url` / request/response bodies to the client.
  */
 export function buildStreamErrorFrame(outputFormat: OutputFormat, error: unknown): string {
+  if (outputFormat === 'anthropic') {
+    const { errorResponse } = transformAnthropicError(error)
+    return `event: error\ndata: ${JSON.stringify(errorResponse)}\n\n`
+  }
   if (outputFormat === 'gemini') {
     // Gemini SSE delivers a mid-stream error as a plain `data:` frame carrying the
     // standard error envelope (no named event).
@@ -343,6 +413,32 @@ export function buildStreamErrorFrame(outputFormat: OutputFormat, error: unknown
     return `event: error\ndata: ${JSON.stringify({ ...details?.body, type: 'error', code, message, ...(details && { error: errorResponse.error }) })}\n\n`
   }
   return `data: ${JSON.stringify(errorResponse)}\n\n`
+}
+
+/**
+ * Anthropic-dialect error handler (`/v1/messages`). Shapes built-in failures and
+ * `DataApiError`s into the Anthropic envelope; delegates provider/runtime errors
+ * to `transformAnthropicError`.
+ */
+export function anthropicErrorHandler({ code, error, status }: GatewayErrorContext) {
+  if (code === 'VALIDATION') {
+    const issue = error instanceof ValidationError ? error.all[0] : undefined
+    const message = issue ? `${issue.path}: ${issue.message}` : 'Invalid request parameters'
+    return status(400, anthropicEnvelope('invalid_request_error', message))
+  }
+  if (code === 'NOT_FOUND') {
+    return status(404, anthropicEnvelope('not_found_error', 'Not found'))
+  }
+  if (code === 'PARSE') {
+    return status(400, anthropicEnvelope('invalid_request_error', 'Malformed request body'))
+  }
+  if (error instanceof DataApiError) {
+    return status(error.status, anthropicEnvelope(typeForStatus(error.status), error.message))
+  }
+
+  logger.error('API gateway request error', { code, error })
+  const { statusCode, errorResponse } = transformAnthropicError(error)
+  return status(statusCode, errorResponse)
 }
 
 /**
@@ -475,13 +571,14 @@ function mcpErrorHandler({ code, error, status }: GatewayErrorContext) {
 const MCP_PROXY_PATH = /^\/v1\/mcps\/[^/]+\/mcp$/
 
 /** Select the response dialect from the request path. */
-function dialectForPath(request: Request): 'openai' | 'google' | 'mcp' | 'rest' {
+function dialectForPath(request: Request): 'anthropic' | 'openai' | 'google' | 'mcp' | 'rest' {
   let pathname = ''
   try {
     pathname = new URL(request.url).pathname
   } catch {
     return 'rest'
   }
+  if (pathname.startsWith('/v1/messages')) return 'anthropic'
   if (pathname === `/v1${GROK_SESSION_SUMMARY_PATH}/chat/completions`) return 'openai'
   if (pathname.startsWith('/v1/chat') || pathname.startsWith('/v1/responses')) return 'openai'
   if (pathname.startsWith('/v1beta')) return 'google'
@@ -503,6 +600,8 @@ export function gatewayErrorHandler(ctx: GatewayErrorContext) {
   const details = detailsOf(ctx.error)
   if (details && ctx.set) Object.assign(ctx.set.headers, details.headers)
   switch (dialectForPath(ctx.request)) {
+    case 'anthropic':
+      return anthropicErrorHandler(ctx)
     case 'openai':
       return openaiErrorHandler(ctx)
     case 'google':

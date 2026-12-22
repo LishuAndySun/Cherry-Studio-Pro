@@ -117,7 +117,7 @@ const COLON_VARIANT_TAG_PATTERN = /^(?:\d+(?:[.x]\d+)*b(?:$|[-.])|q\d|iq\d|fp16|
 // the redundant spellings a provider might return.
 export const QUANTIZATION_SUFFIXES = ['-fp8', '-fp16', '-bf16', '-awq', '-int4', '-int8', '-gguf', '-gptq']
 
-// Trailing release-date stamps (`nova-pro-20250929`, `gpt-4o-2024-08-06`,
+// Trailing release-date stamps (`claude-sonnet-4-5-20250929`, `gpt-4o-2024-08-06`,
 // `kimi-k2-250905`) denote the same model line. This is the SINGLE definition shared by the build
 // canonicalizer (`generate-catalog.ts`) and the runtime resolver, so a provider's dated id and the
 // catalog row collapse to the same canonical. A trailing date may be a full YYYY[-]MM[-]DD, a YYMMDD,
@@ -127,12 +127,12 @@ const DATE_SNAPSHOT_PATTERN =
   /-20\d{2}-(?:0[1-9]|1[0-2])-(?:[0-2]\d|3[01])$|-20\d{2}(?:0[1-9]|1[0-2])(?:[0-2]\d|3[01])$|-2\d(?:0[1-9]|1[0-2])(?:[0-2]\d|3[01])$|-(?:0[1-9]|1[0-2])(?:[0-2]\d|3[01])$|-2\d(?:0[1-9]|1[0-2])$/
 
 // Bedrock re-lists other creators' models as cross-vendor ARNs: a leading region(s)+vendor DOTTED
-// prefix (`us.amazon.`, `global.meta.`) and/or a vendor DASH prefix (`meta-llama`, `cohere-command`),
+// prefix (`us.anthropic.`, `global.meta.`) and/or a vendor DASH prefix (`meta-llama`, `cohere-command`),
 // plus a trailing model revision (`…-v1:0`, `…-1:0`, `…:0`). Both the build canonicalizer and the runtime
-// resolver strip these so `us.amazon.nova-pro-v1:0` folds to the same canonical id as
-// `nova-pro`. The `v` is optional: `openai.gpt-oss-120b-1:0` spells its revision bare, and eating
+// resolver strip these so `us.anthropic.claude-sonnet-4-5-v1:0` folds to the same canonical id as
+// `claude-sonnet-4-5`. The `v` is optional: `openai.gpt-oss-120b-1:0` spells its revision bare, and eating
 // only the `:0` would leave a phantom `…-120b-1` id. Colon-less ids (`whisper-v3`) are never touched.
-const BEDROCK_VENDOR = 'amazon|meta|google|mistralai|cohere|openai|ai21|microsoft|nvidia'
+const BEDROCK_VENDOR = 'anthropic|amazon|meta|google|mistralai|cohere|openai|ai21|microsoft|nvidia'
 const BEDROCK_DOTTED_VENDOR = `${BEDROCK_VENDOR}|deepseek|minimax|mistral|moonshot|moonshotai|qwen|writer|xai|zai`
 const BEDROCK_VENDOR_DOTTED = new RegExp(`^(?:[a-z]+\\.)*(?:${BEDROCK_DOTTED_VENDOR})\\.`)
 const BEDROCK_VENDOR_DASH = new RegExp(`^(?:${BEDROCK_VENDOR})-{1,2}`)
@@ -175,7 +175,7 @@ export function stripHostReprefix(modelId: string, isKnownId: (id: string) => bo
 
 /**
  * Strip a Bedrock cross-vendor ARN's leading vendor prefix: region(s)+vendor dotted segments
- * (`us.amazon.nova-…` → `nova-…`) then a vendor dash prefix (`meta-llama-…` → `llama-…`).
+ * (`us.anthropic.claude-…` → `claude-…`) then a vendor dash prefix (`meta-llama-…` → `llama-…`).
  * The final dotted segment must be a known Bedrock vendor, so native dotted model ids such as
  * `flux.2-pro` and versions such as `qwen3.7` are never touched.
  */
@@ -184,7 +184,7 @@ export function stripBedrockVendorPrefix(modelId: string): string {
 }
 
 /**
- * The dotted half of {@link stripBedrockVendorPrefix} (`us.amazon.nova-…` → `nova-…`), split out
+ * The dotted half of {@link stripBedrockVendorPrefix} (`us.anthropic.claude-…` → `claude-…`), split out
  * so display-name derivation can tell how much of a raw id normalization folded away and keep the
  * prefix as a distinguishing decoration (`MiniMax.MiniMax-M2.1` vs the bare `MiniMax-M2.1`).
  */
@@ -192,7 +192,7 @@ export function stripBedrockDottedVendorPrefix(modelId: string): string {
   return modelId.replace(BEDROCK_VENDOR_DOTTED, '')
 }
 
-/** Strip a Bedrock ARN model revision: `nova-…-v1:0` / `…:0` → bare id (keeps `whisper-v3`, no colon). */
+/** Strip a Bedrock ARN model revision: `claude-…-v1:0` / `…:0` → bare id (keeps `whisper-v3`, no colon). */
 export function stripBedrockRevision(modelId: string): string {
   return modelId.replace(BEDROCK_REVISION_PATTERN, '')
 }
@@ -328,7 +328,7 @@ export function normalizeModelId(modelId: string, options: { keepParameterSize?:
   let baseName = parts[parts.length - 1].toLowerCase()
   baseName = stripAggregatorPrefixes(baseName)
   // Bedrock cross-vendor ARNs: drop the `[region.]vendor.` / `vendor-` prefix and the `…-v1:0` revision
-  // (mirrors the build canonicalizer) so `us.amazon.nova-…-v1:0` resolves to the catalog row.
+  // (mirrors the build canonicalizer) so `us.anthropic.claude-…-v1:0` resolves to the catalog row.
   baseName = stripBedrockVendorPrefix(baseName)
   baseName = stripBedrockRevision(baseName)
   baseName = expandKnownPrefixes(baseName)

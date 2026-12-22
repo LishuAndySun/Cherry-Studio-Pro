@@ -21,7 +21,7 @@ export function cliProviderKeyName(provider: { id: string; name: string }): stri
 
 /**
  * Non-throwing `createUniqueModelId` for render/event paths fed by user input
- * (raw config files and environment values): empty parts or reserved
+ * (raw config files, Claude detailed env values): empty parts or reserved
  * route characters yield `undefined` instead of a render-time throw.
  */
 export function safeCreateUniqueModelId(providerId: string, modelId: string): UniqueModelId | undefined {

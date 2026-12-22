@@ -148,7 +148,7 @@ describe('useModelSelectorData', () => {
       'provider-openai',
       'provider-anthropic'
     ])
-    expect(result.current.modelItems.map((item) => item.modelId)).toEqual(['openai::gpt-4', 'openai::gpt-4o'])
+    expect(result.current.modelItems.map((item) => item.modelId)).toEqual(['openai::gpt-4', 'anthropic::claude-3'])
     expect(result.current.selectableModelsById.has('google::gemini-pro')).toBe(false)
   })
 
@@ -183,7 +183,7 @@ describe('useModelSelectorData', () => {
     wireDeps({
       providers: [makeProvider('openai'), makeProvider('anthropic')],
       models: [makeModel('gpt-4', 'openai'), makeModel('gpt-3.5', 'openai'), makeModel('claude-3', 'anthropic')],
-      pinnedIds: ['openai::gpt-4o', 'openai::gpt-4']
+      pinnedIds: ['anthropic::claude-3', 'openai::gpt-4']
     })
 
     const { result } = renderHook(() => useModelSelectorData({ searchText: '' }))
@@ -191,7 +191,7 @@ describe('useModelSelectorData', () => {
     const providerRows = result.current.modelItems.filter((item) => !item.isPinned)
 
     expect(result.current.listItems[0].key).toBe('pinned-group')
-    expect(pinnedRows.map((item) => item.modelId)).toEqual(['openai::gpt-4o', 'openai::gpt-4'])
+    expect(pinnedRows.map((item) => item.modelId)).toEqual(['anthropic::claude-3', 'openai::gpt-4'])
     expect(providerRows.map((item) => item.modelId)).toEqual(['openai::gpt-3.5'])
   })
 
@@ -262,7 +262,7 @@ describe('useModelSelectorData', () => {
     wireDeps({
       providers: [makeProvider('openai'), makeProvider('anthropic')],
       models: [makeModel('gpt-4', 'openai'), makeModel('claude-3', 'anthropic', { name: 'Claude 3' })],
-      pinnedIds: ['openai::gpt-4o']
+      pinnedIds: ['anthropic::claude-3']
     })
 
     const { result } = renderHook(() => useModelSelectorData({ searchText: 'claude' }))
@@ -270,7 +270,7 @@ describe('useModelSelectorData', () => {
     expect(result.current.listItems.some((item) => item.key === 'pinned-group')).toBe(false)
     expect(result.current.modelItems).toHaveLength(1)
     expect(result.current.modelItems[0]).toMatchObject({
-      modelId: 'openai::gpt-4o',
+      modelId: 'anthropic::claude-3',
       isPinned: true,
       groupKind: 'provider'
     })

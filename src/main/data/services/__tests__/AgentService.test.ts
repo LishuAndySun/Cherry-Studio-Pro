@@ -80,7 +80,7 @@ describe('AgentService', () => {
     const rows = generateOrderKeySequence(502).map((orderKey, index) => ({
       id: `agent-${index}`,
       name: `Agent ${index}`,
-      type: 'local',
+      type: 'claude-code',
       instructions: '',
       orderKey,
       deletedAt: index === 501 ? Date.now() : null
@@ -93,7 +93,7 @@ describe('AgentService', () => {
 
   // Seed a user_model row whose id is the canonical FK form, so createAgent
   // calls with `model: <canonical id>` satisfy the FK.
-  const TEST_MODEL_ID = 'openai::gpt-4o'
+  const TEST_MODEL_ID = 'anthropic::claude-3-5-sonnet'
   beforeEach(async () => {
     MockMainPreferenceServiceUtils.setPreferenceValue('app.language', 'en-US')
     await dbh.db
@@ -120,7 +120,7 @@ describe('AgentService', () => {
     const id = overrides.id ?? `agent_test_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
     const { mcps, knowledgeBaseIds, ...rest } = overrides
     const base: typeof agentTable.$inferInsert = {
-      type: 'local',
+      type: 'claude-code',
       name: 'Test Agent',
       instructions: 'You are a helpful assistant.',
       // Default to NULL; model-behavior tests override it with a seeded user_model FK.
@@ -273,7 +273,7 @@ describe('AgentService', () => {
           return dbh.db.transaction((tx) => {
             const presetCreated = agentService.createAgentTx(tx, 'startup-preset-agent', {
               id: 'startup-preset-agent',
-              type: 'local',
+              type: 'claude-code',
               name: 'Preset Agent',
               description: '',
               instructions: '',
@@ -282,7 +282,7 @@ describe('AgentService', () => {
             })
             const customCreated = agentService.createAgentTx(tx, 'startup-custom-agent', {
               id: 'startup-custom-agent',
-              type: 'local',
+              type: 'claude-code',
               name: 'Custom Agent',
               description: '',
               instructions: '',
@@ -323,7 +323,7 @@ describe('AgentService', () => {
       notifyDataApiDataChangeMock.mockClear()
 
       const agent = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Externally Created',
         model: TEST_MODEL_ID
       })
@@ -334,7 +334,7 @@ describe('AgentService', () => {
     })
 
     it('notifies live agent reads after an update, including main-process writers', () => {
-      const agent = createAgentForTest({ type: 'local', name: 'Before', model: TEST_MODEL_ID })
+      const agent = createAgentForTest({ type: 'claude-code', name: 'Before', model: TEST_MODEL_ID })
       notifyDataApiDataChangeMock.mockClear()
 
       agentService.updateAgent(agent.id, { name: 'After' })
@@ -348,7 +348,7 @@ describe('AgentService', () => {
     it('sets the conversation override and Agent default together', async () => {
       await seedModelRefs()
       const initialModel = createUniqueModelId('anthropic', 'claude-sonnet-4-5')
-      const agent = createAgentForTest({ type: 'local', name: 'Agent', model: initialModel })
+      const agent = createAgentForTest({ type: 'claude-code', name: 'Agent', model: initialModel })
       const session = agentSessionService.create({ agentId: agent.id, name: 'Current', workspace: { type: 'system' } })
       const sibling = agentSessionService.create({
         agentId: agent.id,
@@ -366,7 +366,7 @@ describe('AgentService', () => {
 
     it('rejects a stale model switch after the conversation moves to another Agent', async () => {
       const agent = await insertAgent({ model: null })
-      const nextAgent = createAgentForTest({ type: 'local', name: 'New Agent', model: TEST_MODEL_ID })
+      const nextAgent = createAgentForTest({ type: 'claude-code', name: 'New Agent', model: TEST_MODEL_ID })
       const session = agentSessionService.create({ agentId: agent.id, name: 'Current', workspace: { type: 'system' } })
       agentSessionService.update(session.id, { agentId: nextAgent.id })
 
@@ -378,7 +378,7 @@ describe('AgentService', () => {
 
     it('persists plan and small models when provided', async () => {
       const agent = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Model Roles Test',
         model: TEST_MODEL_ID,
         planModel: TEST_MODEL_ID,
@@ -411,7 +411,7 @@ describe('AgentService', () => {
     it('does not mislabel non-skill FK failures as stale selected skills', async () => {
       const error = captureError(() =>
         createAgentForTest({
-          type: 'local',
+          type: 'claude-code',
           name: 'Missing Model',
           model: 'anthropic::missing-model'
         })
@@ -437,7 +437,7 @@ describe('AgentService', () => {
       it('creates the channels bound to the new Agent in the system workspace', async () => {
         notifyDataApiDataChangeMock.mockClear()
         const agent = createAgentForTest({
-          type: 'local',
+          type: 'claude-code',
           name: 'With Channels',
           model: TEST_MODEL_ID,
           channels: [telegram, { ...telegram, name: 'Second', isActive: false, permissionMode: 'plan' }]
@@ -486,7 +486,7 @@ describe('AgentService', () => {
       it('leaves neither the Agent nor any channel when one channel is rejected', async () => {
         const error = captureError(() =>
           createAgentForTest({
-            type: 'local',
+            type: 'claude-code',
             name: 'Rolled Back',
             model: TEST_MODEL_ID,
             // The first channel is valid; the second is active without a token.
@@ -502,7 +502,7 @@ describe('AgentService', () => {
       it('creates QR-login channels inactive, and Feishu with credentials as requested', async () => {
         const feishuConfig = { app_id: '', app_secret: '', encrypt_key: '', verification_token: '', domain: 'feishu' }
         const agent = createAgentForTest({
-          type: 'local',
+          type: 'claude-code',
           name: 'QR Channels',
           model: TEST_MODEL_ID,
           channels: [
@@ -532,7 +532,7 @@ describe('AgentService', () => {
       builtinRole: 'assistant',
       name: 'Cherry Assistant',
       preferredModelId: TEST_MODEL_ID,
-      type: 'local',
+      type: 'claude-code',
       configuration: {
         avatar: '🍒',
         permission_mode: 'default' as const,
@@ -578,7 +578,7 @@ describe('AgentService', () => {
         builtinRole: 'assistant',
         name: 'Replacement Name',
         preferredModelId: null,
-        type: 'local',
+        type: 'claude-code',
         configuration: { avatar: '🤖' }
       })
 
@@ -946,7 +946,7 @@ describe('AgentService', () => {
     it('rejects createAgent when configuration carries a builtin_role', async () => {
       const error = captureError(() =>
         createAgentForTest({
-          type: 'local',
+          type: 'claude-code',
           name: 'Forged Assistant',
           model: TEST_MODEL_ID,
           configuration: { builtin_role: 'assistant' }
@@ -963,7 +963,7 @@ describe('AgentService', () => {
 
     it('rejects updateAgent adding a builtin_role to an ordinary agent', async () => {
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Ordinary Agent',
         model: TEST_MODEL_ID
       })
@@ -1023,7 +1023,7 @@ describe('AgentService', () => {
   describe('disabledTools round-trip', () => {
     it('persists disabledTools on create and update', async () => {
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Disabled Tools',
         model: TEST_MODEL_ID,
         disabledTools: ['Bash']
@@ -1044,7 +1044,7 @@ describe('AgentService', () => {
       await insertMcpServer('mcp_b')
 
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'MCP Create',
         model: TEST_MODEL_ID,
         mcps: ['mcp_a', 'mcp_b']
@@ -1060,7 +1060,7 @@ describe('AgentService', () => {
       await insertMcpServer('mcp_b')
       await insertMcpServer('mcp_c')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'MCP Replace',
         model: TEST_MODEL_ID,
         mcps: ['mcp_a', 'mcp_b']
@@ -1080,7 +1080,7 @@ describe('AgentService', () => {
     it('preserves existing mcps when update omits the field', async () => {
       await insertMcpServer('mcp_a')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'MCP Preserve',
         model: TEST_MODEL_ID,
         mcps: ['mcp_a']
@@ -1097,7 +1097,7 @@ describe('AgentService', () => {
     it('clears mcps when update passes an empty array', async () => {
       await insertMcpServer('mcp_a')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'MCP Clear',
         model: TEST_MODEL_ID,
         mcps: ['mcp_a']
@@ -1115,7 +1115,7 @@ describe('AgentService', () => {
     it('reports a missing create binding as KnowledgeBase and leaves no agent row', async () => {
       const error = captureError(() =>
         createAgentForTest({
-          type: 'local',
+          type: 'claude-code',
           name: 'Missing KB Create',
           model: TEST_MODEL_ID,
           knowledgeBaseIds: ['missing-kb']
@@ -1139,7 +1139,7 @@ describe('AgentService', () => {
 
       const error = captureError(() =>
         createAgentForTest({
-          type: 'local',
+          type: 'claude-code',
           name: 'KB Create Race',
           model: TEST_MODEL_ID,
           knowledgeBaseIds: ['kb_create_race']
@@ -1159,7 +1159,7 @@ describe('AgentService', () => {
       await insertKnowledgeBase('kb_b')
 
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'KB Create',
         model: TEST_MODEL_ID,
         knowledgeBaseIds: ['kb_a', 'kb_b']
@@ -1175,7 +1175,7 @@ describe('AgentService', () => {
       await insertKnowledgeBase('kb_b')
       await insertKnowledgeBase('kb_c')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'KB Replace',
         model: TEST_MODEL_ID,
         knowledgeBaseIds: ['kb_a', 'kb_b']
@@ -1191,7 +1191,7 @@ describe('AgentService', () => {
     it('reports a missing update binding as KnowledgeBase and preserves the existing binding', async () => {
       await insertKnowledgeBase('kb_a')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Missing KB Update',
         model: TEST_MODEL_ID,
         knowledgeBaseIds: ['kb_a']
@@ -1210,7 +1210,7 @@ describe('AgentService', () => {
       await insertKnowledgeBase('kb_a')
       await insertKnowledgeBase('kb_b')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'KB Update Race',
         model: TEST_MODEL_ID,
         knowledgeBaseIds: ['kb_a']
@@ -1235,7 +1235,7 @@ describe('AgentService', () => {
     it('preserves existing knowledgeBaseIds when update omits the field', async () => {
       await insertKnowledgeBase('kb_a')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'KB Preserve',
         model: TEST_MODEL_ID,
         knowledgeBaseIds: ['kb_a']
@@ -1252,7 +1252,7 @@ describe('AgentService', () => {
     it('clears knowledgeBaseIds when update passes an empty array', async () => {
       await insertKnowledgeBase('kb_a')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'KB Clear',
         model: TEST_MODEL_ID,
         knowledgeBaseIds: ['kb_a']
@@ -1271,7 +1271,7 @@ describe('AgentService', () => {
       await insertKnowledgeBase('kb_a')
       await insertKnowledgeBase('kb_b')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'KB Cascade',
         model: TEST_MODEL_ID,
         knowledgeBaseIds: ['kb_a', 'kb_b']
@@ -1295,7 +1295,7 @@ describe('AgentService', () => {
       await insertGlobalSkill('skill_b')
 
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Skill Create',
         model: TEST_MODEL_ID,
         skillIds: ['skill_a', 'skill_b', 'skill_a'] // duplicate is deduped
@@ -1307,9 +1307,9 @@ describe('AgentService', () => {
     })
 
     it('writes no skill rows when skillIds is omitted or empty', async () => {
-      const omitted = createAgentForTest({ type: 'local', name: 'No Skills', model: TEST_MODEL_ID })
+      const omitted = createAgentForTest({ type: 'claude-code', name: 'No Skills', model: TEST_MODEL_ID })
       const empty = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Empty Skills',
         model: TEST_MODEL_ID,
         skillIds: []
@@ -1324,7 +1324,7 @@ describe('AgentService', () => {
     it('rejects with NOT_FOUND and persists no agent when a skillId does not exist', async () => {
       const error = captureError(() =>
         createAgentForTest({
-          type: 'local',
+          type: 'claude-code',
           name: 'Bad Skill',
           model: TEST_MODEL_ID,
           skillIds: ['does_not_exist']
@@ -1348,7 +1348,7 @@ describe('AgentService', () => {
       try {
         const error = captureError(() =>
           createAgentForTest({
-            type: 'local',
+            type: 'claude-code',
             name: 'Raced Skill',
             model: TEST_MODEL_ID,
             skillIds: ['skill_race']
@@ -1369,7 +1369,7 @@ describe('AgentService', () => {
     it('leaves skill rows unchanged when update omits skillUpdates', async () => {
       await insertGlobalSkill('skill_a')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Skill Preserve',
         model: TEST_MODEL_ID,
         skillIds: ['skill_a']
@@ -1387,7 +1387,7 @@ describe('AgentService', () => {
       await insertGlobalSkill('skill_b')
       await insertGlobalSkill('skill_c')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Skill Replace',
         model: TEST_MODEL_ID,
         skillIds: ['skill_a', 'skill_b']
@@ -1414,7 +1414,7 @@ describe('AgentService', () => {
     it('writes an explicit disabled row when a builtin skill is disabled', async () => {
       await insertGlobalSkill('skill_builtin', undefined, 'builtin')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Builtin Disable',
         model: TEST_MODEL_ID
       })
@@ -1431,7 +1431,7 @@ describe('AgentService', () => {
       await insertGlobalSkill('skill_builtin', undefined, 'builtin')
       await insertGlobalSkill('skill_regular')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Builtin Preserve',
         model: TEST_MODEL_ID
       })
@@ -1454,7 +1454,7 @@ describe('AgentService', () => {
     it('rejects update skillUpdates when a selected skill does not exist', async () => {
       await insertGlobalSkill('skill_a')
       const created = createAgentForTest({
-        type: 'local',
+        type: 'claude-code',
         name: 'Skill Bad Update',
         model: TEST_MODEL_ID,
         skillIds: ['skill_a']
@@ -2172,7 +2172,7 @@ describe('AgentService', () => {
       const bound = await insertAgent({
         id: 'agent_model_test_1',
         name: 'bound',
-        model: 'openai::gpt-4o'
+        model: 'anthropic::claude-sonnet-4-5'
       })
       const unbound = await insertAgent({
         id: 'agent_model_test_2',

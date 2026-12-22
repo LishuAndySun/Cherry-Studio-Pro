@@ -13,6 +13,20 @@ export default defineProvider({
   reportedCostCurrency: CURRENCY.USD,
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
+    'anthropic-messages': {
+      adapterFamily: 'anthropic',
+      baseUrl: 'https://openrouter.ai/api',
+      requestControls: {
+        serviceTier: {
+          default: 'standard',
+          options: ['standard', 'fast', 'flex'],
+          wire: {
+            delivery: { type: 'request-body', key: 'service_tier' },
+            values: { standard: 'default', fast: 'priority', flex: 'flex' }
+          }
+        }
+      }
+    },
     'openai-chat-completions': {
       adapterFamily: 'openrouter',
       baseUrl: 'https://openrouter.ai/api/v1/',

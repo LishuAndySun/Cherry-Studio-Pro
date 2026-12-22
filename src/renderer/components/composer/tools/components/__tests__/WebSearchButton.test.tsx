@@ -188,7 +188,7 @@ describe('WebSearchButton', () => {
       mcpServers: []
     }
     mocks.model = {
-      id: 'openai::gpt-4o',
+      id: 'anthropic::claude-3-5-sonnet',
       providerId: 'anthropic',
       apiModelId: 'claude-3-5-sonnet',
       name: 'Claude 3.5 Sonnet',

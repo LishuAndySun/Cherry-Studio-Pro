@@ -176,7 +176,7 @@ function makeCtx(overrides: TestJobContextOverrides = {}) {
 function makeAgent(config: Record<string, unknown> = { heartbeat_enabled: true }): AgentEntity {
   return {
     id: 'a1',
-    type: 'local',
+    type: 'claude-code',
     name: 'Agent A',
     model: 'sonnet' as never,
     configuration: config,

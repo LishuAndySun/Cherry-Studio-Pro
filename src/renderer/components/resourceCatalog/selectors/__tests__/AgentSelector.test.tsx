@@ -228,7 +228,7 @@ const AGENTS_RESPONSE = {
   items: [
     {
       id: ALPHA_AGENT_ID,
-      type: 'local',
+      type: 'claude-code',
       name: 'Alpha Agent',
       description: 'First test agent',
       instructions: 'Original alpha instructions',
@@ -249,7 +249,7 @@ const AGENTS_RESPONSE = {
     },
     {
       id: BETA_AGENT_ID,
-      type: 'local',
+      type: 'claude-code',
       name: 'Beta Agent',
       description: 'Second test agent',
       instructions: 'Original beta instructions',

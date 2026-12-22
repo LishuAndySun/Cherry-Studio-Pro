@@ -3,7 +3,7 @@
  * "which vendor does this raw model ID belong to".
  *
  * Shared across three call sites:
- *  - `@shared/utils/model` — vendor check functions (`isGeminiModel`
+ *  - `@shared/utils/model` — vendor check functions (`isAnthropicModel`
  *    etc.) and capability inference (e.g. deciding which IDs to mark
  *    `REASONING` in the schema).
  *  - `@cherrystudio/ui` icon registry — vendor-level icon routing for
@@ -15,7 +15,7 @@
  * naming convention lands.
  *
  * Scope: **vendor identity only**. SKU-level patterns (`gpt-5.1-codex-mini`,
- * `gemini-3-pro`, etc.) stay in their specific consumer modules —
+ * `claude-sonnet-4-6`, etc.) stay in their specific consumer modules —
  * those are dispatch details rather than shared vendor taxonomy.
  *
  * Normalization note: patterns assume the id has already been lowercased
@@ -33,6 +33,9 @@
  * by insertion order.
  */
 export const VENDOR_PATTERNS = {
+  /** Anthropic / Claude family. Also matches the AWS Bedrock `anthropic.claude-*` prefix. */
+  anthropic: /^(?:anthropic\.)?claude/i,
+
   /** Google Gemini family. */
   gemini: /^(?:gemini|palm|veo|imagen|learnlm|lyria)/i,
 
@@ -106,7 +109,7 @@ export function matchVendor(normalizedId: string): VendorKey | undefined {
 
 /**
  * Lightweight vendor predicate factory. Exported primarily so consumers
- * can spell the check as `isVendor('gemini')(id)` when composing
+ * can spell the check as `isVendor('anthropic')(id)` when composing
  * higher-level logic.
  */
 export function isVendor(vendor: VendorKey): (normalizedId: string) => boolean {

@@ -13,10 +13,10 @@ import {
 function createAgent(overrides: Partial<AgentEntity> = {}): AgentEntity {
   return {
     id: 'a-1',
-    type: 'local',
+    type: 'claude-code',
     name: 'Agent',
     description: '',
-    model: 'openai::gpt-4o',
+    model: 'anthropic::claude-sonnet-4-5',
     modelName: null,
     instructions: '',
     mcps: [],
@@ -250,7 +250,7 @@ describe('diffAgentUpdate', () => {
 
   it('preserves UniqueModelIds in the PATCH payload without legacy conversion', () => {
     const agent = createAgent({
-      model: 'openai::gpt-4o',
+      model: 'anthropic::claude-sonnet-4-5',
       planModel: 'anthropic::claude-haiku-4-5',
       smallModel: 'anthropic::claude-opus-4-5'
     })

@@ -49,7 +49,7 @@ vi.mock('@renderer/hooks/useCodeStyle', () => ({
 
 const files: CliConfigFileDraft[] = [
   {
-    target: 'codex-auth',
+    target: 'claude-settings',
     label: 'settings.json',
     path: '/tmp/settings.json',
     language: 'json',

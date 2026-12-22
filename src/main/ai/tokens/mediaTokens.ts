@@ -67,6 +67,7 @@ export const openaiMediaTokens: MediaTokensFn = ratesToFn({ audio: 32, video: 17
  * `stripUnsupportedMedia` turns both into a text note long before they reach a Claude wire.
  * Kept on the same rate shape so a future capability needs no new code path.
  */
+export const anthropicMediaTokens: MediaTokensFn = ratesToFn({ audio: 32, video: 258 })
 
 /** Ollama: no public per-second scheme → same shape, conservative rates. */
 export const ollamaMediaTokens: MediaTokensFn = ratesToFn({ audio: 32, video: 258 })

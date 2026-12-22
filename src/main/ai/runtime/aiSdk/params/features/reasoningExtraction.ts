@@ -28,7 +28,7 @@ const createReasoningExtractionPlugin = (options: { tagName?: string } = {}) =>
  * Applies to `openai-chat-completions` and Ollama. Chat-completions has no native reasoning field;
  * Ollama supports one, but custom model templates can still emit inline `<tag>…</tag>` text. Native
  * Ollama reasoning remains separate and passes through untouched. Other native-reasoning endpoints
- * (google / openai-responses) are left untouched, so literal tags stay content.
+ * (anthropic-messages / google / openai-responses) are left untouched, so literal tags stay content.
  *
  * The extraction itself is anchored (see `reasoningExtractionMiddleware`): a tag that is not the
  * start of the reply, or a reply whose wire already streamed structured reasoning, stays content.

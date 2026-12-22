@@ -75,7 +75,7 @@ const CAPABILITIES_BY_ROLE: Record<BuiltinAgentRole, AgentCapabilities> = {
     hostTools: {
       tools: ['navigate', 'diagnose', 'product_info', 'apply_setting', 'prepare_diagnostic_report'],
       toolsInChannelSessions: ['navigate', 'diagnose', 'product_info', 'apply_setting', 'prepare_diagnostic_report'],
-      runtimes: ['pi-durable']
+      runtimes: ['claude-code', 'pi-durable']
     }
   },
   [BUILTIN_AGENT_ROLE.DOCTOR]: {

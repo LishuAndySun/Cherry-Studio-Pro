@@ -109,7 +109,7 @@ describe('AgentJobsService', () => {
   function seedAgent(id: string): void {
     dbh.db
       .insert(agentTable)
-      .values({ id, type: 'local', name: `Agent ${id}`, instructions: '', orderKey: id })
+      .values({ id, type: 'claude-code', name: `Agent ${id}`, instructions: '', orderKey: id })
       .run()
   }
 

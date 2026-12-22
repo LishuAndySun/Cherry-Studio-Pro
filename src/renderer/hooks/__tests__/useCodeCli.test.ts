@@ -44,9 +44,9 @@ function lastWrite(mockSetter: ReturnType<typeof setupUpdaterMock>, index = mock
 }
 
 function lastToolState(mockSetter: ReturnType<typeof setupUpdaterMock>, index?: number): CodeCliToolState {
-  const toolState = lastWrite(mockSetter, index)[CodeCli.OPENAI_CODEX]
+  const toolState = lastWrite(mockSetter, index)[CodeCli.CLAUDE_CODE]
   if (!toolState) {
-    throw new Error(`Expected ${CodeCli.OPENAI_CODEX} config to be written`)
+    throw new Error(`Expected ${CodeCli.CLAUDE_CODE} config to be written`)
   }
   return toolState
 }
@@ -79,7 +79,7 @@ describe('useCodeCli', () => {
     it('should default to claude-code', () => {
       setupConfigsMock({})
       const { result } = renderHook(() => useCodeCli())
-      expect(result.current.selectedCliTool).toBe(CodeCli.OPENAI_CODEX)
+      expect(result.current.selectedCliTool).toBe(CodeCli.CLAUDE_CODE)
     })
 
     it('reads and updates only the tool supplied by the current owner', async () => {
@@ -90,7 +90,7 @@ describe('useCodeCli', () => {
         'openai-codex': codexState
       })
       const { result, rerender } = renderHook(({ tool }: { tool: CodeCli }) => useCodeCli(tool), {
-        initialProps: { tool: CodeCli.OPENAI_CODEX }
+        initialProps: { tool: CodeCli.CLAUDE_CODE }
       })
       expect(result.current.currentProviderId).toBe('anthropic')
 

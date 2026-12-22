@@ -515,7 +515,7 @@ describe('model connectivity against an HTTP provider', () => {
         id: 'agent',
         name: 'Agent',
         instructions: '',
-        type: 'local',
+        type: 'claude-code',
         model: 'connectivity::wire-model',
         orderKey: 'a0'
       })

@@ -34,7 +34,7 @@ describe('agent avatar', () => {
       .values({
         id: agentId,
         name: 'Avatar',
-        type: 'local',
+        type: 'claude-code',
         instructions: '',
         orderKey: 'a0',
         configuration: { avatar: '🌟' }

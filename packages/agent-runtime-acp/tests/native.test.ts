@@ -6,8 +6,8 @@ import { expect, it } from 'vitest'
 import { confirmed, input } from './fixture'
 import { nativeFixture, observeNative, type NativeHarness } from './nativeFixture'
 
-for (const harness of ['gemini'] satisfies NativeHarness[]) {
-  const executable = process.env.ACP_GEMINI_BIN
+for (const harness of ['claude', 'gemini'] satisfies NativeHarness[]) {
+  const executable = harness === 'claude' ? process.env.ACP_CLAUDE_BIN : process.env.ACP_GEMINI_BIN
   // oxlint-disable-next-line native-platform/explicit-tags -- The ACP integration is enabled by a separately supplied executable.
   it.skipIf(!executable || process.platform === 'win32')(
     `${harness}: native conversation, tool permission, cancellation and history reload`,
@@ -17,6 +17,7 @@ for (const harness of ['gemini'] satisfies NativeHarness[]) {
         const runtime = f.runtime()
         const handle = confirmed(await runtime.create(f.configuration))
         const view = await observeNative(handle)
+        if (harness === 'claude') confirmed(await handle.acp.setMode('default'))
         expect(await handle.input.submit(input('ACP native conversation', 'conversation'))).toMatchObject({
           status: 'acknowledged'
         })
@@ -30,7 +31,7 @@ for (const harness of ['gemini'] satisfies NativeHarness[]) {
         await handle.input.submit(input('ACP native tool', 'tool'))
         const tool = await f.request()
         tool.response.tool(file)
-        tool.response.end()
+        tool.response.end(true)
         const continuation = await f.request()
         expect(f.permissions.length).toBeGreaterThan(0)
         expect(await readFile(file, 'utf8')).toBe('native tool evidence')

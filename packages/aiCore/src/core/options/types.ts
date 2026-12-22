@@ -1,3 +1,4 @@
+import { type AnthropicProviderOptions } from '@ai-sdk/anthropic'
 import { type GoogleGenerativeAIProviderOptions } from '@ai-sdk/google'
 import { type OpenAIResponsesProviderOptions } from '@ai-sdk/openai'
 import { type SharedV3ProviderMetadata } from '@ai-sdk/provider'
@@ -10,6 +11,7 @@ import { type OpenRouterProviderOptions } from '@openrouter/ai-sdk-provider'
  */
 type ProviderOptionsMap = {
   openai: OpenAIResponsesProviderOptions
+  anthropic: AnthropicProviderOptions
   google: GoogleGenerativeAIProviderOptions
   openrouter: OpenRouterProviderOptions
   xai: XaiProviderOptions

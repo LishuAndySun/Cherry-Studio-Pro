@@ -45,6 +45,7 @@ export const testProjects = [
   'agent-runtime-acp',
   'agent-runtime-codex',
   'agent-runtime-cursor',
+  'agent-runtime-claude-code',
   'ai-sdk-provider',
   'remote-protocol',
   'remote-transport',
@@ -89,6 +90,10 @@ export const checkTasks = {
   },
   'types-agent-runtime-acp': { group: 'types', args: ['--filter', '@cherrystudio/agent-runtime-acp', 'typecheck'] },
   'types-agent-runtime': { group: 'types', args: ['--filter', '@cherrystudio/agent-runtime', 'typecheck'] },
+  'types-agent-runtime-claude-code': {
+    group: 'types',
+    args: ['--filter', '@cherrystudio/agent-runtime-claude-code', 'typecheck']
+  },
   'types-agent-behavior': { group: 'types', args: ['--filter', '@cherrystudio/agent-behavior', 'typecheck'] },
   'types-remote-protocol': { group: 'types', args: ['--filter', '@cherrystudio/remote-protocol', 'typecheck'] },
   'types-remote-transport': { group: 'types', args: ['--filter', '@cherrystudio/remote-transport', 'typecheck'] },
@@ -112,6 +117,7 @@ const consumers = {
     'agent-runtime-pi-acp',
     'agent-runtime-pi-durable',
     'agent-runtime-acp',
+    'agent-runtime-claude-code',
     'main'
   ],
   'agent-runtime-pi-durable': ['agent-runtime-pi-durable'],
@@ -120,6 +126,7 @@ const consumers = {
   ...Object.fromEntries(acpAdapters.map((name) => [name, ['main', 'renderer', 'shared']])),
   'agent-runtime-codex': ['agent-runtime-codex', 'shared', 'renderer', 'main'],
   'agent-runtime-cursor': ['agent-runtime-cursor', 'main'],
+  'agent-runtime-claude-code': ['agent-runtime-claude-code'],
   'ai-sdk-provider': ['ai-sdk-provider', 'aiCore', 'main', 'preload', 'renderer'],
   ui: ['ui', 'file-preview', 'renderer'],
   'file-preview': ['file-preview', 'renderer'],
@@ -149,7 +156,7 @@ function scopeFor(file) {
   )
     return 'docs'
   if (/^(?:[^/]+\.md|(?:src|packages|scripts)\/.*\/README(?:\.[\w-]+)?\.md)$/.test(file)) return 'docs'
-  if (file.startsWith('.agents/skills/')) return 'skills'
+  if (file.startsWith('.agents/skills/') || file.startsWith('.claude/skills/')) return 'skills'
   if (file.startsWith('src/preload/')) return 'preload'
   if (file.startsWith('migrations/')) return 'main'
   if (file.startsWith('tests/e2e/') || /^playwright.*\.config\.ts$/.test(file)) return 'e2e'
@@ -223,6 +230,7 @@ export function createPlan(files, fullReason) {
     if (affected.includes('aiCore')) add('types-aicore', file)
     if (affected.includes('agent-behavior')) add('types-agent-behavior', file)
     if (affected.includes('agent-runtime-pi-durable')) add('types-agent-runtime-pi-durable', file)
+    if (affected.includes('agent-runtime-claude-code')) add('types-agent-runtime-claude-code', file)
     if (scope === 'agent-runtime-codex') add('types-agent-runtime-codex', file)
     if (scope === 'agent-runtime-cursor') add('types-agent-runtime-cursor', file)
     for (const adapter of acpAdapters) {

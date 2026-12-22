@@ -201,6 +201,16 @@ export function buildProviderBuiltinWebSearchConfig(
         }
       }
     }
+    case 'anthropic': {
+      const blockedDomains = mapRegexToPatterns(webSearchConfig.excludeDomains)
+      const anthropicSearchOptions: NonNullable<WebSearchToolConfigMap['anthropic']> = {
+        maxUses: webSearchConfig.maxResults,
+        blockedDomains: blockedDomains.length > 0 ? blockedDomains : undefined
+      }
+      return {
+        anthropic: anthropicSearchOptions
+      }
+    }
     case 'xai':
     case 'xai-responses': {
       const excludeDomains = mapRegexToPatterns(webSearchConfig.excludeDomains)
@@ -236,7 +246,9 @@ export function buildProviderBuiltinWebSearchConfig(
           ? 'openai'
           : endpoint === ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS
             ? 'openai-chat'
-            : endpoint
+            : endpoint === ENDPOINT_TYPE.ANTHROPIC_MESSAGES
+              ? 'anthropic'
+              : endpoint
       return proxied ? buildProviderBuiltinWebSearchConfig(proxied, webSearchConfig, model, provider, serving) : {}
     }
     default: {

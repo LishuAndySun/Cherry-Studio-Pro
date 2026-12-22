@@ -1,4 +1,5 @@
 export enum CodeCli {
+  CLAUDE_CODE = 'claude-code',
   OPENAI_CODEX = 'openai-codex',
   OPEN_CODE = 'opencode',
   OPENCLAW = 'openclaw',
@@ -68,6 +69,7 @@ export const CLI_OWN_LOGIN_PROVIDER_ID = 'cherry:cli-own-login'
  * provider at all.
  */
 export const LOGIN_CAPABLE_CLI_TOOLS: ReadonlySet<CodeCli> = new Set([
+  CodeCli.CLAUDE_CODE,
   CodeCli.OPENAI_CODEX,
   CodeCli.ANTIGRAVITY_CLI,
   CodeCli.QWEN_CODE,
@@ -102,11 +104,12 @@ export function isApiGatewayProviderId(id: string): boolean {
 
 /**
  * CLI tools that can be backed by the Cherry API gateway. The gateway exposes
- * OpenAI (`/v1/chat/completions`, `/v1/responses`),
+ * Anthropic (`/v1/messages`), OpenAI (`/v1/chat/completions`, `/v1/responses`),
  * and Gemini (`/v1beta/models/*`) dialects, so Antigravity routes
  * through the gateway too. OpenClaw syncs gateway-backed models through its native configuration.
  */
 export const GATEWAY_CAPABLE_CLI_TOOLS: ReadonlySet<CodeCli> = new Set([
+  CodeCli.CLAUDE_CODE,
   CodeCli.OPENAI_CODEX,
   CodeCli.ANTIGRAVITY_CLI,
   CodeCli.OPEN_CODE,

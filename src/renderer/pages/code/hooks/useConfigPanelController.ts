@@ -122,10 +122,15 @@ export function useConfigPanelController({
       }
 
       const shouldEnableAfterSave = enable || pendingEnableProviderIdRef.current === provider.id
-      const resolvedCliConfigContext = resolveCliConfigApplyContext(selectedCliTool, provider.id, {
-        modelId,
-        config: sanitizedConfig ?? providerConfigs[provider.id]?.config
-      })
+      const resolvedCliConfigContext = resolveCliConfigApplyContext(
+        selectedCliTool,
+        provider.id,
+        {
+          modelId,
+          config: sanitizedConfig ?? providerConfigs[provider.id]?.config
+        },
+        isApiGatewayProviderId(provider.id) ? gatewayModelsById : undefined
+      )
       const cliConfigModelId = values.cliConfigModelId ?? resolvedCliConfigContext?.modelId
       const writePrimaryModel = values.writePrimaryModel ?? resolvedCliConfigContext?.writePrimaryModel
       if (isApiGatewayProviderId(provider.id) && writePrimaryModel === false && !cliConfigModelId) {
@@ -205,6 +210,7 @@ export function useConfigPanelController({
       deleteProviderConfig,
       setCurrentProvider,
       resolveGatewayWriteContext,
+      gatewayModelsById,
       writesCliConfig
     ]
   )
@@ -232,7 +238,12 @@ export function useConfigPanelController({
         // Ensure the provider has a model before injecting. If none is saved,
         // open configuration so the user chooses explicitly.
         const cfg = providerConfigs[provider.id]
-        const cliConfigContext = resolveCliConfigApplyContext(selectedCliTool, provider.id, cfg)
+        const cliConfigContext = resolveCliConfigApplyContext(
+          selectedCliTool,
+          provider.id,
+          cfg,
+          isApiGatewayProviderId(provider.id) ? gatewayModelsById : undefined
+        )
         if (cfg?.modelId && !parseConfiguredModelId(cfg.modelId) && !cliConfigContext) {
           await upsertProviderConfig(provider.id, { modelId: null })
           pendingEnableProviderIdRef.current = provider.id
@@ -290,6 +301,7 @@ export function useConfigPanelController({
       upsertProviderConfig,
       setCurrentProvider,
       resolveGatewayWriteContext,
+      gatewayModelsById,
       writesCliConfig,
       t
     ]

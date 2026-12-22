@@ -42,7 +42,7 @@ describe('Agent browser authority and control lifetime', () => {
     })
     dbh.db
       .insert(agentTable)
-      .values({ id: agentId, name: 'Agent', type: 'local', instructions: '', orderKey: 'a0' })
+      .values({ id: agentId, name: 'Agent', type: 'claude-code', instructions: '', orderKey: 'a0' })
       .run()
     dbh.db
       .insert(agentWorkspaceTable)

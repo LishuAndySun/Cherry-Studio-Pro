@@ -5,6 +5,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "CherryIN - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "cherryin",
+          "baseUrl": "https://open.cherryin.net"
+        },
         "google-generate-content": {
           "adapterFamily": "cherryin",
           "baseUrl": "https://open.cherryin.net"
@@ -36,12 +40,12 @@
         {
           "id": "web-search",
           "modelScope": "model-dependent",
-          "vendors": ["gemini", "openai"]
+          "vendors": ["anthropic", "gemini", "openai"]
         },
         {
           "id": "url-context",
           "modelScope": "model-dependent",
-          "vendors": ["gemini"]
+          "vendors": ["anthropic", "gemini"]
         }
       ]
     },
@@ -50,6 +54,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "Silicon - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.siliconflow.cn"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.siliconflow.cn/v1",
@@ -74,6 +82,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "AiHubMix - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "aihubmix",
+          "baseUrl": "https://aihubmix.com"
+        },
         "google-generate-content": {
           "adapterFamily": "aihubmix",
           "baseUrl": "https://aihubmix.com/gemini/v1beta"
@@ -101,12 +113,12 @@
         {
           "id": "web-search",
           "modelScope": "model-dependent",
-          "vendors": ["gemini", "openai"]
+          "vendors": ["anthropic", "gemini", "openai"]
         },
         {
           "id": "url-context",
           "modelScope": "model-dependent",
-          "vendors": ["gemini"]
+          "vendors": ["anthropic", "gemini"]
         }
       ]
     },
@@ -156,6 +168,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "ZhiPu - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://open.bigmodel.cn/api/anthropic"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://open.bigmodel.cn/api/paas/v4/",
@@ -222,6 +238,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "deepseek - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.deepseek.com/anthropic"
+        },
         "openai-chat-completions": {
           "adapterFamily": "deepseek",
           "baseUrl": "https://api.deepseek.com",
@@ -363,6 +383,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "DMXAPI - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "dmxapi",
+          "baseUrl": "https://www.dmxapi.cn"
+        },
         "google-generate-content": {
           "adapterFamily": "dmxapi",
           "baseUrl": "https://www.dmxapi.cn/v1beta/"
@@ -388,6 +412,9 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "AIOnly - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "newapi"
+        },
         "google-generate-content": {
           "adapterFamily": "newapi"
         },
@@ -439,6 +466,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "302.AI - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.302.ai"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.302.ai"
@@ -545,6 +576,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "Qiniu - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.qnaigc.com"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.qnaigc.com",
@@ -569,6 +604,27 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "OpenRouter - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://openrouter.ai/api",
+          "requestControls": {
+            "serviceTier": {
+              "default": "standard",
+              "options": ["standard", "fast", "flex"],
+              "wire": {
+                "delivery": {
+                  "key": "service_tier",
+                  "type": "request-body"
+                },
+                "values": {
+                  "fast": "priority",
+                  "flex": "flex",
+                  "standard": "default"
+                }
+              }
+            }
+          }
+        },
         "openai-chat-completions": {
           "adapterFamily": "openrouter",
           "baseUrl": "https://openrouter.ai/api/v1/",
@@ -669,6 +725,10 @@
       "defaultChatEndpoint": "ollama-chat",
       "description": "Ollama - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "http://localhost:11434"
+        },
         "ollama-chat": {
           "adapterFamily": "ollama",
           "baseUrl": "http://localhost:11434",
@@ -713,6 +773,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "TokenDance - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://tokendance.space/gateway"
+        },
         "google-generate-content": {
           "adapterFamily": "google",
           "baseUrl": "https://tokendance.space/gateway"
@@ -752,6 +816,9 @@
       "availableInEditions": ["global", "cn"],
       "description": "New API - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "newapi"
+        },
         "google-generate-content": {
           "adapterFamily": "newapi"
         },
@@ -784,12 +851,12 @@
         {
           "id": "web-search",
           "modelScope": "model-dependent",
-          "vendors": ["gemini", "openai"]
+          "vendors": ["anthropic", "gemini", "openai"]
         },
         {
           "id": "url-context",
           "modelScope": "model-dependent",
-          "vendors": ["gemini"]
+          "vendors": ["anthropic", "gemini"]
         }
       ]
     },
@@ -799,6 +866,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "LM Studio - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "http://localhost:1234"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "http://localhost:1234",
@@ -840,6 +911,68 @@
         }
       },
       "name": "LiteLLM"
+    },
+    {
+      "availableInEditions": ["global"],
+      "defaultChatEndpoint": "anthropic-messages",
+      "description": "Anthropic - AI model provider",
+      "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.anthropic.com"
+        }
+      },
+      "id": "anthropic",
+      "metadata": {
+        "website": {
+          "apiKey": "https://console.anthropic.com/settings/keys",
+          "billing": "https://platform.claude.com/settings/billing",
+          "docs": "https://docs.anthropic.com/en/docs",
+          "models": "https://docs.anthropic.com/en/docs/about-claude/models",
+          "official": "https://anthropic.com/"
+        }
+      },
+      "name": "Anthropic",
+      "serverTools": [
+        {
+          "id": "web-search",
+          "modelScope": "model-dependent"
+        },
+        {
+          "id": "url-context",
+          "modelScope": "model-dependent"
+        }
+      ]
+    },
+    {
+      "authMethods": ["external-cli"],
+      "availableInEditions": ["global"],
+      "defaultChatEndpoint": "anthropic-messages",
+      "description": "Claude Code - AI model provider",
+      "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.anthropic.com"
+        }
+      },
+      "fastMode": {
+        "transport": "claude-code"
+      },
+      "id": "claude-code",
+      "metadata": {
+        "website": {
+          "docs": "https://docs.claude.com/en/docs/claude-code/overview",
+          "official": "https://www.anthropic.com/claude-code"
+        }
+      },
+      "modelListSource": "registry",
+      "name": "Claude Code",
+      "serverTools": [
+        {
+          "id": "url-context",
+          "modelScope": "model-dependent"
+        }
+      ]
     },
     {
       "authMethods": ["oauth"],
@@ -974,6 +1107,10 @@
       "defaultChatEndpoint": "openai-responses",
       "description": "oMLX - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "http://localhost:8000"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "http://localhost:8000",
@@ -1001,6 +1138,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "Rapid-MLX - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "http://localhost:8000"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "http://localhost:8000",
@@ -1143,6 +1284,13 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "OpenCode Go - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://opencode.ai/zen/go/v1",
+          "reasoningFormat": {
+            "type": "anthropic"
+          }
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://opencode.ai/zen/go/v1",
@@ -1359,6 +1507,10 @@
         {
           "id": "web-search",
           "modelScope": "model-dependent"
+        },
+        {
+          "id": "url-context",
+          "modelScope": "model-dependent"
         }
       ]
     },
@@ -1398,6 +1550,9 @@
       "defaultChatEndpoint": "google-generate-content",
       "description": "VertexAI - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "google-vertex-anthropic"
+        },
         "google-generate-content": {
           "adapterFamily": "google-vertex"
         }
@@ -1448,6 +1603,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "Moonshot AI - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.moonshot.cn/anthropic"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.moonshot.cn",
@@ -1515,6 +1674,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "Moonshot - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.moonshot.ai/anthropic"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.moonshot.ai",
@@ -1604,6 +1767,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "Qianwen AI platform - CN - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://maas.qianwenaiapi.com/apps/anthropic"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://maas.qianwenaiapi.com/compatible-mode/v1/",
@@ -1639,6 +1806,16 @@
           "endpointTypes": ["openai-chat-completions", "openai-responses"],
           "id": "url-context",
           "modelScope": "model-dependent"
+        },
+        {
+          "endpointTypes": ["anthropic-messages"],
+          "id": "web-search",
+          "modelScope": "model-dependent"
+        },
+        {
+          "endpointTypes": ["anthropic-messages"],
+          "id": "url-context",
+          "modelScope": "model-dependent"
         }
       ]
     },
@@ -1647,6 +1824,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "Qwen Cloud - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://maas.qwencloudapi.com/apps/anthropic"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://maas.qwencloudapi.com/compatible-mode/v1/",
@@ -1682,6 +1863,16 @@
           "endpointTypes": ["openai-responses"],
           "id": "web-search",
           "modelScope": "model-dependent"
+        },
+        {
+          "endpointTypes": ["anthropic-messages"],
+          "id": "web-search",
+          "modelScope": "model-dependent"
+        },
+        {
+          "endpointTypes": ["anthropic-messages"],
+          "id": "url-context",
+          "modelScope": "model-dependent"
         }
       ]
     },
@@ -1690,6 +1881,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "StepFun - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.stepfun.com"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.stepfun.com"
@@ -1788,6 +1983,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "MiniMax - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.minimaxi.com/anthropic"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.minimaxi.com/v1/"
@@ -1875,6 +2074,71 @@
       "defaultChatEndpoint": "openai-responses",
       "description": "Fireworks - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.fireworks.ai/inference",
+          "reasoningFormat": {
+            "type": "anthropic",
+            "wire": {
+              "auto": {
+                "operations": [
+                  {
+                    "target": "thinking.type",
+                    "value": {
+                      "source": "literal",
+                      "value": "enabled"
+                    }
+                  },
+                  {
+                    "target": "thinking.budgetTokens",
+                    "value": {
+                      "source": "literal",
+                      "value": 1024
+                    }
+                  }
+                ]
+              },
+              "effort": {
+                "effortMap": {
+                  "max": "high"
+                },
+                "operations": [
+                  {
+                    "target": "thinking.type",
+                    "value": {
+                      "source": "literal",
+                      "value": "enabled"
+                    }
+                  },
+                  {
+                    "target": "thinking.budgetTokens",
+                    "value": {
+                      "source": "literal",
+                      "value": 1024
+                    }
+                  },
+                  {
+                    "target": "effort",
+                    "value": {
+                      "source": "effort"
+                    }
+                  }
+                ]
+              },
+              "off": {
+                "operations": [
+                  {
+                    "target": "thinking.type",
+                    "value": {
+                      "source": "literal",
+                      "value": "disabled"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.fireworks.ai/inference",
@@ -2078,6 +2342,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "ModelScope - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api-inference.modelscope.cn"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api-inference.modelscope.cn/v1/"
@@ -2120,6 +2388,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "TokenHub - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://tokenhub.tencentmaas.com"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://tokenhub.tencentmaas.com/v1"
@@ -2209,11 +2481,17 @@
     },
     {
       "availableInEditions": ["global"],
-      "defaultChatEndpoint": "openai-chat-completions",
+      "defaultChatEndpoint": "anthropic-messages",
       "description": "AWS Bedrock - AI model provider",
       "endpointConfigs": {
-        "openai-chat-completions": {
-          "adapterFamily": "bedrock"
+        "anthropic-messages": {
+          "adapterFamily": "bedrock",
+          "reasoningFormat": {
+            "type": "anthropic",
+            "wire": {
+              "disabled": true
+            }
+          }
         }
       },
       "id": "aws-bedrock",
@@ -2226,13 +2504,27 @@
         }
       },
       "modelListSource": "registry",
-      "name": "AWS Bedrock"
+      "name": "AWS Bedrock",
+      "serverTools": [
+        {
+          "id": "web-search",
+          "modelScope": "model-dependent"
+        },
+        {
+          "id": "url-context",
+          "modelScope": "model-dependent"
+        }
+      ]
     },
     {
       "availableInEditions": ["global"],
       "defaultChatEndpoint": "openai-responses",
       "description": "Poe - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.poe.com"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.poe.com/v1/",
@@ -2276,6 +2568,48 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "LongCat - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.longcat.chat/anthropic",
+          "reasoningFormat": {
+            "type": "anthropic",
+            "wire": {
+              "auto": {
+                "operations": [
+                  {
+                    "target": "thinking.type",
+                    "value": {
+                      "source": "literal",
+                      "value": "enabled"
+                    }
+                  }
+                ]
+              },
+              "effort": {
+                "operations": [
+                  {
+                    "target": "thinking.type",
+                    "value": {
+                      "source": "literal",
+                      "value": "enabled"
+                    }
+                  }
+                ]
+              },
+              "off": {
+                "operations": [
+                  {
+                    "target": "thinking.type",
+                    "value": {
+                      "source": "literal",
+                      "value": "disabled"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.longcat.chat/openai",
@@ -2422,6 +2756,10 @@
       "defaultChatEndpoint": "openai-responses",
       "description": "Hugging Face - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://router.huggingface.co/v1/"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://router.huggingface.co/v1"
@@ -2545,6 +2883,13 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "Xiaomi MiMo - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.xiaomimimo.com/anthropic",
+          "reasoningFormat": {
+            "type": "anthropic"
+          }
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.xiaomimimo.com",
@@ -2576,6 +2921,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "zai - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.z.ai/api/anthropic"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.z.ai/api/paas/v4/"
@@ -2598,6 +2947,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "minimax-global - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.minimax.io/anthropic"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.minimax.io/v1/"
@@ -2620,6 +2973,10 @@
       "defaultChatEndpoint": "openai-chat-completions",
       "description": "Command Code - AI model provider",
       "endpointConfigs": {
+        "anthropic-messages": {
+          "adapterFamily": "anthropic",
+          "baseUrl": "https://api.commandcode.ai/provider/v1"
+        },
         "openai-chat-completions": {
           "adapterFamily": "openai-compatible",
           "baseUrl": "https://api.commandcode.ai/provider/v1",
@@ -2644,5 +3001,5 @@
       "name": "Command Code"
     }
   ],
-  "version": "83589e74ae535cf8"
+  "version": "838dd44dfad6e333"
 }

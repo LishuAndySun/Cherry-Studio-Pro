@@ -17,7 +17,8 @@ export default defineCreator({
     {
       id: 'kimi-k3',
       // Preserve the 128k Messages cap: upstream now reports a 1M output ceiling
-      // that could otherwise become the default max_tokens and leave no prompt headroom (see resolveOutputReservation).
+      // that would otherwise become the default `max_tokens` on the Anthropic
+      // endpoint and leave no prompt headroom (see resolveOutputReservation).
       maxOutputTokens: 131072,
       parameterSupport: {
         ...fixedSamplingParameterSupport,
@@ -109,7 +110,8 @@ export default defineCreator({
   ],
   reasoningFamilies: [
     { pattern: '^kimi-k3[.-]1-pro(?:-highspeed)?$', effort: K31_EFFORTS, toggle: false },
-    // K2.7-code only accepts thinking type 'enabled' — always-on, the
+    // K2.7-code only accepts thinking type 'enabled' (platform.kimi.com
+    // claude-code guide: requests without it are rejected) — always-on, the
     // explicit `toggle: false` stops the generic toggle below.
     { pattern: '^kimi-k2[.-]7-code', toggle: false },
     // K2.8 Preview reasons K3-style: reasoning_effort low/high/max, always-on —
