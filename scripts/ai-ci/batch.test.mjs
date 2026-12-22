@@ -135,9 +135,9 @@ void test('a PR and an issue share one Luna request and are acknowledged only af
     items: [issue, { ...issue, number: 12, pull_request: {} }],
     provider: () => completion([{ number: 12, answer: 'No regressions' }, answer])
   })
-  assert.equal(await queue.run(), 'complete')
+  assert.equal(await queue.run({ AI_CI_MODEL: 'openai/gpt-6-luna' }), 'complete')
   assert.equal(queue.sent.length, 1)
-  assert.equal(queue.sent[0].model, 'openai/gpt-6-luna')
+  assert.equal(queue.sent[0].model, 'gpt-6-luna')
   assert.equal(JSON.parse(queue.sent[0].messages[1].content)[1].patch, 'index.js\n+1')
   assert.equal(queue.reports[0].usage.totalTokens, 55)
   assert.equal(queue.acknowledged.length, 2)

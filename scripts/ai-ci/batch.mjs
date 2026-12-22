@@ -91,7 +91,7 @@ async function complete(tasks, config, env, request) {
       headers: { authorization: `Bearer ${env.OPENAI_API_KEY}`, 'content-type': 'application/json' },
       signal: AbortSignal.timeout(30_000),
       body: JSON.stringify({
-        model: config.model,
+        model: config.model.replace(/^openai\//, ''),
         messages: [
           {
             role: 'system',
