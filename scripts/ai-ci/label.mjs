@@ -21,22 +21,7 @@ export async function applyLabels({ env, request }) {
   }
   const repositoryLabels = await call('labels?per_page=100')
   if (!repositoryLabels.ok) throw new Error(`GitHub label error: HTTP ${repositoryLabels.status}`)
-  const existing = new Set((await repositoryLabels.json()).map((label) => label.name))
-  for (const [name, color, description] of [
-    ['ai:pending', 'd4c5f9', 'Queued for the scheduled AI Batch'],
-    ['ai:advanced', 'b60205', 'Use Advanced analysis'],
-    ['ai:translate', '0e8a16', 'Translate to English']
-  ]) {
-    if (existing.has(name)) continue
-    const response = await call('labels', 'POST', { name, color, description })
-    if (response.status === 422) {
-      const verify = await call('labels?per_page=100')
-      if (!verify.ok || !(await verify.json()).some((label) => label.name === name))
-        throw new Error(`GitHub label error: HTTP ${response.status}`)
-    } else if (!response.ok) {
-      throw new Error(`GitHub label error: HTTP ${response.status}`)
-    }
-  }
+  await repositoryLabels.json()
   const issueLabels = await call(`issues/${number}/labels`)
   if (!issueLabels.ok) throw new Error(`GitHub label error: HTTP ${issueLabels.status}`)
   const labels = await issueLabels.json()

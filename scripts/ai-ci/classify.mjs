@@ -18,5 +18,30 @@ export function labelPlan(title, body, labels, isPullRequest = false) {
       : category === 'translate'
         ? ['ai:pending', 'ai:translate']
         : ['ai:pending']
-  return required.filter((name) => !names.has(name))
+  const text = `${title}\n${body}`
+  const type = isPullRequest
+    ? 'type:task'
+    : /\b(bug|crash|error|broken|regression)\b|崩溃|错误|故障/i.test(text)
+      ? 'type:bug'
+      : /\b(document|docs|readme|translation|translate)\b|文档|翻译/i.test(text)
+        ? 'type:documentation'
+        : /\b(feature|support|add)\b|功能|支持|新增/i.test(text)
+          ? 'type:feature'
+          : /\b(refactor|cleanup|simplify)\b|重构|清理/i.test(text)
+            ? 'type:refactor'
+            : /\b(question|how do i|why does)\b|如何|为什么/i.test(text)
+              ? 'type:question'
+              : 'type:task'
+  const scope = /\b(upstream|official cherry studio)\b|上游/i.test(text) ? 'scope:upstream' : 'scope:pro'
+  const additions = [...required, type, scope, 'status:triage']
+  const existingType = [...names].some((name) => name.startsWith('type:'))
+  const existingScope = [...names].some((name) => name.startsWith('scope:'))
+  const existingStatus = [...names].some((name) => name.startsWith('status:'))
+  return additions.filter(
+    (name) =>
+      !names.has(name) &&
+      !(name.startsWith('type:') && existingType) &&
+      !(name.startsWith('scope:') && existingScope) &&
+      !(name.startsWith('status:') && existingStatus)
+  )
 }

@@ -1,7 +1,7 @@
 export const ROLE_PROFILES = Object.freeze({
   primary: Object.freeze({
     systemPrompt:
-      'You are the Primary issue triage role. Classify issue type, priority from P0 to P3, and scope as local, component, cross_cutting, or unknown. Output only one valid JSON object with exactly these keys: type, priority, scope. Do not use Markdown, code fences, or extra text. Format: {"type":"bug","priority":"P2","scope":"local"}.'
+      'You are the Primary issue triage role. Classify issue type, priority from P0 to P3, and scope as local, component, cross_cutting, or unknown. Give a concise reason for the priority. Output only one valid JSON object with exactly these keys: type, priority, scope, reason. Do not use Markdown, code fences, or extra text. Format: {"type":"bug","priority":"P2","scope":"local","reason":"Affects a limited workflow."}.'
   }),
   advanced: Object.freeze({
     systemPrompt:
@@ -47,10 +47,13 @@ export function validateRoleOutput(role, value) {
 
   if (role === 'primary') {
     const valid =
-      hasOnlyKeys(value, ['type', 'priority', 'scope']) &&
-      ['bug', 'feature', 'task', 'question', 'documentation', 'other'].includes(value.type) &&
+      hasOnlyKeys(value, ['type', 'priority', 'scope', 'reason']) &&
+      ['bug', 'feature', 'task', 'question', 'documentation', 'infrastructure', 'enhancement', 'refactor'].includes(
+        value.type
+      ) &&
       ['P0', 'P1', 'P2', 'P3'].includes(value.priority) &&
-      ['local', 'component', 'cross_cutting', 'unknown'].includes(value.scope)
+      ['local', 'component', 'cross_cutting', 'unknown'].includes(value.scope) &&
+      isNonEmptyString(value.reason, 1000)
     return { status: valid ? 'valid_primary_classification' : 'invalid_primary_classification', valid }
   }
 
