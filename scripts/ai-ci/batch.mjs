@@ -84,6 +84,10 @@ function validateResults(tasks, data) {
       if (!validateRoleOutput(role, answer).valid) throw new Error('Invalid classification or analysis')
     } else if (typeof answer !== 'string' || !answer.trim() || answer.length > 8000)
       throw new Error('Invalid text answer')
+    if (role === 'primary' || role === 'advanced') {
+      if (typeof answer.reason !== 'string' || !answer.reason.trim() || answer.reason.length > 1000)
+        throw new Error('Invalid priority rationale')
+    }
     return { number, role, answer }
   })
   return { answers, usage: completionDiagnostics(data, parsed) }
@@ -131,12 +135,17 @@ export async function runBatch({ env, request, now, report }) {
   const input = slotInput(env, now)
   batchSlot(input)
   if (!env.GH_TOKEN) throw new Error('Missing GitHub token')
-  async function github(path, method = 'GET') {
+  async function github(path, method = 'GET', body) {
     const response = await request(`https://api.github.com/repos/${repository}/${path}`, {
       method,
       redirect: 'error',
       signal: AbortSignal.timeout(30_000),
-      headers: { authorization: `Bearer ${env.GH_TOKEN}`, accept: 'application/vnd.github+json' }
+      headers: {
+        authorization: `Bearer ${env.GH_TOKEN}`,
+        accept: 'application/vnd.github+json',
+        ...(body ? { 'content-type': 'application/json' } : {})
+      },
+      ...(body ? { body: JSON.stringify(body) } : {})
     })
     if (!response.ok) throw new Error(`GitHub queue error: HTTP ${response.status}`)
     return response.json()
@@ -165,8 +174,33 @@ export async function runBatch({ env, request, now, report }) {
         .map((label) => label.name)
         .sort()
         .join('\0') === task.labels.join('\0')
-    if (current.updated_at === task.updated_at && sameLabels && current.labels.some((label) => label.name === pending))
+    if (
+      current.updated_at !== task.updated_at ||
+      !sameLabels ||
+      !current.labels.some((label) => label.name === pending)
+    )
+      continue
+    const answer = result.answers.find((entry) => entry.number === task.number)?.answer
+    if (task.role === 'primary' || task.role === 'advanced') {
+      const names = current.labels.map((label) => label.name)
+      const additions = []
+      if (!names.some((name) => name.startsWith('priority:'))) {
+        additions.push(`priority: ${answer.priority}`)
+      }
+      if (!names.some((name) => name.startsWith('type:'))) {
+        additions.push(`type:${answer.type}`)
+      }
+      const scopeLabel = answer.scope === 'cross_cutting' ? 'scope: upstream' : 'scope: pro'
+      if (!names.some((name) => name.startsWith('scope:'))) {
+        additions.push(scopeLabel)
+      }
+      if (additions.length) await github(`issues/${task.number}/labels`, 'POST', { labels: additions })
+      const latest = await github(`issues/${task.number}`)
+      const unchanged = latest.updated_at === task.updated_at && latest.labels.some((label) => label.name === pending)
+      if (unchanged) await github(`issues/${task.number}/labels/ai%3Apending`, 'DELETE')
+    } else {
       await github(`issues/${task.number}/labels/ai%3Apending`, 'DELETE')
+    }
   }
   return 'complete'
 }

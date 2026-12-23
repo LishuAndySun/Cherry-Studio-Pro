@@ -26,7 +26,7 @@ const issue = {
   updated_at: morning,
   labels: [{ name: 'ai:pending' }]
 }
-const answer = { number: 11, answer: { type: 'bug', priority: 'P2', scope: 'local' } }
+const answer = { number: 11, answer: { type: 'bug', priority: 'P2', scope: 'local', reason: 'Limited impact.' } }
 const completion = (results) =>
   Response.json({
     choices: [{ message: { content: JSON.stringify({ results }) } }],
@@ -38,6 +38,9 @@ function fixture({ items = [issue], provider, refError, current = issue } = {}) 
   const sent = []
   const reports = []
   const acknowledged = []
+  const clone = (item) => ({ ...item, labels: item.labels.map((label) => ({ ...label })) })
+  const issueState = new Map([[issue.number, clone(current)]])
+  for (const item of items) if (!issueState.has(item.number)) issueState.set(item.number, clone(item))
   async function request(url, options) {
     assert.equal(options.redirect, 'error')
     assert.ok(options.signal)
@@ -59,13 +62,26 @@ function fixture({ items = [issue], provider, refError, current = issue } = {}) 
     }
     if (url.includes('/issues?state=open&labels=ai%3Apending')) return Response.json(items)
     if (url.includes('/pulls/12/files')) return Response.json([{ filename: 'index.js', patch: '+1' }])
-    if (url.endsWith('/labels/ai%3Apending')) {
+    if (/\/issues\/\d+\/labels\/ai%3Apending$/.test(url)) {
       assert.equal(options.method, 'DELETE')
       assert.ok(reports.length)
       acknowledged.push(url)
+      const number = Number(url.match(/issues\/(\d+)/)[1])
+      issueState.get(number).labels = issueState.get(number).labels.filter((label) => label.name !== 'ai:pending')
       return Response.json([])
     }
-    if (url.endsWith('/issues/11') || url.endsWith('/issues/12')) return Response.json(current)
+    if (/\/issues\/\d+\/labels$/.test(url) && options.method === 'POST') {
+      const number = Number(url.match(/issues\/(\d+)/)[1])
+      const state = issueState.get(number)
+      state.labels.push(
+        ...JSON.parse(options.body)
+          .labels.filter((name) => !state.labels.some((label) => label.name === name))
+          .map((name) => ({ name }))
+      )
+      return Response.json(state.labels)
+    }
+    if (/\/issues\/\d+$/.test(url) && options.method !== 'POST')
+      return Response.json(issueState.get(Number(url.match(/issues\/(\d+)/)[1])))
     assert.fail('Unexpected request')
   }
   const run = (changes = {}, time = morning) =>
@@ -141,6 +157,34 @@ void test('a PR and an issue share one Luna request and are acknowledged only af
   assert.equal(JSON.parse(queue.sent[0].messages[1].content)[1].patch, 'index.js\n+1')
   assert.equal(queue.reports[0].usage.totalTokens, 55)
   assert.equal(queue.acknowledged.length, 2)
+  assert.ok(queue.reports[0].answers[0].answer.reason)
+})
+
+void test('accepts all four priorities and preserves manually assigned priority and type', async () => {
+  for (const value of ['P0', 'P1', 'P2', 'P3']) {
+    const prioritized = {
+      ...issue,
+      labels: [{ name: 'ai:pending' }, { name: `priority: ${value}` }, { name: 'type:feature' }]
+    }
+    const queue = fixture({
+      items: [prioritized],
+      current: prioritized,
+      provider: () => completion([{ ...answer, answer: { ...answer.answer, priority: 'P0' } }])
+    })
+    await queue.run()
+    assert.deepEqual(queue.acknowledged.length, 1)
+  }
+})
+
+void test('preserves manually assigned priority, type, and scope while applying missing fields', async () => {
+  const item = {
+    ...issue,
+    labels: [{ name: 'ai:pending' }, { name: 'priority: P0' }, { name: 'type: feature' }, { name: 'scope: pro' }]
+  }
+  const queue = fixture({ items: [item], current: item })
+  await queue.run()
+  assert.deepEqual(queue.acknowledged.length, 1)
+  assert.equal(queue.reports[0].answers[0].answer.priority, 'P2')
 })
 
 void test('edited tasks stay queued', async () => {

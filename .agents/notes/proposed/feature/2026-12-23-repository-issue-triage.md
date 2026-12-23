@@ -18,12 +18,12 @@ A new scheduler or a second set of triage labels would duplicate existing queue 
 
 ## Acceptance criteria
 
-- AC1 — Issues and PRs receive deterministic type, scope, and initial status using existing labels (verification: unit).
-- AC2 — Eligible issues and PRs enter the existing durable AI Batch queue, with duplicate events idempotent (verification: unit).
-- AC3 — Each existing scheduled batch requests GPT-6 Luna analysis with P0–P3 priority and a reason (verification: unit).
-- AC4 — Batch results update labels without replacing manual overrides or concurrent changes (verification: unit).
-- AC5 — Six types, four priorities, scope, manual overrides, duplicate events, and failures have mock coverage (verification: unit).
-- AC6 — English and Chinese AI Batch documentation describe the shipped behavior (verification: docs gate).
+- AC1 — Issues and PRs receive deterministic type, scope, and initial status using existing labels (verification: unit)
+- AC2 — Eligible issues and PRs enter the existing durable AI Batch queue with duplicate events handled idempotently (verification: unit)
+- AC3 — Each existing scheduled batch requests GPT-6 Luna analysis with P0–P3 priority and a reason (verification: unit)
+- AC4 — Batch results update labels while preserving manual overrides and concurrent changes (verification: unit)
+- AC5 — Mock tests cover six types, four priorities, scope, manual overrides, duplicate events, and failures (verification: unit)
+- AC6 — English and Chinese AI Batch documentation describe shipped behavior (verification: docs)
 
 ## Risks
 
