@@ -91,7 +91,7 @@ function fixture({ items = [issue], provider, refError, current = issue } = {}) 
       now: typeof time === 'function' ? time : () => time,
       report: (value) => reports.push(value)
     })
-  return { run, refs, sent, reports, acknowledged }
+  return { run, refs, sent, reports, acknowledged, issueState }
 }
 
 void test('one durable reservation per actual JST slot across independent concurrent runs, regardless of quota override', async () => {
@@ -164,7 +164,7 @@ void test('accepts all four priorities and preserves manually assigned priority 
   for (const value of ['P0', 'P1', 'P2', 'P3']) {
     const prioritized = {
       ...issue,
-      labels: [{ name: 'ai:pending' }, { name: `priority: ${value}` }, { name: 'type:feature' }]
+      labels: [{ name: 'ai:pending' }, { name: `priority:p${value.slice(1).toLowerCase()}` }, { name: 'type:feature' }]
     }
     const queue = fixture({
       items: [prioritized],
@@ -176,10 +176,42 @@ void test('accepts all four priorities and preserves manually assigned priority 
   }
 })
 
+void test('writes normalized priority and scope labels from model output', async () => {
+  for (const [priority, scope, expectedScope] of [
+    ['P0', 'cross_cutting', 'scope:upstream'],
+    ['P1', 'local', 'scope:pro'],
+    ['P2', 'component', 'scope:pro'],
+    ['P3', 'unknown', 'scope:pro']
+  ]) {
+    const queue = fixture({
+      provider: () => completion([{ ...answer, answer: { ...answer.answer, priority, scope } }])
+    })
+    await queue.run()
+    assert.ok(
+      queue.issueState.get(issue.number).labels.some((label) => label.name === `priority:${priority.toLowerCase()}`)
+    )
+    assert.ok(queue.issueState.get(issue.number).labels.some((label) => label.name === expectedScope))
+    assert.ok(queue.acknowledged.length)
+  }
+})
+
+void test('maps model task and question types to repository-defined type labels', async () => {
+  for (const [type, expected] of [
+    ['task', 'type:feature'],
+    ['question', 'type:enhancement']
+  ]) {
+    const queue = fixture({ provider: () => completion([{ ...answer, answer: { ...answer.answer, type } }]) })
+    await queue.run()
+    const labels = queue.issueState.get(issue.number).labels.map((label) => label.name)
+    assert.ok(labels.includes(expected))
+    assert.ok(!labels.includes(`type:${type}`))
+  }
+})
+
 void test('preserves manually assigned priority, type, and scope while applying missing fields', async () => {
   const item = {
     ...issue,
-    labels: [{ name: 'ai:pending' }, { name: 'priority: P0' }, { name: 'type: feature' }, { name: 'scope: pro' }]
+    labels: [{ name: 'ai:pending' }, { name: 'priority:p0' }, { name: 'type:feature' }, { name: 'scope:pro' }]
   }
   const queue = fixture({ items: [item], current: item })
   await queue.run()

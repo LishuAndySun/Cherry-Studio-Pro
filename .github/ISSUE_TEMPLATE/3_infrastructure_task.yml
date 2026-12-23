@@ -3,8 +3,8 @@ name: Infrastructure Task
 description: Track CI, tooling or repository governance work.
 title: "[Infra]: "
 labels:
-  - "type: infrastructure"
-  - "status: triage"
+  - "type:infrastructure"
+  - "status:triage"
 body:
   - type: markdown
     attributes:
