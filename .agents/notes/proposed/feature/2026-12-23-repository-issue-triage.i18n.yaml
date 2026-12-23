@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/proposed/feature/2026-12-23-repository-issue-triage.md
+2026-12-23-repository-issue-triage.md: 18388a0b448d9e3678557d0653d837d24e7209fe
+2026-12-23-repository-issue-triage.zh.md: c3f52cd51c1eac16bc9d3b4f9a8ae4ac190c23aa
