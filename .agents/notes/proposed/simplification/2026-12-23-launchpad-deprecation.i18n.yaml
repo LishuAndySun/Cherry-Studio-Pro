@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/proposed/simplification/2026-12-23-launchpad-deprecation.md
+2026-12-23-launchpad-deprecation.md: d76de989a121e11332d82ce1ec3ebd03278d1f5a
+2026-12-23-launchpad-deprecation.zh.md: 75b9e92dba1303a4834b1a961c91fef94a4eb616
