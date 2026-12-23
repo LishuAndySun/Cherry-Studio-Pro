@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { completionDiagnostics, parseStructuredContent, validateRoleOutput } from './pro-bot-provider-client.mjs'
 
-const primaryOutput = { type: 'bug', priority: 'P2', scope: 'local' }
+const primaryOutput = { type: 'bug', priority: 'P2', scope: 'local', reason: 'Limited impact.' }
 const advancedOutput = {
   summary: 'The close action leaves the window visible.',
   impact: 'Users may need to close the window again.',
