@@ -29,7 +29,7 @@ UTM 5.0.9 launched from the canonical workspace and its wizard accepted 4 CPU co
 
 ## Remaining work
 
-1. Find and verify a way to create VM packages directly in the canonical workspace while keeping the stated limits; do not create an outside VM image.
+1. Create a disk-free VM package, relocate it, and verify UTM can manage it. The owner subsequently authorized a temporary empty package in UTM's container, with no virtual disks or macOS download until after relocation, and specified a 32 GiB disk. The macOS wizard cannot satisfy this order: it always adds a new disk before saving. `utmctl` does not provide a create command. UTM's documented AppleScript interface can supply a drive list during creation; the v5.0.9-2 source initializes default drives and applies the supplied list before saving. An empty list appears to remove those defaults, but this has not been executed or verified. The current computer-control interface permits AppleScript only when the user specifically requests it.
 2. Verify the actual UTM scripting, restore-image location, NAT and storage configuration, and the 35 GB installation limit before accepting a golden image.
 3. Implement a lifecycle manager that identifies only its own sessions, fails closed, preserves the golden image, exports selected artifacts explicitly, and handles interrupted or failed cleanup.
 4. Run two real guest sessions and the requested interruption, stale-session, cleanup-failure and golden-image protection tests. Record measured disk use and evidence inside the canonical workspace.
