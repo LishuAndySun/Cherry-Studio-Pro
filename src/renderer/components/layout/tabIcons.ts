@@ -10,10 +10,8 @@ import {
   MousePointerClick,
   NotepadText,
   Palette,
-  Rocket,
   ScanSearch,
   Settings,
-  Sparkles,
   Store
 } from 'lucide-react'
 
@@ -34,14 +32,12 @@ export const ROUTE_ICONS: Record<string, IconComponent> = {
   '/app/marketplace': Store,
   '/app/translate': Languages,
   '/app/mini-app': LayoutGrid,
-  '/app/launchpad': Rocket,
   '/app/api-gateway': SIDEBAR_ICON_COMPONENTS.api_gateway,
   '/app/knowledge': FileSearch,
   '/app/file-preview': ScanSearch,
   '/app/files': Folder,
   '/app/code': Code,
   '/app/notes': NotepadText,
-  '/app/release-notes': Sparkles,
   '/settings': Settings
 }
 

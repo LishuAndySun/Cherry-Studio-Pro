@@ -68,7 +68,7 @@ beforeEach(() => {
 async function openMenu() {
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'help.title' }))
-  await screen.findByRole('menuitem', { name: 'help.whats_new' })
+  await screen.findByRole('menuitem', { name: 'help.guide' })
   return user
 }
 
@@ -99,10 +99,10 @@ describe('HelpMenu', () => {
     const trigger = screen.getByRole('button', { name: 'help.title' })
 
     await user.hover(trigger)
-    await screen.findByRole('menuitem', { name: 'help.whats_new' })
+    await screen.findByRole('menuitem', { name: 'help.guide' })
     await user.unhover(trigger)
 
-    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'help.whats_new' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'help.guide' })).not.toBeInTheDocument())
   })
 
   it('opens with ArrowRight and returns focus to the trigger on Escape', async () => {
@@ -112,11 +112,11 @@ describe('HelpMenu', () => {
     trigger.focus()
 
     await user.keyboard('{ArrowRight}')
-    expect(await screen.findByRole('menuitem', { name: 'help.whats_new' })).toHaveFocus()
+    expect(await screen.findByRole('menuitem', { name: 'help.guide' })).toHaveFocus()
     await user.keyboard('{Escape}')
 
     await waitFor(() => expect(trigger).toHaveFocus())
-    expect(screen.queryByRole('menuitem', { name: 'help.whats_new' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'help.guide' })).not.toBeInTheDocument()
   })
 
   it('keeps help usable and restores focus on Escape after a keyboard-to-hover handoff', async () => {
@@ -146,17 +146,15 @@ describe('HelpMenu', () => {
     const helpTrigger = screen.getByRole('button', { name: 'help.title' })
     await waitFor(() => expect(helpTrigger).toHaveFocus())
     await user.keyboard('{ArrowRight}')
-    expect(await screen.findByRole('menuitem', { name: 'help.whats_new' })).toHaveFocus()
+    expect(await screen.findByRole('menuitem', { name: 'help.guide' })).toHaveFocus()
     await user.click(screen.getByRole('menuitem', { name: 'help.feedback' }))
     await waitFor(() => expect(mocks.openFeedback).toHaveBeenCalledOnce())
   })
 
-  it('opens release notes', async () => {
+  it('does not show the standalone release notes entry', async () => {
     render(<HelpMenu onFeedbackClick={mocks.openFeedback} />)
-    const user = await openMenu()
-
-    await user.click(screen.getByRole('menuitem', { name: 'help.whats_new' }))
-    await waitFor(() => expect(mocks.openReleaseNotes).toHaveBeenCalledOnce())
+    await openMenu()
+    expect(screen.queryByRole('menuitem', { name: 'help.whats_new' })).not.toBeInTheDocument()
   })
 
   it('closes the help menu before opening the report panel', async () => {
@@ -218,12 +216,12 @@ describe('HelpMenu', () => {
   it('supports keyboard activation from the focused first action', async () => {
     render(<HelpMenu onFeedbackClick={mocks.openFeedback} />)
     const user = await openMenu()
-    const firstAction = screen.getByRole('menuitem', { name: 'help.whats_new' })
+    const firstAction = screen.getByRole('menuitem', { name: 'help.guide' })
 
     firstAction.focus()
     expect(firstAction).toHaveFocus()
     await user.keyboard('{Enter}')
 
-    await waitFor(() => expect(mocks.openReleaseNotes).toHaveBeenCalledOnce())
+    await waitFor(() => expect(mocks.openSmartMiniApp).toHaveBeenCalledOnce())
   })
 })

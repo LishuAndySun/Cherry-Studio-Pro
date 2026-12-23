@@ -45,7 +45,6 @@ const KNOWN_NAVIGATION_ROUTES = [
   '/app/knowledge',
   '/app/mini-app',
   '/app/code',
-  '/app/launchpad',
   '/app/api-gateway',
   '/app/agents',
   '/settings/general',

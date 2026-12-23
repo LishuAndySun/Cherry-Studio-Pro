@@ -107,14 +107,17 @@ function readAllRoutes(): string[] {
 
   return [
     ...new Set(
-      routeInterface.getProperties().map((property) => {
-        const name = property.getNameNode()
-        if (!Node.isStringLiteral(name)) {
-          throw new Error(`FileRoutesByFullPath contains a non-literal route: ${property.getText()}`)
-        }
-        const route = name.getLiteralValue()
-        return route.length > 1 && route.endsWith('/') ? route.slice(0, -1) : route
-      })
+      routeInterface
+        .getProperties()
+        .map((property) => {
+          const name = property.getNameNode()
+          if (!Node.isStringLiteral(name)) {
+            throw new Error(`FileRoutesByFullPath contains a non-literal route: ${property.getText()}`)
+          }
+          const route = name.getLiteralValue()
+          return route.length > 1 && route.endsWith('/') ? route.slice(0, -1) : route
+        })
+        .filter((route) => route !== '/app/launchpad' && route !== '/app/release-notes')
     )
   ]
 }

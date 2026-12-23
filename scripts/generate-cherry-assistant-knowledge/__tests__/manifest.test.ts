@@ -34,6 +34,8 @@ describe('generateProductManifest', () => {
     })
     expect(manifest.routes.primary.length).toBeGreaterThan(0)
     expect(new Set(manifest.routes.all).size).toBe(manifest.routes.all.length)
+    expect(manifest.routes.all).not.toContain('/app/launchpad')
+    expect(manifest.routes.all).not.toContain('/app/release-notes')
     expect(manifest.routes.primary.every(({ path }) => manifest.routes.all.includes(path))).toBe(true)
   })
 
