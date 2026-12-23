@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { classify, labelPlan } from './classify.mjs'
+import { classify, labelPlan, repositoryType } from './classify.mjs'
 import { applyLabels } from './label.mjs'
 
 void test('classifies translation and advanced technical requests deterministically', () => {
@@ -27,13 +27,32 @@ void test('classifies six types, scope, and initial status without conflicting w
     ['Add a new feature', 'type:feature'],
     ['Please document setup', 'type:documentation'],
     ['Refactor the cache', 'type:refactor'],
-    ['How do I configure this?', 'type:question'],
-    ['Implement build pipeline', 'type:task']
+    ['How do I configure this?', 'type:enhancement'],
+    ['Implement build pipeline', 'type:feature']
   ]
   for (const [title, expected] of cases) assert.ok(labelPlan(title, '', []).includes(expected))
   assert.ok(labelPlan('Upstream issue', 'official Cherry Studio', []).includes('scope:upstream'))
   assert.ok(labelPlan('Simple issue', '', []).includes('status:triage'))
   assert.deepEqual(labelPlan('Crash', '', ['type:feature', 'scope:pro', 'status:blocked']), ['ai:pending'])
+})
+
+void test('maps all model type values to defined compact repository labels', () => {
+  const cases = [
+    ['bug', 'bug'],
+    ['feature', 'feature'],
+    ['documentation', 'documentation'],
+    ['infrastructure', 'infrastructure'],
+    ['enhancement', 'enhancement'],
+    ['refactor', 'refactor'],
+    ['task', 'feature'],
+    ['question', 'enhancement']
+  ]
+  for (const [modelType, expected] of cases) {
+    const label = `type:${repositoryType(modelType)}`
+    assert.equal(label, `type:${expected}`)
+    assert.ok(!/^(type|scope|status):\s/u.test(label))
+    assert.ok(!['type:task', 'type:question'].includes(label))
+  }
 })
 
 void test('never emits spaced type, scope, status, or priority names', () => {

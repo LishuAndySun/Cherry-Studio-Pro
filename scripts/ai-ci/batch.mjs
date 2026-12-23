@@ -9,6 +9,7 @@ import {
   validateRoleOutput
 } from '../../.github/scripts/pro-bot-provider-client.mjs'
 import { batchSlot, reserveBatchSlot } from './batch-slot.mjs'
+import { repositoryType } from './classify.mjs'
 import { resolveModelSwitch } from './model-switch.mjs'
 import { reserveSlot } from './reservation.mjs'
 
@@ -188,14 +189,7 @@ export async function runBatch({ env, request, now, report }) {
         additions.push(`priority:${answer.priority.toLowerCase()}`)
       }
       if (!names.some((name) => name.startsWith('type:'))) {
-        const type = ['bug', 'feature', 'documentation', 'infrastructure', 'enhancement', 'refactor'].includes(
-          answer.type
-        )
-          ? answer.type
-          : answer.type === 'question'
-            ? 'enhancement'
-            : 'feature'
-        additions.push(`type:${type}`)
+        additions.push(`type:${repositoryType(answer.type)}`)
       }
       const scopeLabel = answer.scope === 'cross_cutting' ? 'scope:upstream' : 'scope:pro'
       if (!names.some((name) => name.startsWith('scope:'))) {
