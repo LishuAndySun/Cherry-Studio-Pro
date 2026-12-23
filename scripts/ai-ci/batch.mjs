@@ -52,7 +52,14 @@ async function readTasks(github) {
         : has('ai:advanced')
           ? 'advanced'
           : 'primary'
-    const task = { number, role, title: title.slice(0, 300), body: (body ?? '').slice(0, 3500), updated_at }
+    const task = {
+      number,
+      role,
+      title: title.slice(0, 300),
+      body: (body ?? '').slice(0, 3500),
+      updated_at,
+      labels: labels.map((label) => label.name).sort()
+    }
     if (role === 'review') {
       const files = await github(`pulls/${number}/files?per_page=20`)
       task.patch = files
@@ -153,7 +160,12 @@ export async function runBatch({ env, request, now, report }) {
   await report({ slot, ...result })
   for (const task of tasks) {
     const current = await github(`issues/${task.number}`)
-    if (current.updated_at === task.updated_at && current.labels.some((label) => label.name === pending))
+    const sameLabels =
+      current.labels
+        .map((label) => label.name)
+        .sort()
+        .join('\0') === task.labels.join('\0')
+    if (current.updated_at === task.updated_at && sameLabels && current.labels.some((label) => label.name === pending))
       await github(`issues/${task.number}/labels/ai%3Apending`, 'DELETE')
   }
   return 'complete'

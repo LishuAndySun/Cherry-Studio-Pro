@@ -1,0 +1,31 @@
+name: AI task labels
+on:
+  issues:
+    types: [opened, edited, reopened]
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+permissions: {}
+jobs:
+  classify:
+    if: github.repository == 'LishuAndySun/Cherry-Studio-Pro'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Add deterministic queue label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          GH_TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
+          GH_BODY: ${{ github.event.issue.body || github.event.pull_request.body }}
+          GH_LABELS: ${{ toJSON(github.event.issue.labels || github.event.pull_request.labels) }}
+        run: node scripts/ai-ci/label.mjs

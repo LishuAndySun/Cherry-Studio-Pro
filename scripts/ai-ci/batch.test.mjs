@@ -149,6 +149,12 @@ void test('edited tasks stay queued', async () => {
   assert.equal(queue.acknowledged.length, 0)
 })
 
+void test('tasks whose labels changed during processing stay queued', async () => {
+  const queue = fixture({ current: { ...issue, labels: [...issue.labels, { name: 'ai:advanced' }] } })
+  await queue.run()
+  assert.equal(queue.acknowledged.length, 0)
+})
+
 void test('failed, redirected, timed out and malformed requests use up the slot without retry or acknowledgment', async () => {
   for (const provider of [
     ...[307, 402, 429, 503].map((status) => () => new Response('private response', { status })),
