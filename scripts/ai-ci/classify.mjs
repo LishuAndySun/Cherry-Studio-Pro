@@ -4,14 +4,19 @@ const advanced =
 
 export function classify(title, body = '') {
   const text = `${title}\n${body}`
-  if (translate.test(text)) return 'ai:translate'
-  if (advanced.test(text)) return 'ai:advanced'
-  return null
+  if (translate.test(text)) return 'translate'
+  if (advanced.test(text)) return 'advanced'
+  return 'primary'
 }
 
-export function labelPlan(title, body, labels) {
+export function labelPlan(title, body, labels, isPullRequest = false) {
   const names = new Set(labels.map((label) => (typeof label === 'string' ? label : label.name)))
-  if ([...names].some((name) => name.startsWith('ai:'))) return []
-  const target = classify(title, body) ?? 'ai:pending'
-  return names.has(target) ? [] : [target]
+  const category = isPullRequest ? 'review' : classify(title, body)
+  const required =
+    category === 'advanced'
+      ? ['ai:pending', 'ai:advanced']
+      : category === 'translate'
+        ? ['ai:pending', 'ai:translate']
+        : ['ai:pending']
+  return required.filter((name) => !names.has(name))
 }
