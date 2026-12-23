@@ -36,6 +36,14 @@ void test('classifies six types, scope, and initial status without conflicting w
   assert.deepEqual(labelPlan('Crash', '', ['type:feature', 'scope:pro', 'status:blocked']), ['ai:pending'])
 })
 
+void test('never emits spaced type, scope, status, or priority names', () => {
+  const additions = labelPlan('Crash upstream', 'official Cherry Studio', [])
+  assert.ok(additions.includes('type:bug'))
+  assert.ok(additions.includes('scope:upstream'))
+  assert.ok(additions.includes('status:triage'))
+  assert.ok(additions.every((name) => !/^(type|scope|status|priority):\s/u.test(name)))
+})
+
 void test('creates missing repository labels and adds queue labels without replacing existing labels', async () => {
   const env = {
     GH_REPOSITORY: 'owner/repo',

@@ -3,7 +3,7 @@ name: Development Task
 description: Track a concrete development task.
 title: "[Task]: "
 labels:
-  - "status: triage"
+  - "status:triage"
 body:
   - type: markdown
     attributes:

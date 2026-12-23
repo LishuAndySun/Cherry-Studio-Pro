@@ -185,12 +185,19 @@ export async function runBatch({ env, request, now, report }) {
       const names = current.labels.map((label) => label.name)
       const additions = []
       if (!names.some((name) => name.startsWith('priority:'))) {
-        additions.push(`priority: ${answer.priority}`)
+        additions.push(`priority:${answer.priority.toLowerCase()}`)
       }
       if (!names.some((name) => name.startsWith('type:'))) {
-        additions.push(`type:${answer.type}`)
+        const type = ['bug', 'feature', 'documentation', 'infrastructure', 'enhancement', 'refactor'].includes(
+          answer.type
+        )
+          ? answer.type
+          : answer.type === 'question'
+            ? 'enhancement'
+            : 'feature'
+        additions.push(`type:${type}`)
       }
-      const scopeLabel = answer.scope === 'cross_cutting' ? 'scope: upstream' : 'scope: pro'
+      const scopeLabel = answer.scope === 'cross_cutting' ? 'scope:upstream' : 'scope:pro'
       if (!names.some((name) => name.startsWith('scope:'))) {
         additions.push(scopeLabel)
       }
