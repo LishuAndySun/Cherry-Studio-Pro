@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/process/2026-12-23-canonical-csp-workspace.md
+2026-12-23-canonical-csp-workspace.md: 94d3b9bb75ac05aa5fb418e2fe9fd55a10c49590
+2026-12-23-canonical-csp-workspace.zh.md: f397f92f4ca3d06060d675c07f3e164729b46dc8
