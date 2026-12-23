@@ -1,5 +1,11 @@
 # Cherry Studio repository instructions
 
+## Canonical CSP workspace
+
+- Perform all CSP development and Git operations in `/Users/lishuandysun/Documents/Cherry-Studio-Pro`.
+- Do not create additional worktrees or clones, or use other directories as development workspaces. Keep project reports, screenshots, patches, and build artifacts in the canonical workspace.
+- Create and switch branches in this repository; preserve existing user changes, use the existing PR and gh-stack workflow, and respect branch protection and signed commit requirements.
+
 If `CLAUDE.local.md` exists at the repository root, read it first unless your tool already loads it. Its instructions take precedence over this file wherever they conflict.
 
 ## Working on a change
