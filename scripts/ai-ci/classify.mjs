@@ -2,6 +2,13 @@ const translate = /\b(translate|translation|locali[sz]e|locali[sz]ation)\b|翻�
 const advanced =
   /\b(stack trace|deadlock|race condition|memory leak|security vulnerability|regression|architecture|root cause|performance profile|crash dump)\b|崩溃|死锁|竞态|内存泄漏|安全漏洞|根因|架构设计/i
 
+const repositoryTypes = new Set(['bug', 'feature', 'documentation', 'infrastructure', 'enhancement', 'refactor'])
+
+export function repositoryType(type) {
+  if (repositoryTypes.has(type)) return type
+  return type === 'question' ? 'enhancement' : 'feature'
+}
+
 export function classify(title, body = '') {
   const text = `${title}\n${body}`
   if (translate.test(text)) return 'translate'
@@ -20,7 +27,7 @@ export function labelPlan(title, body, labels, isPullRequest = false) {
         : ['ai:pending']
   const text = `${title}\n${body}`
   const type = isPullRequest
-    ? 'type:task'
+    ? 'type:feature'
     : /\b(bug|crash|error|broken|regression)\b|崩溃|错误|故障/i.test(text)
       ? 'type:bug'
       : /\b(document|docs|readme|translation|translate)\b|文档|翻译/i.test(text)
@@ -30,8 +37,8 @@ export function labelPlan(title, body, labels, isPullRequest = false) {
           : /\b(refactor|cleanup|simplify)\b|重构|清理/i.test(text)
             ? 'type:refactor'
             : /\b(question|how do i|why does)\b|如何|为什么/i.test(text)
-              ? 'type:question'
-              : 'type:task'
+              ? 'type:enhancement'
+              : 'type:feature'
   const scope = /\b(upstream|official cherry studio)\b|上游/i.test(text) ? 'scope:upstream' : 'scope:pro'
   const additions = [...required, type, scope, 'status:triage']
   const existingType = [...names].some((name) => name.startsWith('type:'))
