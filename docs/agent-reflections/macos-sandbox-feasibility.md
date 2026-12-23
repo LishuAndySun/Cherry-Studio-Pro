@@ -21,15 +21,15 @@ For planning only, allow roughly 35 GB for a fully allocated golden disk, anothe
 
 [Apple's macOS 27 license](https://images.apple.com/legal/sla/docs/macOS27.pdf) describes conditions under which up to two additional virtual instances may be used on an eligible Apple-branded Mac for software development or testing. The applicable agreement and guest installer terms must be reviewed for the owner's license and circumstances; this report is not a legal determination.
 
-## Workspace boundary blocker
+## Workspace boundary and follow-up
 
-The user requires modifications only inside the canonical workspace. The notarized UTM app has `com.apple.security.app-sandbox` and an application-group entitlement. UTM documentation and maintainer discussions identify default container state under the user's `Library/Containers`; app-group state is also managed by macOS outside the workspace. After invoking the downloaded `utmctl` help, an external UTM group-container directory was observed. Its contents could not be inspected because macOS denied access; its prior existence was not checked, so the command cannot be conclusively identified as its creator. No further UTM runtime operation was attempted.
+The user granted a one-time exception for UTM's macOS-managed application and group containers, while requiring VM images and session data to remain in the canonical workspace. The notarized UTM app has `com.apple.security.app-sandbox` and an application-group entitlement. After invoking the downloaded `utmctl` help, an external UTM group-container directory was observed. Its contents could not be inspected because macOS denied access; its prior existence was not checked, so the command cannot be conclusively identified as its creator.
 
-Changing UTM's VM storage location alone does not establish that application-container metadata, temporary state, or framework writes stay inside the canonical workspace. A documented and verified workspace-only runtime arrangement, or an explicit owner exception for the exact host container paths, is needed before proceeding. Do not relocate system containers with symlinks or disable macOS security as a workaround. No personal host directory should be shared with a guest.
+UTM 5.0.9 launched from the canonical workspace and its wizard accepted 4 CPU cores, 12 GiB RAM and no shared directory. The wizard accepts whole GiB disk sizes: entering 32.59 displayed 32, which is below 35 decimal GB; 35 GiB would exceed 35 decimal GB. No VM was saved. The [UTM v5.0.9-2 source](https://github.com/utmapp/UTM/blob/v5.0.9-2/Platform/UTMData.swift) shows new VMs and clones are initially created in the app's default Documents directory. The user exception covers app containers but explicitly keeps VM images in the canonical workspace, so creating or cloning a VM there would exceed that exception. A direct, verified workspace package creation method remains unresolved. Do not relocate system containers with symlinks or disable macOS security as a workaround. No personal host directory should be shared with a guest.
 
 ## Remaining work
 
-1. Resolve the UTM host-container boundary without weakening the stated isolation or modifying unrelated files.
+1. Find and verify a way to create VM packages directly in the canonical workspace while keeping the stated limits; do not create an outside VM image.
 2. Verify the actual UTM scripting, restore-image location, NAT and storage configuration, and the 35 GB installation limit before accepting a golden image.
 3. Implement a lifecycle manager that identifies only its own sessions, fails closed, preserves the golden image, exports selected artifacts explicitly, and handles interrupted or failed cleanup.
 4. Run two real guest sessions and the requested interruption, stale-session, cleanup-failure and golden-image protection tests. Record measured disk use and evidence inside the canonical workspace.
