@@ -830,15 +830,15 @@ describe('TabsProvider', () => {
     expect(next.find((tab) => tab.id === 'files')?.isDormant).toBe(false)
   })
 
-  it('opens launchpad when closing the only tab', async () => {
+  it('opens chat when closing the only tab', async () => {
     render(
       <TabsProvider initialDefaultTab={HOME_TAB} includePinnedTabs={false}>
         <CloseTabOnMount tabId="home" />
       </TabsProvider>
     )
 
-    await waitFor(() => expect(screen.getByTestId('tab-urls')).toHaveTextContent('/app/launchpad'))
-    expect(screen.getByTestId('tab-titles')).toHaveTextContent('Launchpad')
+    await waitFor(() => expect(screen.getByTestId('tab-urls')).toHaveTextContent('/app/chat'))
+    expect(screen.getByTestId('tab-titles')).toHaveTextContent('Chat')
     expect(screen.getByTestId('active-tab-id')).not.toHaveTextContent('home')
   })
 

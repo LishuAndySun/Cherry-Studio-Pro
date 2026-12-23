@@ -289,7 +289,6 @@ export default function Sidebar({
   const sidebarProps = {
     isFullscreen,
     entries,
-    emptyHint: t('sidebar.empty_hint', { launchpad: t('title.launchpad') }),
     user: sidebarUser,
     actions: !showUserInFooter
       ? (footerLayout: SidebarVisibleLayout) => (

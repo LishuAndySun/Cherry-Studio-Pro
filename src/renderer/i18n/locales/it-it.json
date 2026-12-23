@@ -6964,7 +6964,6 @@
   "settings.voice.title": "Voce",
   "settings.zoom.title": "Zoom della pagina",
   "sidebar.account_menu": "Menu account",
-  "sidebar.empty_hint": "Fai clic con il tasto destro su un'app in {{launchpad}} per fissarla qui.",
   "sidebar.resource_missing": "Risorsa non trovata",
   "sidebar.resource_unavailable": "Risorsa temporaneamente non disponibile",
   "subWindow.back_to_main": "Torna alla finestra principale",

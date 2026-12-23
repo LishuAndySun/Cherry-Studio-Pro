@@ -1,12 +1,4 @@
-import {
-  BookOpen,
-  ChevronRight,
-  CircleQuestionMark,
-  FileArchive,
-  MessageSquareText,
-  Sparkles,
-  Stethoscope
-} from 'lucide-react'
+import { BookOpen, ChevronRight, CircleQuestionMark, FileArchive, MessageSquareText, Stethoscope } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,7 +8,6 @@ import AppLogo from '@renderer/assets/images/logo.png'
 import { DoctorPopup } from '@renderer/components/doctor'
 import { useAccountSubmenu } from '@renderer/hooks/useAccountSubmenu'
 import { useMiniAppPopup } from '@renderer/hooks/useMiniAppPopup'
-import { useOpenReleaseNotes } from '@renderer/hooks/useOpenReleaseNotes'
 
 const logger = loggerService.withContext('HelpMenu')
 
@@ -29,7 +20,6 @@ export function HelpMenu({
 }) {
   const { t, i18n } = useTranslation()
   const { openSmartMiniApp } = useMiniAppPopup()
-  const openReleaseNotes = useOpenReleaseNotes()
   const {
     open: menuOpen,
     onOpenChange: setMenuOpen,
@@ -92,11 +82,7 @@ export function HelpMenu({
             })
             .catch((error) => logger.error('Failed to run help menu action', error as Error))
         }}>
-        <DropdownMenuItem ref={firstActionRef} onSelect={() => runAfterClose(openReleaseNotes)}>
-          <Sparkles aria-hidden />
-          {t('help.whats_new')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => runAfterClose(openDocs)}>
+        <DropdownMenuItem ref={firstActionRef} onSelect={() => runAfterClose(openDocs)}>
           <BookOpen aria-hidden />
           {t('help.guide')}
         </DropdownMenuItem>
