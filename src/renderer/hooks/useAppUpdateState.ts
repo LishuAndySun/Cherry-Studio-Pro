@@ -11,9 +11,7 @@ import type { CacheAppUpdateState } from '@shared/data/cache/cacheValueTypes'
 
 const logger = loggerService.withContext('useAppUpdateState')
 
-export const useAppUpdateState = (
-  showDownloadedUpdate?: (info: CacheAppUpdateState['info']) => Promise<unknown> | void
-) => {
+export const useAppUpdateState = () => {
   const { t } = useTranslation()
   const [intent, setIntent] = useCache('app.dist.update_state')
   const status = useSharedCacheValue('app.dist.update_status') ?? DefaultSharedCache['app.dist.update_status']
@@ -41,15 +39,6 @@ export const useAppUpdateState = (
   const checkForUpdate = useCallback(async (): Promise<void> => {
     const current = cacheService.getShared('app.dist.update_status') ?? DefaultSharedCache['app.dist.update_status']
     if (current.checking || current.downloading) return
-    if (current.downloaded) {
-      try {
-        await showDownloadedUpdate?.(current.info)
-      } catch (error) {
-        logger.error('Failed to show update dialog', error as Error)
-        toast.error(t('settings.about.updateError'))
-      }
-      return
-    }
     updateAppUpdateState({ checking: true, manualCheck: true })
     try {
       await ipcApi.request('app.updater.check_for_update')
@@ -60,7 +49,7 @@ export const useAppUpdateState = (
     } finally {
       updateAppUpdateState({ checking: false })
     }
-  }, [showDownloadedUpdate, t, updateAppUpdateState])
+  }, [t, updateAppUpdateState])
 
   return {
     appUpdateState,

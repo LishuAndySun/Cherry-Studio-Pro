@@ -7,7 +7,6 @@ import {
   Ellipsis,
   ExternalLink,
   Info,
-  LayoutGrid,
   Link,
   Power,
   RotateCw,
@@ -32,13 +31,11 @@ import { loggerService } from '@logger'
 import { MiniAppDebuggingIndicator } from '@renderer/components/MiniApp/MiniAppDebuggingIndicator'
 import MiniAppDetailPanel from '@renderer/components/MiniApp/MiniAppDetailPanel'
 import { useExitPresence } from '@renderer/hooks/useExitPresence'
-import { useMiniApps } from '@renderer/hooks/useMiniApps'
 import { useWebviewNavigation } from '@renderer/hooks/useWebviewNavigation'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { normalizeWebviewAddress } from '@renderer/utils/normalizeWebviewAddress'
 import { isDev } from '@renderer/utils/platform'
-import { isDataApiError, toDataApiError } from '@shared/data/api/errors'
 import type { MiniApp } from '@shared/data/types/miniApp'
 import { isHttpUrl } from '@shared/utils/url'
 
@@ -77,7 +74,6 @@ const MinimalToolbar: FC<Props> = ({
 }) => {
   const webview = webviewRef.current
   const { t } = useTranslation()
-  const { pinned, updateAppStatus, allApps } = useMiniApps()
   const [openLinkExternal, setOpenLinkExternal] = usePreference('feature.mini_app.open_link_external')
   const [detailOpen, setDetailOpen] = useState(false)
   const detailDialog = useExitPresence(detailOpen ? true : null)
@@ -95,8 +91,6 @@ const MinimalToolbar: FC<Props> = ({
   // While split, the primary pane's control closes the split rather than being
   // a dead "open it again" button.
   const splitLabelKey = splitMode === 'close' || splitActive ? 'miniApp.split.close' : 'miniApp.split.open'
-  const canPinned = allApps.some((item) => item.appId === app.appId)
-  const isPinned = pinned.some((item) => item.appId === app.appId)
   const canOpenExternalLink = isHttpUrl(currentPageUrl)
 
   const addressInputRef = useRef<HTMLInputElement | null>(null)
@@ -110,20 +104,6 @@ const MinimalToolbar: FC<Props> = ({
     },
     []
   )
-
-  const handleTogglePin = useCallback(() => {
-    const fallbackKey = isPinned ? 'miniApp.unpin_failed' : 'miniApp.pin_failed'
-    updateAppStatus(app.appId, isPinned ? 'enabled' : 'pinned').catch((err) => {
-      const e = toDataApiError(err)
-      if (isDataApiError(e)) {
-        logger.error('togglePin failed', { code: e.code, message: e.message })
-        toast.error(e.message || t(fallbackKey))
-      } else {
-        logger.error('togglePin failed', err as Error)
-        toast.error(t(fallbackKey))
-      }
-    })
-  }, [app.appId, isPinned, updateAppStatus, t])
 
   const handleToggleOpenExternal = useCallback(() => {
     void setOpenLinkExternal(!openLinkExternal)
@@ -310,23 +290,6 @@ const MinimalToolbar: FC<Props> = ({
                 className={toolbarButtonClassName()}
                 aria-label={t('miniApp.popup.openExternal')}>
                 <ExternalLink size={14} />
-              </Button>
-            </Tooltip>
-          )}
-
-          {canPinned && (
-            <Tooltip
-              content={isPinned ? t('miniApp.remove_from_launchpad') : t('miniApp.add_to_launchpad')}
-              placement="bottom">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={handleTogglePin}
-                className={toolbarButtonClassName({ active: isPinned })}
-                aria-label={isPinned ? t('miniApp.remove_from_launchpad') : t('miniApp.add_to_launchpad')}
-                aria-pressed={isPinned}>
-                <LayoutGrid size={14} />
               </Button>
             </Tooltip>
           )}

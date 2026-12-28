@@ -1,6 +1,6 @@
 # CSP B1.1 cleanup and upstream synchronization preflight
 
-Status: BLOCKED before implementation or integration. No product source was changed.
+Status: implementation and validation in progress; upstream integration has not yet begun. The following preflight records the earlier state.
 
 The official configured upstream is `https://github.com/CherryHQ/cherry-studio.git`. GitHub's latest stable release returned `v2.2.12`, published 2026-12-25, at commit `947ccd131c09475d56b60d5c42ef23fd3d114d59`. The tag was fetched. Against checkout `d04306c426`, the merge base is `32da9d9a09c5df78612f1244d061ad4ccafd0560`; `git rev-list --left-right --count HEAD...v2.2.12` reports 73 CSP-side and 1,329 upstream-side commits.
 
@@ -9,3 +9,13 @@ A read-only `git merge-tree --write-tree --name-only HEAD v2.2.12` preview repor
 The observed 2.2.8 update information appears in the update dialog, and `AppUpdaterService` supplies update-associated release notes. Separately, `RELEASE_HISTORY_URL` in that service points at `https://releases.cherry-ai.com/release-history.json`; `fetchReleaseHistory` is shared by standalone release history and `getUpgradeReleaseNotes`, so wholesale removal would affect the update dialog's upgrade history. `OfficialAnnouncementService` separately fetches `https://api.cherry-ai.com/api/announcements` and is registered in `src/main/core/application/serviceRegistry.ts`; its notification consumers must be traced before changing it. These are source findings, not a claim of completed removal.
 
 Next steps: resolve preservation of the two overlapping user modifications under the canonical policy; then complete and validate B1.1 before integrating upstream. Review all merge conflicts, especially automation, security, updater ownership, dependencies, licensing, telemetry, and legacy-route compatibility. No build, E2E, commit, push or merge was performed in this preflight. Existing VM and unrelated changes were left in place.
+
+## Owner-authorized execution in progress
+
+The existing workspace changes were preserved in signed checkpoint `97b0d1f`. Subsequent B1.1 source changes are work in progress; no upstream merge or new build has been made. The installed application was observed offering upstream 2.2.8, and `electron-builder.yml` configures `https://releases.cherry-ai.com` as the generic update provider. Installing an upstream package could replace CSP-specific removals. The owner subsequently selected CSP-only stable release checking, no in-app download or installation, and deferred production signing. The working tree implements that policy; release comparison remains unknown until a CSP stable build records its own stable version.
+
+The standalone Launchpad and Release Notes pages, Launchpad Mini App pin controls, and registered official announcement polling were removed in the working tree. Update-associated release information and historical notification records remain. Regression/E2E navigation updates, complete validation, the implementation commit and upstream conflict resolution remain outstanding.
+
+## Current check-only policy
+
+The check uses GitHub’s CSP releases API, rejects prereleases and redirects, and does not download or install binaries. `resources/csp-release.json` currently has no stable CSP version, so availability is reported as unknown. The legacy automatic bridge is disabled to protect users from upstream installations; older profiles requiring that bridge cannot automatically migrate and their existing data is preserved. Focused main-process and renderer tests and full type checks have passed; updated E2E, integration, build, VM acceptance, and upstream merge remain to be verified. No remote publication was performed.

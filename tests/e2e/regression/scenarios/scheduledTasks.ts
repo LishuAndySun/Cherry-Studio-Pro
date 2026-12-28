@@ -9,7 +9,7 @@ import { createUniqueModelId } from '@shared/data/types/model'
 import { getSensitiveConfigValues } from '../../../../scripts/e2e/regression/config'
 import { captureMaskedScreenshot } from '../../../../scripts/e2e/regression/screenshotEvidence'
 import { startMockChatServer } from '../../../helpers/http/mockChatServer'
-import { openLaunchpadApp } from '../helpers/navigation'
+import { openApp } from '../helpers/navigation'
 import type { RegressionApp } from '../RegressionApp'
 
 export async function scheduledTasks(app: RegressionApp, page: Page, testInfo: TestInfo): Promise<void> {
@@ -80,7 +80,7 @@ export async function scheduledTasks(app: RegressionApp, page: Page, testInfo: T
     expect(created.ok).toBe(true)
     agentId = AgentEntitySchema.parse(created.data).id
     await page.reload()
-    await openLaunchpadApp(page, 'Scheduled Tasks')
+    await openApp(page, 'Scheduled Tasks')
     const showSidebar = page.getByRole('button', { name: 'Show Sidebar', exact: true })
     const addTask = page.getByRole('button', { name: 'Add scheduled task', exact: true })
     await expect(addTask.or(showSidebar)).toBeVisible()

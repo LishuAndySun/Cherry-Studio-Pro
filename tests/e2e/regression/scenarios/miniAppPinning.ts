@@ -8,7 +8,7 @@ import { MiniAppSchema } from '@shared/data/types/miniApp'
 
 import { getSensitiveConfigValues } from '../../../../scripts/e2e/regression/config'
 import { captureMaskedScreenshot } from '../../../../scripts/e2e/regression/screenshotEvidence'
-import { openLaunchpad, openLaunchpadApp, selectSidebarApp } from '../helpers/navigation'
+import { openNewChat, openApp, selectSidebarApp } from '../helpers/navigation'
 import type { RegressionApp } from '../RegressionApp'
 
 export async function miniAppPinning(app: RegressionApp, initialPage: Page, testInfo: TestInfo): Promise<void> {
@@ -62,7 +62,7 @@ export async function miniAppPinning(app: RegressionApp, initialPage: Page, test
   const assertPinnedMenu = async () => {
     await gridEntry().click({ button: 'right' })
     await expect(menuItem('Remove from Sidebar')).toBeVisible()
-    await expect(menuItem('Remove from Launchpad')).toBeVisible()
+    await expect(menuItem('Remove from Launchpad')).toHaveCount(0)
     await expect(menuItem('Add to Sidebar')).toHaveCount(0)
     await expect(menuItem('Add to Launchpad')).toHaveCount(0)
     await page.keyboard.press('Escape')
@@ -79,10 +79,10 @@ export async function miniAppPinning(app: RegressionApp, initialPage: Page, test
     expect(created.status).toBe(201)
     expect(MiniAppSchema.parse(created.data).status).toBe('enabled')
     await page.reload()
-    await openLaunchpad(page)
+    await openNewChat(page)
     await expect(gridEntry()).toHaveCount(0)
     await expect(sidebarEntry()).toHaveCount(0)
-    await openLaunchpadApp(page, 'MiniApp')
+    await openApp(page, 'MiniApp')
     await expect(gridEntry()).toBeVisible()
 
     await gridEntry().click({ button: 'right' })
@@ -93,52 +93,28 @@ export async function miniAppPinning(app: RegressionApp, initialPage: Page, test
     await assertOpened()
     await screenshot('MP-103 sidebar entry opens mini app')
 
-    await openLaunchpadApp(page, 'MiniApp')
-    await gridEntry().click({ button: 'right' })
-    await menuItem('Add to Launchpad').click()
-    await openLaunchpad(page)
-    await expect(gridEntry()).toBeVisible()
-    // Reopening the menu must offer removal instead of allowing duplicate additions.
+    await openApp(page, 'MiniApp')
     await assertPinnedMenu()
-    await assertPinnedMenu()
-    await screenshot('MP-103 unique entries pinned in both locations')
-    await gridEntry().click()
-    await assertOpened()
-    expect((await readApp()).status).toBe('pinned')
-
+    expect((await readApp()).status).toBe('enabled')
     page = await app.restart()
-    await openLaunchpad(page)
+    await openApp(page, 'MiniApp')
     await expect(sidebarEntry()).toBeVisible()
-    await expect(gridEntry()).toBeVisible()
     await assertPinnedMenu()
     await sidebarEntry().click()
     await assertOpened()
-    await openLaunchpad(page)
-    await gridEntry().click()
-    await assertOpened()
-    await screenshot('MP-103 both pins survive application restart')
+    await screenshot('MP-103 sidebar favorite survives restart')
 
     await sidebarEntry().click({ button: 'right' })
     await menuItem('Remove from Sidebar').click()
     await expect(sidebarEntry()).toHaveCount(0)
-    await openLaunchpad(page)
-    await expect(gridEntry()).toHaveCount(1)
-    await gridEntry().click({ button: 'right' })
-    await menuItem('Remove from Launchpad').click()
-    await expect(gridEntry()).toHaveCount(0)
-    expect((await readApp()).status).toBe('enabled')
-    await screenshot('MP-103 removed from sidebar and launchpad')
-
     page = await app.restart()
-    await openLaunchpad(page)
+    await openApp(page, 'MiniApp')
     await expect(sidebarEntry()).toHaveCount(0)
-    await expect(gridEntry()).toHaveCount(0)
+    await expect(gridEntry()).toBeVisible()
     expect(await readApp()).toMatchObject({ appId, name, url, status: 'enabled' })
-    await openLaunchpadApp(page, 'MiniApp')
-    await expect(gridEntry()).toHaveCount(1)
     await gridEntry().click()
     await assertOpened()
-    await screenshot('MP-103 unpinned app remains available after restart')
+    await screenshot('MP-103 unpinned mini app remains available')
   } finally {
     await page.evaluate(
       async ({ appId, original }) => {

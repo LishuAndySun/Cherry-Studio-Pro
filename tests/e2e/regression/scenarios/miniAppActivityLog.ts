@@ -9,7 +9,7 @@ import type { MiniAppActivityListing } from '@shared/types/miniAppActivity'
 
 import { getSensitiveConfigValues } from '../../../../scripts/e2e/regression/config'
 import { captureMaskedScreenshot } from '../../../../scripts/e2e/regression/screenshotEvidence'
-import { openLaunchpadApp } from '../helpers/navigation'
+import { openApp } from '../helpers/navigation'
 import type { RegressionApp } from '../RegressionApp'
 
 export async function miniAppActivityLog(app: RegressionApp, page: Page, testInfo: TestInfo): Promise<void> {
@@ -53,7 +53,7 @@ export async function miniAppActivityLog(app: RegressionApp, page: Page, testInf
   const tile = page.getByRole('main').getByRole('button', { name, exact: true })
   const detail = page.getByRole('dialog', { name, exact: true })
   const openDetail = async () => {
-    await openLaunchpadApp(page, 'MiniApp')
+    await openApp(page, 'MiniApp')
     await tile.click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'View details', exact: true }).click()
     await expect(detail).toBeVisible()

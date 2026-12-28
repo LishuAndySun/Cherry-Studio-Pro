@@ -49,7 +49,6 @@ import { appHandlers } from '../app'
 
 const appUpdaterService = {
   checkForUpdates: vi.fn(),
-  getReleaseHistory: vi.fn(),
   quitAndInstall: vi.fn()
 }
 const preferenceService = {

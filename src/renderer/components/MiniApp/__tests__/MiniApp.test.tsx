@@ -102,15 +102,7 @@ import MiniApp from '../MiniApp'
 
 type TestMiniAppProps = Omit<
   ComponentProps<typeof MiniApp>,
-  | 'onOpen'
-  | 'onUpdateStatus'
-  | 'onHide'
-  | 'onRemoveCustom'
-  | 'onToggleSidebarFavorite'
-  | 'isPinned'
-  | 'isSidebarFavorite'
-  | 'isOpened'
-  | 'isActive'
+  'onOpen' | 'onHide' | 'onRemoveCustom' | 'onToggleSidebarFavorite' | 'isSidebarFavorite' | 'isOpened' | 'isActive'
 >
 
 const TestMiniApp = (props: TestMiniAppProps) => {
@@ -124,11 +116,9 @@ const TestMiniApp = (props: TestMiniAppProps) => {
           icon
         })
       }
-      onUpdateStatus={mocks.updateAppStatus}
       onHide={mocks.hideMiniApp}
       onRemoveCustom={mocks.removeCustomMiniApp}
       onToggleSidebarFavorite={mocks.toggleMiniApp}
-      isPinned={mocks.pinned.some((item) => item.appId === app.appId)}
       isSidebarFavorite={mocks.sidebarFavoriteIds.includes(app.appId)}
       isOpened={mocks.openedKeepAliveMiniApps.some((item) => item.appId === app.appId)}
       isActive={false}
@@ -146,6 +136,18 @@ afterEach(() => {
 })
 
 describe('MiniApp launchpad pin menu', () => {
+  it('does not offer obsolete Launchpad pin actions', () => {
+    render(<TestMiniApp app={calculatorApp} variant="launchpad" />)
+    expect(screen.queryByRole('button', { name: 'miniApp.add_to_launchpad' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'miniApp.remove_from_launchpad' })).not.toBeInTheDocument()
+  })
+
+  it('allows a previously pinned mini app to be hidden', () => {
+    render(<TestMiniApp app={calculatorApp} variant="launchpad" />)
+    fireEvent.click(screen.getByRole('button', { name: 'miniApp.sidebar.hide.title' }))
+    expect(mocks.hideMiniApp).toHaveBeenCalledWith('calculator')
+  })
+
   it.each(['Enter', ' '])('opens the mini app tab with the %j key', (key) => {
     render(<TestMiniApp app={calculatorApp} variant="launchpad" />)
     fireEvent.keyDown(screen.getByRole('button', { name: 'Calculator' }), { key })
@@ -154,15 +156,6 @@ describe('MiniApp launchpad pin menu', () => {
       title: 'Calculator',
       icon: 'calculator-logo'
     })
-  })
-
-  it('adds an enabled mini app to launchpad by pinning status', () => {
-    const enabledApp = { ...calculatorApp, status: 'enabled' as const }
-
-    render(<TestMiniApp app={enabledApp} variant="launchpad" />)
-    fireEvent.click(screen.getByRole('button', { name: 'miniApp.add_to_launchpad' }))
-
-    expect(mocks.updateAppStatus).toHaveBeenCalledWith('calculator', 'pinned')
   })
 
   it('adds a mini app to sidebar favorites', () => {
@@ -182,15 +175,6 @@ describe('MiniApp launchpad pin menu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'miniApp.remove_from_sidebar' }))
 
     expect(mocks.toggleMiniApp).toHaveBeenCalledWith('calculator')
-  })
-
-  it('removes a pinned mini app from launchpad by restoring enabled status', () => {
-    mocks.pinned = [calculatorApp]
-
-    render(<TestMiniApp app={calculatorApp} variant="launchpad" />)
-    fireEvent.click(screen.getByRole('button', { name: 'miniApp.remove_from_launchpad' }))
-
-    expect(mocks.updateAppStatus).toHaveBeenCalledWith('calculator', 'enabled')
   })
 })
 

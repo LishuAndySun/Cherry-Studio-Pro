@@ -42,13 +42,11 @@ const MiniAppsPage: FC = () => {
   const {
     allApps,
     miniApps,
-    pinned,
     openedKeepAliveMiniApps,
     currentMiniAppId,
     miniAppShow,
     isLoading,
     error,
-    updateAppStatus,
     hideMiniApp,
     removeCustomMiniApp
   } = useMiniApps()
@@ -58,7 +56,6 @@ const MiniAppsPage: FC = () => {
   openTabRef.current = openTab
   const miniAppsRef = useRef(miniApps)
   miniAppsRef.current = miniApps
-  const pinnedIds = useMemo(() => new Set(pinned.map((app) => app.appId)), [pinned])
   const openedIds = useMemo(() => new Set(openedKeepAliveMiniApps.map((app) => app.appId)), [openedKeepAliveMiniApps])
   const sidebarFavoriteIds = useMemo(
     () =>
@@ -233,11 +230,9 @@ const MiniAppsPage: FC = () => {
                         variant="launchpad"
                         onOpen={openMiniApp}
                         onEditCustom={editCustomApp}
-                        onUpdateStatus={updateAppStatus}
                         onHide={hideMiniApp}
                         onRemoveCustom={removeCustomMiniApp}
                         onToggleSidebarFavorite={toggleMiniApp}
-                        isPinned={pinnedIds.has(app.appId)}
                         isSidebarFavorite={sidebarFavoriteIds.has(app.appId)}
                         isOpened={openedIds.has(app.appId)}
                         isActive={miniAppShow && currentMiniAppId === app.appId}

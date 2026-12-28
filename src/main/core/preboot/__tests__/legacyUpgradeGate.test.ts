@@ -43,39 +43,15 @@ describe('legacy upgrade gate', () => {
     expect(application.quit).not.toHaveBeenCalled()
   })
 
-  it('offers fixed installers and prerequisites before quitting without bootstrap', async () => {
+  it('blocks automatic migration while preserving the existing profile', async () => {
     expect(await runLegacyUpgradeGate()).toBe('handled')
-    const [screen, downloads] = vi.mocked(showLegacyUpgradeWindow).mock.calls[0]
-    expect(screen.detail).toContain('2.2.2')
-    expect(screen.detail).not.toContain('/legacy/profile')
-    expect(screen.prerequisite).toContain('v1.9.13')
-    expect(screen.downloadPrerequisite).toContain('v1.9.13')
-    expect(screen.installation?.detail).toContain('2.2.2')
-    expect(downloads.bridge).toContain('/releases/download/v2.2.2/Cherry-Studio-2.2.2-')
-    expect(downloads.prerequisite).toContain('/releases/download/v1.9.13/Cherry-Studio-1.9.13-')
+    expect(dialog.showErrorBox).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.stringContaining('Existing data has not been changed')
+    )
+    expect(showLegacyUpgradeWindow).not.toHaveBeenCalled()
+    expect(bootConfigService.set).not.toHaveBeenCalled()
     expect(application.quit).toHaveBeenCalledOnce()
-  })
-
-  it('offers both portable EXEs when a legacy portable profile has no version log', async () => {
-    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
-    const arch = vi.spyOn(process, 'arch', 'get').mockReturnValue('x64')
-    vi.stubEnv('PORTABLE_EXECUTABLE_DIR', 'C:\\Cherry Studio')
-    try {
-      await runLegacyUpgradeGate()
-
-      const [screen, downloads] = vi.mocked(showLegacyUpgradeWindow).mock.calls[0]
-      expect(screen.prerequisite).toContain('same folder')
-      expect(screen.prerequisite).not.toContain('Check for Updates')
-      expect(screen.downloadPrerequisite).toBe('Download v1.9.13 Portable')
-      expect(screen.download).toBe('Download v2.2.2 Portable')
-      expect(screen.showBridgeDownload).toBe(true)
-      expect(downloads.prerequisite).toContain('/v1.9.13/Cherry-Studio-1.9.13-x64-portable.exe')
-      expect(downloads.bridge).toContain('/v2.2.2/Cherry-Studio-2.2.2-win-x64-portable.exe')
-    } finally {
-      vi.unstubAllEnvs()
-      platform.mockRestore()
-      arch.mockRestore()
-    }
   })
 
   it('persists a recovered v2 location and restarts without showing migration UI', async () => {
@@ -115,13 +91,6 @@ describe('legacy upgrade gate', () => {
       expect.stringContaining('Data directory unavailable')
     )
     expect(showLegacyUpgradeWindow).not.toHaveBeenCalled()
-    expect(application.quit).toHaveBeenCalledOnce()
-  })
-
-  it('reports download launch failure and still prevents bootstrap', async () => {
-    vi.mocked(showLegacyUpgradeWindow).mockRejectedValueOnce(new Error('Browser unavailable'))
-    expect(await runLegacyUpgradeGate()).toBe('handled')
-    expect(dialog.showErrorBox).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('Browser unavailable'))
     expect(application.quit).toHaveBeenCalledOnce()
   })
 })

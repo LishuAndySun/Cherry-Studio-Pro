@@ -201,12 +201,11 @@ async function openSecondTab(page: Page, testInfo: TestInfo) {
     await topicRow(page, BETA).click({ button: 'right', timeout: 5000 })
     await page.getByRole('menuitem', { name: en['common.open_in_new_tab'], exact: true }).click({ timeout: 5000 })
   } catch (error) {
-    route = 'Launchpad → Chat → Beta'
+    route = 'New Chat tab → Beta'
     testInfo.annotations.push({ type: 'second-tab-fallback', description: String(error) })
     await page.keyboard.press('Escape')
     await strip(page).locator('[data-launchpad-button]').click()
-    await expect(page.getByRole('heading', { name: en['launchpad.apps'], exact: true })).toBeVisible()
-    await page.getByRole('button', { name: en['title.chat'], exact: true }).and(page.locator('button')).last().click()
+    await expect(page.locator('[data-ui~="chat.view"]:visible').first()).toBeVisible()
     await revealTopics(page)
     await topicRow(page, BETA).click()
   }

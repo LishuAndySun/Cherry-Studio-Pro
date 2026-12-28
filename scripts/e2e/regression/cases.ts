@@ -721,7 +721,7 @@ export const REGRESSION_CASES = [
   },
   {
     id: 'MP-130',
-    title: 'Pin and open launchpad items',
+    title: 'Legacy routes and Chat fallback',
     tasks: ['system-integration'],
     phase: 'system',
     capabilities: []

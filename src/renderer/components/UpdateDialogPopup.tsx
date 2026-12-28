@@ -1,5 +1,5 @@
 import type { UpdateInfo } from 'builder-util-runtime'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -14,9 +14,7 @@ import {
 } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
 import { useAppUpdateState } from '@renderer/hooks/useAppUpdateState'
-import { ipcApi } from '@renderer/ipc'
 import { createPopup, type PopupInjectedProps } from '@renderer/services/popup'
-import { toast } from '@renderer/services/toast'
 
 import { UpgradeReleaseNotes } from './UpgradeReleaseNotes'
 
@@ -30,27 +28,12 @@ type Props = ShowParams & PopupInjectedProps<Record<string, never>>
 
 const PopupContainer: React.FC<Props> = ({ releaseInfo, open, resolve }) => {
   const { t } = useTranslation()
-  const [isInstalling, setIsInstalling] = useState(false)
   const { updateAppUpdateState } = useAppUpdateState()
   useEffect(() => {
     if (releaseInfo) {
       logger.info('Update dialog opened', { version: releaseInfo.version })
     }
   }, [releaseInfo])
-
-  const handleInstall = async () => {
-    setIsInstalling(true)
-    try {
-      // [v2] Removed: Redux persistor flush is no longer needed after v2 data refactoring
-      // await handleSaveData()
-      await ipcApi.request('app.updater.quit_and_install')
-      resolve({})
-    } catch (error) {
-      logger.error('Failed to save data before update', error as Error)
-      setIsInstalling(false)
-      toast.error(t('update.saveDataError'))
-    }
-  }
 
   const onCancel = () => {
     updateAppUpdateState({ manualCheck: false })
@@ -74,7 +57,7 @@ const PopupContainer: React.FC<Props> = ({ releaseInfo, open, resolve }) => {
         <DialogHeader className="pr-8">
           <DialogTitle>{t('update.title')}</DialogTitle>
           <p className="text-sm text-muted-foreground">
-            {t('update.message').replace('{{version}}', releaseInfo?.version || '')}
+            {t('settings.about.updateAvailable', { version: releaseInfo?.version || '' })}
           </p>
         </DialogHeader>
         <Divider className="my-0" />
@@ -86,11 +69,8 @@ const PopupContainer: React.FC<Props> = ({ releaseInfo, open, resolve }) => {
         </ScrollArea>
         <Divider className="my-0" />
         <DialogFooter>
-          <Button variant="outline" onClick={onIgnore} disabled={isInstalling}>
+          <Button variant="outline" onClick={onIgnore}>
             {t('update.later')}
-          </Button>
-          <Button onClick={handleInstall} loading={isInstalling}>
-            {t('update.install')}
           </Button>
         </DialogFooter>
       </DialogContent>

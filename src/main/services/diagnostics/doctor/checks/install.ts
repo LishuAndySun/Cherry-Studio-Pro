@@ -83,7 +83,7 @@ export const installUpdateAvailable = defineDoctorCheck({
   async run() {
     const update = await application.get('AppUpdaterService').queryUpdateAvailability()
     if (update.status === 'current') return { status: 'pass' }
-    if (update.status === 'unsupported')
+    if (update.status === 'unknown')
       return {
         status: 'warn',
         attribution: 'user-fixable',

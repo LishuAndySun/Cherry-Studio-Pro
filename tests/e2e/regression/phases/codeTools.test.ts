@@ -18,17 +18,13 @@ import { createRedactor } from '../../../../scripts/e2e/regression/redaction'
 import { chooseNativeFile } from '../../../../scripts/e2e/regression/systemAutomation'
 import { expect, test } from '../fixture'
 import { CUSTOM_CHAT_PROVIDER, ensureCustomChatProvider } from '../helpers/models'
-import { openLaunchpad } from '../helpers/navigation'
 import { closeSettings } from '../helpers/settings'
 import type { RegressionApp } from '../RegressionApp'
 
 async function openCodeTool(page: Page, name: string): Promise<void> {
-  await openLaunchpad(page)
-  await page
-    .locator('[data-ui~="app.content"]:visible')
-    .getByRole('button', { name: /^(Agent services|Code|Code Mate)$/ })
-    .last()
-    .click()
+  await page.evaluate(() =>
+    window.api.ipcApi.request('navigation.open_route_in_main', { path: '/settings/local-agents' })
+  )
   await page
     .locator('[data-ui~="code.navigation"]:visible')
     .getByRole('button', { name: new RegExp(`^${name}(?:\\s|$)`) })

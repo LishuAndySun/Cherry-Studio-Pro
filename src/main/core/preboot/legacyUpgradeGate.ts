@@ -3,20 +3,11 @@ import path from 'node:path'
 import { app, dialog } from 'electron'
 
 import { application } from '@application'
-import { getLegacyBridgeEligibility, getLegacyLinuxPackageType } from '@data/migration/legacyBridgeInstaller'
-import { LEGACY_PREREQUISITE_VERSION, LEGACY_UPGRADE_VERSION } from '@data/migration/legacyBridgeTarget'
-import {
-  findLegacyUpgradeProfile,
-  getLegacyUpgradeDownloadUrl,
-  LEGACY_IN_APP_UPGRADE_VERSION,
-  restoreInterruptedPortableTraySetting
-} from '@data/migration/legacyUpgrade'
-import { showLegacyUpgradeWindow } from '@data/migration/legacyUpgradeWindow'
+import { findLegacyUpgradeProfile, restoreInterruptedPortableTraySetting } from '@data/migration/legacyUpgrade'
 import { loggerService } from '@logger'
 import { isPortable } from '@main/core/platform'
 import { bootConfigService } from '@main/data/bootConfig'
 import { resolveSystemLanguage, t } from '@main/i18n'
-import { getPackageEdition } from '@main/utils/appEdition'
 
 import { getNormalizedExecutablePath } from './userDataLocation'
 
@@ -50,72 +41,16 @@ export async function runLegacyUpgradeGate(): Promise<'handled' | 'skipped'> {
     }
     await app.whenReady()
     const language = resolveSystemLanguage(app.getLocale())
-    const platform = {
-      platform: process.platform,
-      arch: process.arch,
-      translated: app.runningUnderARM64Translation,
-      portable: isPortable,
-      edition: getPackageEdition(),
-      linuxPackageType: getLegacyLinuxPackageType()
-    }
-    const eligibility = getLegacyBridgeEligibility(profile.path)
-    const prerequisiteTarget =
-      eligibility.target?.version === LEGACY_PREREQUISITE_VERSION ? eligibility.target : undefined
-    const prerequisiteVersion = prerequisiteTarget?.version ?? LEGACY_IN_APP_UPGRADE_VERSION
-    const manualPortable = platform.portable && !prerequisiteTarget
-    const downloadLabel = (version: string) =>
-      manualPortable
-        ? t('dialog.legacy_upgrade.download_portable', { version }, language)
-        : t('dialog.legacy_upgrade.download', { version }, language)
-    await showLegacyUpgradeWindow(
-      {
-        title: t('dialog.legacy_upgrade.title', undefined, language),
-        olderVersions: t('dialog.legacy_upgrade.older_versions', undefined, language),
-        detail: t('dialog.legacy_upgrade.detail', { version: LEGACY_UPGRADE_VERSION }, language),
-        prerequisite: prerequisiteTarget
-          ? t(
-              'dialog.legacy_upgrade.install_prerequisite_detail',
-              { prerequisite: LEGACY_PREREQUISITE_VERSION, version: LEGACY_UPGRADE_VERSION },
-              language
-            )
-          : manualPortable
-            ? t(
-                'dialog.legacy_upgrade.prerequisite_portable',
-                { prerequisite: prerequisiteVersion, version: LEGACY_UPGRADE_VERSION },
-                language
-              )
-            : t('dialog.legacy_upgrade.prerequisite', { version: prerequisiteVersion }, language),
-        download: downloadLabel(LEGACY_UPGRADE_VERSION),
-        downloadPrerequisite: downloadLabel(prerequisiteVersion),
-        showBridgeDownload: manualPortable && eligibility.prerequisite,
-        quit: t('dialog.legacy_upgrade.quit', undefined, language),
-        installation: {
-          enabled: !!eligibility.target,
-          prerequisite: eligibility.prerequisite,
-          action: prerequisiteTarget
-            ? t('dialog.legacy_upgrade.install_prerequisite', { version: LEGACY_PREREQUISITE_VERSION }, language)
-            : t('dialog.legacy_upgrade.install', undefined, language),
-          detail: t('dialog.legacy_upgrade.install_detail', { version: LEGACY_UPGRADE_VERSION }, language),
-          cancel: t('dialog.legacy_upgrade.cancel', undefined, language),
-          retry: t('dialog.legacy_upgrade.retry', undefined, language),
-          preparing: t('dialog.legacy_upgrade.preparing', undefined, language),
-          downloading: t('dialog.legacy_upgrade.downloading', undefined, language),
-          installing: t(
-            'dialog.legacy_upgrade.installing',
-            { version: eligibility.target?.version ?? LEGACY_UPGRADE_VERSION },
-            language
-          ),
-          failed: t('dialog.legacy_upgrade.failed', undefined, language)
-        }
-      },
-      {
-        bridge: getLegacyUpgradeDownloadUrl(platform),
-        prerequisite:
-          prerequisiteTarget?.url ?? getLegacyUpgradeDownloadUrl({ ...platform, version: prerequisiteVersion })
-      },
-      eligibility.target,
-      profile.path
+    dialog.showErrorBox(
+      t('dialog.legacy_upgrade.title', undefined, language),
+      t(
+        'dialog.legacy_upgrade.error',
+        { error: 'Automatic legacy upgrade is unavailable in CSP. Existing data has not been changed.' },
+        language
+      )
     )
+    application.quit()
+    return 'handled'
   } catch (error) {
     logger.error('Cannot complete legacy upgrade check', error as Error)
     await app.whenReady()

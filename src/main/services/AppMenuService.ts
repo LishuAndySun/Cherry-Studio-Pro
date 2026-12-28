@@ -216,16 +216,6 @@ export class AppMenuService extends BaseService {
                 .openWebsite('https://github.com/CherryHQ/cherry-studio/issues/new/choose')
                 .catch((error) => logger.warn('Failed to open website', { error }))
             }
-          },
-          {
-            type: 'custom',
-            label: t('appMenu.releases'),
-            click: () => {
-              void application
-                .get('MainWindowService')
-                .openWebsite('https://github.com/CherryHQ/cherry-studio/releases')
-                .catch((error) => logger.warn('Failed to open website', { error }))
-            }
           }
         ]
       }

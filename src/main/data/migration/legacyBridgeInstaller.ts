@@ -196,6 +196,7 @@ export class LegacyBridgeInstaller {
   }
 
   start() {
+    if (!legacyBridgeInstallationAllowed()) throw new Error('Automatic installation is disabled by CSP policy')
     if (this.task || this.handoff || this.disposed) return
     this.token = new CancellationToken()
     this.update({ phase: 'preparing' })
@@ -301,4 +302,8 @@ export class LegacyBridgeInstaller {
     await this.cancel()
     this.release()
   }
+}
+
+function legacyBridgeInstallationAllowed(): boolean {
+  return false
 }

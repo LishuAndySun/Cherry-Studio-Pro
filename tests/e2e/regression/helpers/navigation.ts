@@ -87,16 +87,23 @@ export async function dismissOnboarding(page: Page): Promise<void> {
   })
 }
 
-export async function openLaunchpad(page: Page): Promise<void> {
+export async function openNewChat(page: Page): Promise<void> {
   await dismissOnboarding(page)
-  if (await page.getByRole('heading', { name: 'Apps', exact: true }).isVisible()) return
-  await page.getByRole('button', { name: 'Launchpad', exact: true }).last().click()
-  await expect(page.getByRole('heading', { name: 'Apps', exact: true })).toBeVisible()
+  await page.locator('[data-launchpad-button]').click()
+  await expect(page.locator('[data-ui~="chat.view"]:visible').first()).toBeVisible()
 }
 
-export async function openLaunchpadApp(page: Page, name: string): Promise<void> {
-  await openLaunchpad(page)
-  await page.getByRole('button', { name, exact: true }).last().click()
+export async function openApp(page: Page, name: string): Promise<void> {
+  const routes: Record<string, string> = {
+    MiniApp: '/app/mini-app',
+    Notes: '/app/notes',
+    Marketplace: '/app/marketplace',
+    'Scheduled Tasks': '/app/scheduled-tasks'
+  }
+  const route = routes[name]
+  if (!route) throw new Error(`No route defined for ${name}`)
+  await dismissOnboarding(page)
+  await page.evaluate((path) => window.api.ipcApi.request('navigation.open_route_in_main', { path }), route)
 }
 
 async function openAccountMenu(page: Page): Promise<Locator> {
@@ -158,8 +165,15 @@ export async function selectSidebarApp(page: Page, name: string): Promise<void> 
     if (await sidebarButton.isVisible().catch(() => false)) {
       await sidebarButton.click({ noWaitAfter: true })
     } else {
-      await openLaunchpad(page)
-      await page.getByRole('button', { name, exact: true }).last().click({ noWaitAfter: true })
+      const paths: Record<string, string> = {
+        Chat: '/app/chat',
+        'Knowledge Base': '/app/knowledge',
+        Translation: '/app/translate',
+        Files: '/app/files',
+        Work: '/app/agents'
+      }
+      if (!paths[name]) throw new Error(`Sidebar app is not available: ${name}`)
+      await page.evaluate((path) => window.api.ipcApi.request('navigation.open_route_in_main', { path }), paths[name])
     }
   }
   if (targetView) await expect(page.locator(targetView).first()).toBeVisible({ timeout: 30_000 })

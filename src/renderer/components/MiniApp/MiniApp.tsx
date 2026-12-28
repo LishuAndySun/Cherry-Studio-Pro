@@ -17,7 +17,7 @@ import { useMiniAppUpdate } from '@renderer/hooks/useMiniAppUpdate'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { ErrorCode, isDataApiError, toDataApiError } from '@shared/data/api/errors'
-import type { MiniApp, MiniAppStatus } from '@shared/data/types/miniApp'
+import type { MiniApp } from '@shared/data/types/miniApp'
 
 import MiniAppDetailPanel from './MiniAppDetailPanel'
 
@@ -26,11 +26,9 @@ interface Props {
   onClick?: () => void
   onOpen: (appId: string, displayName: string, icon?: string) => void
   onEditCustom?: (appId: string) => void
-  onUpdateStatus: (appId: string, status: MiniAppStatus) => Promise<unknown>
   onHide: (appId: string) => Promise<unknown>
   onRemoveCustom: (appId: string) => Promise<unknown>
   onToggleSidebarFavorite: (appId: string) => void
-  isPinned: boolean
   isSidebarFavorite: boolean
   isOpened: boolean
   isActive: boolean
@@ -48,11 +46,9 @@ const MiniApp: FC<Props> = ({
   onClick,
   onOpen,
   onEditCustom,
-  onUpdateStatus,
   onHide,
   onRemoveCustom,
   onToggleSidebarFavorite,
-  isPinned,
   isSidebarFavorite,
   isOpened,
   isActive,
@@ -136,13 +132,6 @@ const MiniApp: FC<Props> = ({
     }
   }
 
-  const togglePinLabel = isPinned ? t('miniApp.remove_from_launchpad') : t('miniApp.add_to_launchpad')
-
-  const handleTogglePin = () => {
-    const nextStatus = isPinned ? 'enabled' : 'pinned'
-    onUpdateStatus(app.appId, nextStatus).catch(reportFailure(isPinned ? 'miniApp.unpin_failed' : 'miniApp.pin_failed'))
-  }
-
   const handleToggleSidebarFavorite = () => {
     onToggleSidebarFavorite(app.appId)
   }
@@ -192,18 +181,13 @@ const MiniApp: FC<Props> = ({
   )
 
   const contextMenuItems: CommandContextMenuExtraItem[] = [
-    { type: 'item', id: 'mini-app.toggle-pin', label: togglePinLabel, onSelect: handleTogglePin },
     {
       type: 'item',
       id: 'mini-app.toggle-sidebar-favorite',
       label: t(isSidebarFavorite ? 'miniApp.remove_from_sidebar' : 'miniApp.add_to_sidebar'),
       onSelect: handleToggleSidebarFavorite
     },
-    ...(!isPinned
-      ? ([
-          { type: 'item', id: 'mini-app.hide', label: t('miniApp.sidebar.hide.title'), onSelect: handleHide }
-        ] satisfies CommandContextMenuExtraItem[])
-      : []),
+    { type: 'item', id: 'mini-app.hide', label: t('miniApp.sidebar.hide.title'), onSelect: handleHide },
     ...(updating
       ? ([
           {
@@ -407,11 +391,9 @@ const arePropsEqual = (previous: Props, next: Props) =>
   previous.onClick === next.onClick &&
   previous.onOpen === next.onOpen &&
   previous.onEditCustom === next.onEditCustom &&
-  previous.onUpdateStatus === next.onUpdateStatus &&
   previous.onHide === next.onHide &&
   previous.onRemoveCustom === next.onRemoveCustom &&
   previous.onToggleSidebarFavorite === next.onToggleSidebarFavorite &&
-  previous.isPinned === next.isPinned &&
   previous.isSidebarFavorite === next.isSidebarFavorite &&
   previous.isOpened === next.isOpened &&
   previous.isActive === next.isActive &&

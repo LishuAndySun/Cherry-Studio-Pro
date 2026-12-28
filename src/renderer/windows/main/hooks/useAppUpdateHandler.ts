@@ -12,13 +12,14 @@ const logger = loggerService.withContext('useAppUpdateHandler')
 
 // Canonical manual download offered when the managed feed withholds the
 // install's version. Mirrors the Releases link on the About settings page.
-const GITHUB_RELEASES_URL = 'https://github.com/CherryHQ/cherry-studio/releases'
+const GITHUB_RELEASES_URL = 'https://github.com/LishuAndySun/Cherry-Studio-Pro/releases'
 
 /** Map updater failures to i18n keys. Never surface the raw HTTP body. */
 export function getManualUpdateErrorMessageKey(
   error: { message?: string } | null | undefined
 ): NonNullable<CacheAppUpdateState['lastErrorKey']> {
   const message = error?.message ?? ''
+  if (message === 'CSP release availability unknown') return 'settings.about.updateStatusUnknown'
   if (isUnpublishedReleaseError(message)) {
     return 'settings.about.updateNotPublished'
   }
@@ -79,38 +80,15 @@ export function useAppUpdateHandler() {
   useIpcOn('app.updater.available', (releaseInfo) => {
     updateAppUpdateState({
       checking: false,
-      downloading: true,
+      downloading: false,
       info: releaseInfo,
       available: true,
       lastErrorKey: null
     })
-  })
-
-  useIpcOn('app.updater.download_progress', (progress) => {
-    updateAppUpdateState({
-      downloading: progress.percent < 100,
-      downloadProgress: progress.percent
-    })
-  })
-
-  useIpcOn('app.updater.downloaded', (releaseInfo) => {
-    updateAppUpdateState({
-      downloading: false,
-      info: releaseInfo,
-      downloaded: true,
-      lastErrorKey: null
-    })
-    // Auto show update dialog when download completes (only if user manually triggered the check).
-    // Dynamic import (S6c): the dialog drags the streamdown/remark markdown stack
-    // (~0.84 MB) along — imperative, rarely shown, so it must not sit in main's first paint.
     if (manualCheckRef.current) {
       import('@renderer/components/UpdateDialogPopup')
         .then(({ default: UpdateDialogPopup }) => UpdateDialogPopup.show({ releaseInfo }))
-        .catch((error) => {
-          // Update state stays `downloaded` — AboutSettings' static entry
-          // still lets the user open the dialog and install.
-          logger.error('Failed to load UpdateDialogPopup chunk:', error as Error)
-        })
+        .catch((error) => logger.error('Failed to show CSP release information', error as Error))
     }
   })
 

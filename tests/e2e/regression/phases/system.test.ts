@@ -14,7 +14,7 @@ import { getSensitiveConfigValues } from '../../../../scripts/e2e/regression/con
 import { isPathInside } from '../../../../scripts/e2e/regression/paths'
 import { captureMaskedScreenshot } from '../../../../scripts/e2e/regression/screenshotEvidence'
 import { expect, test } from '../fixture'
-import { openLaunchpad, selectSidebarApp } from '../helpers/navigation'
+import { openNewChat, selectSidebarApp } from '../helpers/navigation'
 import { openSettingsSection } from '../helpers/settings'
 import { launchpadPinning } from '../scenarios/launchpadPinning'
 
@@ -56,8 +56,7 @@ test(...caseDefinition('MP-131'), async ({ app, mainWindow: page }, testInfo) =>
       await expect(strip.locator(`[data-tab-id="${id}"]`)).toHaveCount(0)
     }
     await menu(tabs.first(), 'Close Tab')
-    await expect(tab('Launchpad')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Apps', exact: true })).toBeVisible()
+    await expect(chat).toBeVisible()
 
     await selectSidebarApp(page, 'Chat')
     await expect(chat).toBeVisible()
@@ -66,7 +65,7 @@ test(...caseDefinition('MP-131'), async ({ app, mainWindow: page }, testInfo) =>
     expect(chatId).toBeTruthy()
     const pinned = strip.locator(`[data-tab-id="${chatId}"]`)
     await expect(tabs).toHaveCount(1)
-    await openLaunchpad(page)
+    await openNewChat(page)
     await selectSidebarApp(page, 'Knowledge Base')
     await expect(knowledge).toBeVisible()
     await selectSidebarApp(page, 'Settings')
@@ -94,7 +93,7 @@ test(...caseDefinition('MP-131'), async ({ app, mainWindow: page }, testInfo) =>
     await expect(pinned).toBeVisible()
     await expect(tab('Knowledge Base')).toBeVisible()
     await expect(tabs).toHaveCount(2)
-    await openLaunchpad(page)
+    await openNewChat(page)
     await selectSidebarApp(page, 'Translation')
     await expect(tab('Translate')).toBeVisible()
     await menu(tab('Knowledge Base'), 'Close Other Tabs')
@@ -134,23 +133,21 @@ test(...caseDefinition('MP-131'), async ({ app, mainWindow: page }, testInfo) =>
     await expect(chat).toBeVisible()
     await menu(pinned, 'Close Tab')
     await expect(tabs).toHaveCount(1)
-    await expect(tab('Launchpad')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Apps', exact: true })).toBeVisible()
-    await expect(chat).toHaveCount(0)
+    await expect(chat).toBeVisible()
     await expect(knowledge).toHaveCount(0)
     await expect(page.locator('[data-ui~="settings.view"]:visible')).toHaveCount(0)
-    await screenshot(page, 'MP-131 last tab closed falls back to Launchpad')
+    await screenshot(page, 'MP-131 last tab closed falls back to Chat')
 
     await selectSidebarApp(page, 'Chat')
     await expect(chat).toBeVisible()
     await expect(page.locator('[data-ui~="chat.composer"]:visible [contenteditable="true"]').first()).toBeEditable()
     await expect(page.getByRole('heading', { name: 'Apps', exact: true })).toBeHidden()
     await expect(tabs).toHaveCount(1)
-    await openLaunchpad(page)
+    await openNewChat(page)
     await selectSidebarApp(page, 'Knowledge Base')
     await expect(knowledge).toBeVisible()
     await expect(tabs).toHaveCount(2)
-    await screenshot(page, 'MP-131 sidebar opens working chat after Launchpad fallback')
+    await screenshot(page, 'MP-131 sidebar opens working chat after fallback')
   } finally {
     if (child && !child.isClosed()) await child.close()
     await page.evaluate((mode) => window.api.preference.set('menu.presentation_mode', mode), menuMode)

@@ -4,8 +4,7 @@ import {
   BrowserWindow,
   ipcMain,
   type IpcMainInvokeEvent,
-  nativeTheme,
-  shell
+  nativeTheme
 } from 'electron'
 
 import { application } from '@application'
@@ -21,7 +20,7 @@ import { findLegacyBridgeTarget, LEGACY_PREREQUISITE_VERSION, type LegacyBridgeT
 // this isolated window owns its IPC only until it closes.
 export function showLegacyUpgradeWindow(
   screen: Omit<LegacyUpgradeScreen, 'dark'>,
-  downloads: { bridge: string; prerequisite: string },
+  _downloads: { bridge: string; prerequisite: string },
   target?: LegacyBridgeTarget,
   profile?: string
 ): Promise<void> {
@@ -119,25 +118,16 @@ export function showLegacyUpgradeWindow(
     })
     ipcMain.handle(LegacyUpgradeChannels.Install, (event) => {
       guard(event)
-      if (!installer || settled) throw new Error('Automatic installation unavailable')
-      installer.start()
+      throw new Error('Automatic installation is disabled by CSP policy')
     })
     ipcMain.handle(LegacyUpgradeChannels.Cancel, async (event) => {
       guard(event)
       await installer?.cancel()
     })
-    let downloading = false
     ipcMain.handle(LegacyUpgradeChannels.Download, async (event, target: unknown) => {
       guard(event)
       if (target !== 'bridge' && target !== 'prerequisite') throw new Error('Invalid upgrade download')
-      if (downloading || settled || (installer && !['idle', 'failed'].includes(installer.state.phase))) return
-      downloading = true
-      try {
-        await shell.openExternal(downloads[target])
-        await finish()
-      } catch (error) {
-        await finish(error instanceof Error ? error : new Error(String(error)))
-      }
+      throw new Error('Legacy upstream downloads are disabled by CSP policy')
     })
     ipcMain.handle(LegacyUpgradeChannels.Quit, (event) => {
       guard(event)

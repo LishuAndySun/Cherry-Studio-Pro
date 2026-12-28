@@ -124,7 +124,7 @@ describe('install-version-channel', () => {
 
 describe('install-update-available', () => {
   it('distinguishes unsupported updates from an up-to-date app', async () => {
-    services.queryUpdateAvailability.mockResolvedValue({ status: 'unsupported' })
+    services.queryUpdateAvailability.mockResolvedValue({ status: 'unknown' })
     await expect(installUpdateAvailable.run(ctx)).resolves.toMatchObject({
       status: 'warn',
       detail: { variant: 'unsupported' },

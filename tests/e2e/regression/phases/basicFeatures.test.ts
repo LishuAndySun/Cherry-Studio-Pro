@@ -1,13 +1,13 @@
 import { caseDefinition } from '../../../../scripts/e2e/regression/cases'
 import { expect, test } from '../fixture'
-import { dismissOnboarding, openLaunchpad, openLaunchpadApp, selectSidebarApp } from '../helpers/navigation'
+import { dismissOnboarding, openApp, selectSidebarApp } from '../helpers/navigation'
 import { marketplaceNavigation } from '../scenarios/marketplaceNavigation'
 import { miniAppPinning } from '../scenarios/miniAppPinning'
 
 test(...caseDefinition('APP-01'), async ({ mainWindow: page }) => {
   await dismissOnboarding(page)
 
-  await openLaunchpadApp(page, 'MiniApp')
+  await openApp(page, 'MiniApp')
   const miniApp = page.getByRole('main').getByRole('button', { name: 'ChatGPT', exact: true })
   await expect(miniApp).toBeVisible()
   await miniApp.click()
@@ -22,7 +22,7 @@ test(...caseDefinition('APP-01'), async ({ mainWindow: page }) => {
 
 test(...caseDefinition('N-01'), async ({ app, mainWindow }) => {
   let page = mainWindow
-  await openLaunchpadApp(page, 'Notes')
+  await openApp(page, 'Notes')
 
   const notesView = page.locator('[data-ui~="notes.view"]').first()
   await expect(notesView).toBeVisible()
@@ -44,8 +44,7 @@ test(...caseDefinition('N-01'), async ({ app, mainWindow }) => {
   }
 
   await selectSidebarApp(page, 'Chat')
-  await openLaunchpad(page)
-  await page.locator('button').filter({ hasText: 'Notes' }).last().click()
+  await openApp(page, 'Notes')
   await page.getByText('Cherry Regression Note 31415', { exact: true }).click()
   await expect(page.locator('[data-ui~="notes.view"]')).toContainText('NOTE_AUTOSAVE_PASS_27182')
 
@@ -53,7 +52,7 @@ test(...caseDefinition('N-01'), async ({ app, mainWindow }) => {
   await dismissOnboarding(page)
   const notesTab = page.getByRole('button', { name: 'Notes', exact: true })
   if (await notesTab.isVisible().catch(() => false)) await notesTab.click()
-  else await openLaunchpadApp(page, 'Notes')
+  else await openApp(page, 'Notes')
   await page.getByText('Cherry Regression Note 31415', { exact: true }).click()
   await expect(page.locator('[data-ui~="notes.view"]')).toContainText('NOTE_AUTOSAVE_PASS_27182')
 })

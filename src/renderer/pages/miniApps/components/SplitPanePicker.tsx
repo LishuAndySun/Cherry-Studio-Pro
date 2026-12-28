@@ -36,15 +36,8 @@ const SplitPanePicker: FC<Props> = ({ occupiedAppId, onClose, className }) => {
   const { t } = useTranslation()
   // Every available mini app, not just the launchpad's pinned ones: presets seed
   // as `enabled`, so a pinned-only list is empty until the user pins something.
-  const {
-    miniApps,
-    openedKeepAliveMiniApps,
-    currentMiniAppId,
-    miniAppShow,
-    updateAppStatus,
-    hideMiniApp,
-    removeCustomMiniApp
-  } = useMiniApps()
+  const { miniApps, openedKeepAliveMiniApps, currentMiniAppId, miniAppShow, hideMiniApp, removeCustomMiniApp } =
+    useMiniApps()
   const { shortcuts, setPinned } = useSidebarShortcuts()
   const { openMiniAppInSplit } = useMiniAppPopup()
   const openMiniAppInSplitRef = useRef(openMiniAppInSplit)
@@ -95,11 +88,9 @@ const SplitPanePicker: FC<Props> = ({ occupiedAppId, onClose, className }) => {
           size={56}
           variant="launchpad"
           onOpen={openMiniApp}
-          onUpdateStatus={updateAppStatus}
           onHide={hideMiniApp}
           onRemoveCustom={removeCustomMiniApp}
           onToggleSidebarFavorite={toggleMiniApp}
-          isPinned={app.status === 'pinned'}
           isSidebarFavorite={sidebarFavoriteIds.has(app.appId)}
           isOpened={openedIds.has(app.appId)}
           isActive={miniAppShow && currentMiniAppId === app.appId}

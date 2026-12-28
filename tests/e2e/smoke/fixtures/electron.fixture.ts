@@ -1,7 +1,6 @@
 import { constants } from 'node:fs'
 import { access, copyFile, link, mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
 import type { ElectronApplication, Page } from '@playwright/test'
@@ -93,8 +92,9 @@ export async function closeElectronApp(app: ElectronApplication): Promise<void> 
 export const test = base.extend<ElectronFixtures & { isolatedEnvironment: void }>({
   isolatedEnvironment: [
     async ({}, use) => {
-      // Chromium's macOS singleton socket cannot fit under deeply nested report directories.
-      const runtimeRoot = await mkdtemp(join(process.platform === 'darwin' ? '/tmp' : tmpdir(), 'cs-e2e-'))
+      const runtimeBase = join(process.cwd(), 'local', 'e2e')
+      await mkdir(runtimeBase, { recursive: true })
+      const runtimeRoot = await mkdtemp(join(runtimeBase, 'cs-'))
       const previous = new Map<string, string | undefined>()
       try {
         const paths = getRunPaths(runtimeRoot)

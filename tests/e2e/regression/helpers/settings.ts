@@ -1,9 +1,9 @@
 import { expect, type Page } from '@playwright/test'
 
-import { dismissOnboarding, openLaunchpadApp, selectSidebarApp } from './navigation'
+import { dismissOnboarding, openApp, selectSidebarApp } from './navigation'
 
 export async function openMcpServers(page: Page): Promise<void> {
-  await openLaunchpadApp(page, 'Marketplace')
+  await openApp(page, 'Marketplace')
   const marketplace = page.getByTestId('marketplace-page').filter({ visible: true })
   await marketplace
     .getByRole('complementary', { name: 'Resource types' })

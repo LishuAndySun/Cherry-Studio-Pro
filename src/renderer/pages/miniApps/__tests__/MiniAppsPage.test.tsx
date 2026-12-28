@@ -337,9 +337,6 @@ describe('MiniAppsPage', () => {
 
     render(<MiniAppsPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'miniApp.add_to_launchpad' }))
-    await waitFor(() => expect(mocks.updateAppStatus).toHaveBeenCalledWith('custom', 'pinned'))
-
     fireEvent.click(screen.getByRole('button', { name: 'miniApp.sidebar.hide.title' }))
     await waitFor(() => expect(mocks.updateAppStatus).toHaveBeenCalledWith('custom', 'disabled'))
 

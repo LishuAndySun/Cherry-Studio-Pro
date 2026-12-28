@@ -1,10 +1,10 @@
 import { expect, type Page } from '@playwright/test'
 
-import { openLaunchpadApp } from '../helpers/navigation'
+import { openApp } from '../helpers/navigation'
 import { closeSettings, openMcpServers } from '../helpers/settings'
 
 export async function marketplaceNavigation(page: Page): Promise<void> {
-  await openLaunchpadApp(page, 'Marketplace')
+  await openApp(page, 'Marketplace')
   const marketplace = page.getByTestId('marketplace-page').filter({ visible: true })
   const types = marketplace.getByRole('complementary', { name: 'Resource types' })
   await types.getByRole('button', { name: /^All\b/ }).click()

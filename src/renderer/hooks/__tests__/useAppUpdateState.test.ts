@@ -113,19 +113,16 @@ describe('useAppUpdateState', () => {
     }
   )
 
-  it('opens the downloaded update without starting another check', async () => {
-    const showUpdateDialog = vi.fn(async () => undefined)
-    const info = { version: '2.2.0', files: [], path: '', sha512: '', releaseDate: '2026-10-19' }
+  it('rechecks availability instead of installing a previously downloaded update', async () => {
+    const request = vi.spyOn(ipcApi, 'request').mockResolvedValueOnce(undefined)
     cacheService.setShared('app.dist.update_status', {
       ...DefaultSharedCache['app.dist.update_status'],
-      downloaded: true,
-      info
+      downloaded: true
     })
-    const { result } = renderHook(() => useAppUpdateState(showUpdateDialog))
+    const { result } = renderHook(() => useAppUpdateState())
     await act(() => result.current.checkForUpdate())
-    expect(showUpdateDialog).toHaveBeenCalledWith(info)
-    expect(window.api.ipcApi.request).not.toHaveBeenCalled()
-    expect(result.current.appUpdateState.manualCheck).toBe(false)
+    expect(request).toHaveBeenCalledWith('app.updater.check_for_update')
+    request.mockRestore()
   })
 
   it('releases a failed check for retry and ignores another entry while a check is pending', async () => {
