@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { AssistantMessage, Usage } from '@earendil-works/pi-ai'
 import type { ModelRuntime } from '@earendil-works/pi-coding-agent'
+import type { AgentChange } from '@earendil-works/pi-durable'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
@@ -9,12 +10,14 @@ import { getPiTraceContext } from '@main/ai/observability'
 import type { RecoverableModelTransportFailure } from '@main/ai/runtime/aiSdk'
 import { resolveGatewayModelAddress } from '@main/features/apiGateway/utils/models'
 import { isPiCompatibleModel, mapEndpointToPiApi } from '@shared/ai/piModelCompatibility'
+import { LOCAL_LLM_PROVIDER_ID } from '@shared/data/presets/localLlm'
 import { ENDPOINT_TYPE, MODALITY, type Model, MODEL_CAPABILITY } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import type { RetryPartData } from '@shared/data/types/uiParts'
 import { formatGatewayModelId } from '@shared/utils/apiGateway'
-import { getRawModelId } from '@shared/utils/model'
-import { resolveEndpointDialect } from '@shared/utils/provider'
+import { createLocalError } from '@shared/utils/localError'
+import { getRawModelId, isAnthropicModel, isDeepSeekModel } from '@shared/utils/model'
+import { isExternalCliProvider, matchesPreset, resolveEndpointDialect } from '@shared/utils/provider'
 
 import { resolveEffectiveEndpoint } from '../../provider/endpoint'
 import { resolveReplayRouteId } from '../../provider/sdkConfig'
@@ -31,9 +34,25 @@ import {
 
 const OBJECT_TRANSPORT_API_KEY = 'cherry-object-transport'
 
+/**
+ * Size that `read` fits file images to before they enter the transcript. Every later turn replays them, so
+ * pi's 4.5 MiB default fills a 32 MiB gateway body in about seven reads. Tightened to 1 MiB raw (~1.33 MiB
+ * base64; expressed in `pi-durable`'s `base64Length` units) so native transcript storage stays bounded while
+ * preserving 2000px geometry. Only `read` applies it: MCP and computer-use screenshots keep their geometry,
+ * because their click coordinates are in captured pixels.
+ */
+const PI_TOOL_IMAGE_MAX_RAW_BYTES = 1024 * 1024
+export const PI_TOOL_IMAGE_RESIZE = {
+  maxWidth: 2000,
+  maxHeight: 2000,
+  maxBytes: Math.ceil(PI_TOOL_IMAGE_MAX_RAW_BYTES / 3) * 4
+} as const
+
 /** Native Pi protocols target Cherry's internal gateway; Cherry retains provider credentials and billing. */
 export async function createPiGatewayModelBinding(
-  input: Pick<AgentRuntimeConnectInput, 'sessionId' | 'reasoningEffort' | 'serviceTier' | 'fastMode'>,
+  input: Pick<AgentRuntimeConnectInput, 'sessionId' | 'reasoningEffort' | 'serviceTier' | 'fastMode'> & {
+    agentContextId?: string
+  },
   provider: Provider,
   model: Model,
   onUsage?: (usage: Usage, nativeSessionId: string | undefined, responseId?: string) => void,
@@ -46,10 +65,15 @@ export async function createPiGatewayModelBinding(
 ): Promise<{
   modelRuntime: ModelRuntime
   model: NonNullable<ReturnType<ModelRuntime['getModel']>>
+  compaction?: AgentChange['compaction']
   onRetry?: typeof onRetry
 }> {
   if (!isPiCompatibleModel(provider, model)) {
-    throw new Error(`Provider "${provider.id}" cannot be routed through the internal gateway for pi agents`)
+    const target =
+      isExternalCliProvider(provider) || provider.id.includes(':')
+        ? `Provider "${provider.id}"`
+        : `Model "${getRawModelId(model)}" on provider "${provider.id}"`
+    throw createLocalError(`${target} cannot be routed through the internal gateway for pi agents`)
   }
   const preferredEndpoint =
     model.endpointTypes?.includes(ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS) &&
@@ -72,13 +96,19 @@ export async function createPiGatewayModelBinding(
   const [{ InMemoryCredentialStore, createAssistantMessageEventStream }, { ModelRuntime }, streamSimple] =
     await Promise.all([loadPiAi(), loadPiSdk(), loadPiApiStreamSimple(api)])
   const compat: Record<string, unknown> = {
-    // CherryIN can omit the signature delta on thinking blocks that must be replayed.
-    ...(provider.id === 'cherryin' && api === 'anthropic-messages' ? { allowEmptySignature: true } : {}),
+    // Non-Claude Anthropic-compatible endpoints (DeepSeek, MiniMax, CherryIN, …) omit
+    // thinking signatures; keep thinking blocks instead of downgrading to text (#18150).
+    ...(api === 'anthropic-messages' && (matchesPreset(provider, 'cherryin') || !isAnthropicModel(model))
+      ? { allowEmptySignature: true }
+      : {}),
     // Cherry's endpoint capability overrides pi's always-true stream usage inference
     // (pi-ai `supportsUsageInStreaming !== false` sends `stream_options.include_usage`).
     // `stream_options` is chat-completions-only; Responses never carries it.
     ...(api === 'openai-completions'
-      ? { supportsUsageInStreaming: resolveEndpointDialect(provider, endpointType).streamOptions }
+      ? {
+          supportsUsageInStreaming: resolveEndpointDialect(provider, endpointType).streamOptions,
+          ...(isDeepSeekModel(model, provider) ? { requiresReasoningContentOnAssistantMessages: true } : {})
+        }
       : {})
   }
   const modelRuntime =
@@ -105,7 +135,9 @@ export async function createPiGatewayModelBinding(
         input: modalities,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
         contextWindow: resolveAgentContextWindow(model),
-        maxTokens: model.maxOutputTokens ?? 8_192,
+        // Durable treats zero as an unknown ceiling when budgeting summaries.
+        maxTokens: model.maxOutputTokens ?? 0,
+        inputLimits: { images: { resize: { ...PI_TOOL_IMAGE_RESIZE } } },
         ...(Object.keys(compat).length > 0 ? { compat } : {})
       }
     ],
@@ -122,7 +154,7 @@ export async function createPiGatewayModelBinding(
             }))
             .catch(() => undefined)
           const targetRequiresPlainReasoning = target
-            ? needsPlainToolReasoning(target.endpoint.endpointType, target.current.model)
+            ? needsPlainToolReasoning(target.endpoint.endpointType, target.current.model, target.current.provider)
             : true
           const pending = getPendingPiReplay(context, { targetRequiresPlainReasoning })
           if (pending && pending.model !== model.id) {
@@ -151,8 +183,12 @@ export async function createPiGatewayModelBinding(
           options?.signal?.throwIfAborted()
           const stream = streamSimple(model, preparePiReplay(context, model, routeId), {
             ...options,
+            // Anthropic Messages requires a request budget even when the model ceiling is unknown.
+            maxTokens:
+              options?.maxTokens ?? (model.api === 'anthropic-messages' && model.maxTokens === 0 ? 8_192 : undefined),
             objectTransports: gateway.createAgentObjectTransports({
               ...input,
+              cacheSessionId: options?.sessionId,
               replayRouteId: routeId,
               ...(model.api === 'google-generative-ai' && {
                 omitGeminiSignaturesFor: getForeignPiToolOrdinals(context, routeId)
@@ -177,7 +213,7 @@ export async function createPiGatewayModelBinding(
             if (event.type === 'done') {
               const message = event.message as ReplayAssistantMessage
               message.cherryReplayRouteId = routeId
-              if (needsPlainToolReasoning(endpoint.endpointType, current.model))
+              if (needsPlainToolReasoning(endpoint.endpointType, current.model, current.provider))
                 message.cherryRequiresToolReasoning = true
             }
             output.push(event)
@@ -189,6 +225,11 @@ export async function createPiGatewayModelBinding(
           output.end(result)
         } catch (cause) {
           const reason = options?.signal?.aborted ? 'aborted' : 'error'
+          // Log unexpected causes with their stack (#27853); deliberate route errors already carry a user-facing message.
+          if (reason === 'error' && !(cause instanceof ToolContinuationRouteError))
+            loggerService
+              .withContext('PiGatewayModelBinding')
+              .error('Pi gateway model request failed', { error: cause, modelId: model.id })
           const error: AssistantMessage = {
             role: 'assistant',
             content: [],
@@ -229,5 +270,20 @@ export async function createPiGatewayModelBinding(
   }
   const registered = modelRuntime.getModel(providerName, modelId)
   if (!registered) throw new Error(`Pi gateway model ${modelId} was not registered`)
-  return { modelRuntime, model: registered, ...(onRetry && { onRetry }) }
+  // Pi normally reserves 16K plus 32K for background compaction. Even the first tool
+  // exchange can cross both thresholds in a local 32K slot.
+  const reserveTokens = Math.min(16384, Math.floor(registered.contextWindow / 8))
+  const compaction =
+    provider.id === LOCAL_LLM_PROVIDER_ID
+      ? {
+          modelOverrides: {
+            [registered.provider + '/' + registered.id]: {
+              reserveTokens,
+              keepRecentTokens: reserveTokens,
+              backgroundTokens: 0
+            }
+          }
+        }
+      : undefined
+  return { modelRuntime, model: registered, compaction, ...(onRetry && { onRetry }) }
 }

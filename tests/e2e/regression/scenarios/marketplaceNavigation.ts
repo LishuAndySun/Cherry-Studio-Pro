@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
-import { openApp } from '../helpers/navigation'
-import { closeSettings, openMcpServers } from '../helpers/settings'
+import { openApp, selectSidebarApp } from '../helpers/navigation'
+import { openMcpServers } from '../helpers/settings'
 
 export async function marketplaceNavigation(page: Page): Promise<void> {
   await openApp(page, 'Marketplace')
@@ -24,5 +24,5 @@ export async function marketplaceNavigation(page: Page): Promise<void> {
   await search.clear()
   await expect(marketplace.getByText('@cherry/filesystem', { exact: true })).toBeVisible()
   await openMcpServers(page)
-  await closeSettings(page)
+  await selectSidebarApp(page, 'Chat')
 }

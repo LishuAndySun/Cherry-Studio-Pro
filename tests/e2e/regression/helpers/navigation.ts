@@ -1,6 +1,40 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 
+const globalSidebar = (page: Page) => page.locator('#app-sidebar')
+
+export async function resizeGlobalSidebar(page: Page, width: number): Promise<number> {
+  const sidebar = globalSidebar(page)
+  const renderedWidth = () => sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width))
+  const previous = await renderedWidth()
+  if (previous === width) return previous
+
+  const handle = sidebar.locator('.cursor-col-resize')
+  await expect(handle).toBeVisible()
+  const bounds = await handle.boundingBox()
+  if (!bounds) throw new Error('Global sidebar resize handle has no bounds')
+  const y = bounds.y + bounds.height / 2
+  const left = await sidebar.evaluate((element) => element.getBoundingClientRect().left)
+  await page.mouse.move(bounds.x + bounds.width * 0.75, y)
+  await page.mouse.down()
+  try {
+    await page.mouse.move(left + width, y, { steps: 12 })
+  } finally {
+    await page.mouse.up()
+  }
+  await page.mouse.move(left + width + 48, y)
+  await expect.poll(renderedWidth).toBe(width)
+  return previous
+}
+
+export async function revealGlobalSidebar(page: Page): Promise<void> {
+  const sidebar = globalSidebar(page)
+  const accountTrigger = sidebar.locator('button[data-notification-anchor]:not([inert] *)')
+  if (await accountTrigger.isVisible()) return
+  await sidebar.locator('.cursor-col-resize').hover()
+  await expect(accountTrigger).toBeVisible()
+}
+
 export async function showConversationSidebar(chatView: Locator): Promise<Locator> {
   const topics = chatView.locator('[data-ui~="chat.topic-list"]:visible').first()
   const showSidebar = chatView.getByRole('button', { name: 'Show Sidebar', exact: true }).first()
@@ -98,7 +132,10 @@ export async function openApp(page: Page, name: string): Promise<void> {
     MiniApp: '/app/mini-app',
     Notes: '/app/notes',
     Marketplace: '/app/marketplace',
-    'Scheduled Tasks': '/app/scheduled-tasks'
+    'Scheduled Tasks': '/app/scheduled-tasks',
+    'Mini Apps': '/app/mini-app',
+    'Unified Gateway': '/app/api-gateway',
+    Usage: '/app/usage'
   }
   const route = routes[name]
   if (!route) throw new Error(`No route defined for ${name}`)
@@ -106,18 +143,40 @@ export async function openApp(page: Page, name: string): Promise<void> {
   await page.evaluate((path) => window.api.ipcApi.request('navigation.open_route_in_main', { path }), route)
 }
 
+export async function openMarketplace(page: Page): Promise<Locator> {
+  await openApp(page, 'Marketplace')
+  const marketplace = page.getByTestId('marketplace-page').filter({ visible: true })
+  await expect(marketplace).toBeVisible()
+  return marketplace
+}
+
 async function openAccountMenu(page: Page): Promise<Locator> {
-  const accountMenu = page.locator('[aria-label="Account menu"], [aria-label="账户菜单"]')
+  const label = /^(Account menu|账户菜单)$/
+  const accountMenu = page.getByRole('menu').and(page.locator('[aria-label="Account menu"], [aria-label="账户菜单"]'))
   if (!(await accountMenu.isVisible())) {
-    await page.locator('[data-ui~="app.sidebar"]').locator('button[data-notification-anchor="left"]').click()
+    const toolbarTrigger = page.locator('[data-ui~="app.tab-bar"]').getByRole('button', { name: label })
+    if (await toolbarTrigger.isVisible()) {
+      await toolbarTrigger.click()
+    } else {
+      await revealGlobalSidebar(page)
+      await globalSidebar(page).locator('button[data-notification-anchor]').click()
+    }
   }
   await expect(accountMenu).toBeVisible()
   return accountMenu
 }
 
+async function leaveSettings(page: Page): Promise<void> {
+  const settings = page.locator('[data-ui~="settings.view"]:visible')
+  if (!(await settings.isVisible())) return
+  await page.locator('[data-ui~="app.tab-bar"]').getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(settings).toHaveCount(0)
+}
+
 export async function openHelpMenu(page: Page): Promise<void> {
   const accountMenu = await openAccountMenu(page)
-  await accountMenu.getByRole('button', { name: /^(Help|帮助)$/ }).click()
+  // 账户面板入口统一是 DropdownMenuItem（role=menuitem），Help 与 Settings 同款，按标签前缀匹配
+  await accountMenu.getByRole('menuitem', { name: /^(Help|帮助)/ }).click({ timeout: 5_000 })
 }
 
 export async function selectSidebarApp(page: Page, name: string): Promise<void> {
@@ -131,8 +190,16 @@ export async function selectSidebarApp(page: Page, name: string): Promise<void> 
       if (await page.locator('[data-slot="dialog-overlay"]:visible').first().isVisible()) {
         await dismissTransientDialogs(page)
       }
-      const accountMenu = await openAccountMenu(page)
-      await accountMenu.getByRole('button', { name: 'Settings', exact: true }).click({ timeout: 5_000 })
+      const toolbarSettings = page
+        .locator('[data-ui~="app.tab-bar"]')
+        .getByRole('button', { name: /^(Settings|设置)$/ })
+        .and(page.locator('button:not([data-tab-id])'))
+      if (await toolbarSettings.isVisible()) {
+        await toolbarSettings.click()
+      } else {
+        const accountMenu = await openAccountMenu(page)
+        await accountMenu.getByRole('menuitem', { name: /^(Settings|设置)/ }).click({ timeout: 5_000 })
+      }
       await expect(settings).toBeVisible({ timeout: 5_000 })
     }).toPass({ timeout: 30_000 })
     return
@@ -143,18 +210,25 @@ export async function selectSidebarApp(page: Page, name: string): Promise<void> 
     Settings: '[data-ui~="settings.view"]:visible',
     Work: '[data-ui~="agent.view"]:visible'
   }[name]
-  if (
-    await page
-      .locator('[data-ui~="settings.view"]:visible')
-      .isVisible()
-      .catch(() => false)
-  ) {
-    await page.locator('[data-ui~="app.tab-bar"]').getByRole('button', { name: 'Back', exact: true }).click()
-    await expect(page.locator('[data-ui~="settings.view"]:visible')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Chat', exact: true }).first()).toBeVisible()
+  await leaveSettings(page)
+  if (name === 'Files') {
+    const files = page.locator('[data-ui~="files.view"]:visible')
+    const activeTab = page
+      .locator('[data-ui~="app.tab-bar"]')
+      .getByRole('button', { name, exact: true })
+      .and(page.locator('[data-tab-id][data-active="true"]'))
+    // Launchpad replaces the current route, including any restored file preview.
+    if (await files.or(activeTab).first().isVisible()) {
+      await expect(files).toBeVisible({ timeout: 30_000 })
+      return
+    }
   }
-  const sidebarButton = page.getByRole('button', { name, exact: true }).first()
-  if (await sidebarButton.isVisible().catch(() => false)) {
+  const sidebarButton = globalSidebar(page)
+    .getByRole('button', { name, exact: true })
+    .and(page.locator('button'))
+    .first()
+  if (!(await sidebarButton.isVisible())) await revealGlobalSidebar(page)
+  if (await sidebarButton.isVisible()) {
     await sidebarButton.click({ noWaitAfter: true })
   } else {
     const back = page.locator('[data-ui~="app.tab-bar"]').getByRole('button', { name: 'Back', exact: true })

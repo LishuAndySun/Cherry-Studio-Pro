@@ -1,5 +1,5 @@
 # Bilingual-pair consistency record (docs/dev/i18n/README.md).
 # After editing either side, update its counterpart and re-record with:
 #   pnpm docs:check-pairing --write .agents/notes/proposed/simplification/2026-11-05-agent-runtime-boundary-ownership.md
-2026-11-05-agent-runtime-boundary-ownership.md: 7c2f288148fa496bc68b69e015a900c9b3474dfc
-2026-11-05-agent-runtime-boundary-ownership.zh.md: a438ef9415d7863a2de77b624099ff8911fefc4c
+2026-11-05-agent-runtime-boundary-ownership.md: 76799ec1c5562fac72c3c2ef6c072b6a6bed8bfb
+2026-11-05-agent-runtime-boundary-ownership.zh.md: 8bd8e5338d953541a449a7a7a205d6ea95b2fef5

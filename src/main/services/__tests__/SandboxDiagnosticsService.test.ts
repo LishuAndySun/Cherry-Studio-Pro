@@ -21,6 +21,7 @@ const { launch } = vi.hoisted(() => ({ launch: vi.fn() }))
 vi.mock('@cherrystudio/sandbox', () => ({
   SandboxManager: class {
     start = launch
+    getHostSupport = vi.fn(() => ({ supported: true, platform: process.platform, osRelease: 'test' }))
     dispose = vi.fn(async () => [])
   }
 }))

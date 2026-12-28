@@ -15,6 +15,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  ScrollArea,
   Select,
   SelectContent,
   SelectItem,
@@ -249,7 +250,7 @@ export default function SandboxDialog({
                 {t('common.stop')}
               </Button>
             </div>
-            <div className="min-h-0 space-y-6 overflow-y-auto">
+            <ScrollArea className="min-h-0" contentProps={{ className: 'space-y-6' }}>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {groups.map((group) => {
                   const results = cases.filter((item) => item.group === group)
@@ -456,7 +457,7 @@ export default function SandboxDialog({
                   </AccordionItem>
                 </Accordion>
               )}
-            </div>
+            </ScrollArea>
           </TabsContent>
           <TabsContent value="script" className="min-h-0 data-[state=active]:flex data-[state=active]:flex-col gap-4">
             <div className="flex shrink-0 flex-wrap gap-3">
@@ -470,7 +471,7 @@ export default function SandboxDialog({
                 {t('common.stop')}
               </Button>
             </div>
-            <div className="min-h-0 space-y-4 overflow-y-auto">
+            <ScrollArea className="min-h-0" contentProps={{ className: 'space-y-4' }}>
               <p className="text-sm text-muted-foreground">{t('settings.about.sandbox.description')}</p>
               {error && (
                 <p role="alert" className="break-words text-sm text-error">
@@ -529,7 +530,7 @@ export default function SandboxDialog({
                 aria-live="polite"
                 aria-busy={busy !== null}
               />
-            </div>
+            </ScrollArea>
           </TabsContent>
         </Tabs>
       </DialogContent>

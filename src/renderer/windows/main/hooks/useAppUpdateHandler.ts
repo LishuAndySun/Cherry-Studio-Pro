@@ -51,7 +51,7 @@ export function useAppUpdateHandler() {
   }, [appUpdateState.manualCheck])
 
   useIpcOn('app.updater.not_available', (payload) => {
-    updateAppUpdateState({ checking: false, manualCheck: false, lastErrorKey: null })
+    updateAppUpdateState({ checking: false, manualCheck: false, available: false, info: null, lastErrorKey: null })
     // Only surface the result for a user-initiated check.
     if (!manualCheckRef.current) return
     // A withheld feed (withdrawn, staged, or stale target) is not "up to date":
@@ -81,6 +81,7 @@ export function useAppUpdateHandler() {
     updateAppUpdateState({
       checking: false,
       downloading: false,
+      manualCheck: false,
       info: releaseInfo,
       available: true,
       lastErrorKey: null
@@ -98,6 +99,8 @@ export function useAppUpdateHandler() {
       downloading: false,
       downloadProgress: 0,
       manualCheck: false,
+      available: false,
+      info: null,
       lastErrorKey: getManualUpdateErrorMessageKey(error)
     })
     // AppUpdaterService swallows updater failures after broadcasting UpdateError, so

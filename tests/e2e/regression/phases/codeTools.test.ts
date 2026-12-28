@@ -234,7 +234,7 @@ test(...caseDefinition('CODE-03'), async ({ app, mainWindow: page }, testInfo) =
         )) as IpcResult<OutputFor<'ai.agent.create'>>
         if (!created.ok) throw new Error(created.error.message)
         fixtureAgentId = created.data.id
-        await closeSettings(page)
+        if (await page.locator('[data-ui~="settings.view"]:visible').isVisible()) await closeSettings(page)
         await page.reload()
         await openCodeTool(page, 'OpenClaw')
       }

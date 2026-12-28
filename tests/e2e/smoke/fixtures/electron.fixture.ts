@@ -122,7 +122,7 @@ export const test = base.extend<ElectronFixtures & { isolatedEnvironment: void }
     const env = { ...process.env, NODE_ENV: 'development' }
     Reflect.deleteProperty(env, 'ELECTRON_RENDERER_URL')
     const electronApp = await launchSmokeElectron({
-      args: ['.'],
+      args: [process.env.CSP_E2E_APP_PATH ?? '.'],
       env,
       timeout: 60000
     })

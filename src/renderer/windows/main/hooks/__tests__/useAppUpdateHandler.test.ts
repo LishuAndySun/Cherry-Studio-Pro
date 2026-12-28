@@ -100,6 +100,7 @@ describe('useAppUpdateHandler', () => {
     expect(mocks.updateAppUpdateState).toHaveBeenCalledWith({
       checking: false,
       downloading: false,
+      manualCheck: false,
       info: releaseInfo,
       available: true,
       lastErrorKey: null
@@ -156,7 +157,13 @@ describe('useAppUpdateHandler', () => {
 
     expect(mocks.toastSuccess).not.toHaveBeenCalled()
     expect(mocks.popupConfirm).not.toHaveBeenCalled()
-    expect(mocks.updateAppUpdateState).toHaveBeenCalledWith({ checking: false, manualCheck: false, lastErrorKey: null })
+    expect(mocks.updateAppUpdateState).toHaveBeenCalledWith({
+      checking: false,
+      manualCheck: false,
+      available: false,
+      info: null,
+      lastErrorKey: null
+    })
   })
 
   it('fails closed to the up-to-date toast on a version-skewed void payload', () => {
@@ -189,6 +196,8 @@ describe('useAppUpdateHandler', () => {
       downloading: false,
       downloadProgress: 0,
       manualCheck: false,
+      available: false,
+      info: null,
       lastErrorKey: 'settings.about.updateError'
     })
     expect(mocks.popupInfo).toHaveBeenCalledExactlyOnceWith({
