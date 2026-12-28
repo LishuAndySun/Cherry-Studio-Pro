@@ -35,6 +35,7 @@ lerna-debug.log*
 Thumbs.db
 
 # Project
+/artifacts/
 node_modules
 .pnpm-store/
 dist

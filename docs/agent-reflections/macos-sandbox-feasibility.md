@@ -2,7 +2,7 @@
 
 ## Status
 
-Preflight only. No golden image, lifecycle manager, guest installation, or isolation test has been completed. Do not use this report as evidence that a disposable VM is operational.
+Preflight and implementation in progress. No installed golden image or real guest isolation test has been completed. A lifecycle-manager prototype exists, but must not be treated as operational until the requested real-session and failure tests pass.
 
 ## Host observations
 
@@ -25,11 +25,13 @@ For planning only, allow roughly 35 GB for a fully allocated golden disk, anothe
 
 The user granted a one-time exception for UTM's macOS-managed application and group containers, while requiring VM images and session data to remain in the canonical workspace. The notarized UTM app has `com.apple.security.app-sandbox` and an application-group entitlement. After invoking the downloaded `utmctl` help, an external UTM group-container directory was observed. Its contents could not be inspected because macOS denied access; its prior existence was not checked, so the command cannot be conclusively identified as its creator.
 
-UTM 5.0.9 launched from the canonical workspace and its wizard accepted 4 CPU cores, 12 GiB RAM and no shared directory. The wizard accepts whole GiB disk sizes: entering 32.59 displayed 32, which is below 35 decimal GB; 35 GiB would exceed 35 decimal GB. No VM was saved. The [UTM v5.0.9-2 source](https://github.com/utmapp/UTM/blob/v5.0.9-2/Platform/UTMData.swift) shows new VMs and clones are initially created in the app's default Documents directory. The user exception covers app containers but explicitly keeps VM images in the canonical workspace, so creating or cloning a VM there would exceed that exception. A direct, verified workspace package creation method remains unresolved. Do not relocate system containers with symlinks or disable macOS security as a workaround. No personal host directory should be shared with a guest.
+UTM 5.0.9 launched from the canonical workspace and its wizard accepted 4 CPU cores, 12 GiB RAM and no shared directory. The wizard accepts whole GiB disk sizes: entering 32.59 displayed 32, which is below 35 decimal GB; 35 GiB would exceed 35 decimal GB. At that stage no VM was saved. The [UTM v5.0.9-2 source](https://github.com/utmapp/UTM/blob/v5.0.9-2/Platform/UTMData.swift) shows new VMs and clones are initially created in the app's default Documents directory. Do not relocate system containers with symlinks or disable macOS security as a workaround. No personal host directory should be shared with a guest.
+
+The owner later authorized UTM's managed VM storage outside the workspace and specifically requested the VM be moved out of the repository. An empty VM package was copied to `~/Documents/CSP-Sandbox-VMs/CSP-Golden.utm`, opened and verified in UTM, and the prior package removed. It has four cores, 12 GiB RAM, shared NAT, disabled audio and clipboard sharing, and a sparse 32 GiB disk. It is not yet an installed golden image. The matching macOS 27.2.1 restore image is downloading to `~/Documents/CSP-Sandbox-VMs/restore`.
 
 ## Remaining work
 
-1. Create a disk-free VM package, relocate it, and verify UTM can manage it. The owner subsequently authorized a temporary empty package in UTM's container, with no virtual disks or macOS download until after relocation, and specified a 32 GiB disk. The macOS wizard cannot satisfy this order: it always adds a new disk before saving. `utmctl` does not provide a create command. UTM's documented AppleScript interface can supply a drive list during creation; the v5.0.9-2 source initializes default drives and applies the supplied list before saving. An empty list appears to remove those defaults, but this has not been executed or verified. The current computer-control interface permits AppleScript only when the user specifically requests it.
+1. Complete and validate the macOS restore-image download, then install and prepare the relocated VM without personal host data.
 2. Verify the actual UTM scripting, restore-image location, NAT and storage configuration, and the 35 GB installation limit before accepting a golden image.
 3. Implement a lifecycle manager that identifies only its own sessions, fails closed, preserves the golden image, exports selected artifacts explicitly, and handles interrupted or failed cleanup.
 4. Run two real guest sessions and the requested interruption, stale-session, cleanup-failure and golden-image protection tests. Record measured disk use and evidence inside the canonical workspace.

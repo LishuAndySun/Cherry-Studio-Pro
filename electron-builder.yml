@@ -41,6 +41,7 @@ files:
   - "!**/node_modules/prebuild-install/**"
   - "!scripts"
   - "!local"
+  - "!artifacts"
   - "!docs"
   - "!packages"
   - "!.swc"
